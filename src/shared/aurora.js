@@ -1,5 +1,5 @@
 // The aurora: what the glass has to bend. Painted small (about 96×60) and scaled up, which keeps
-// it soft and costs well under a millisecond a frame.
+// it soft and costs about 1 ms a frame, twelve times a second.
 //
 // Every pixel is a mix of the theme's own colours (base, three blobs, ribbon) and nothing else.
 // So the lightest and darkest background is known in advance, and test/glass.test.mjs can prove
