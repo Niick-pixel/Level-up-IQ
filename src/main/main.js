@@ -14,7 +14,9 @@ const { createProviders } = require('./gym/providers/registry');
 const { Learning } = require('./gym/learning');
 const { KeywordSessions } = require('./gym/session');
 const { isAllowedLink } = require('./core/links');
-const { registerIpc } = require('./gym/ipc');
+const { registerGymIpc } = require('./gym/ipc');
+const { registerCoreIpc } = require('./core/ipc');
+const { pinIdentity, PREVIEW_DEFAULTS } = require('./core/identity');
 const { Engines } = require('./gym/engines');
 const { Knowledge } = require('./gym/knowledge');
 const { Secrets } = require('./core/secrets');
@@ -38,15 +40,17 @@ const THEMES = {
   sand:   { bg: '#f3eee6', fg: '#5a4f45' },
 };
 const TITLEBAR_HEIGHT = 40;
+// The bar behind the window buttons is see-through, so the aurora runs under them.
+const overlay = (theme) => ({ color: process.platform === 'win32' ? '#00000000' : theme.bg, symbolColor: theme.fg, height: TITLEBAR_HEIGHT });
+
+const ME = pinIdentity(app, require('../../package.json')); // before the lock and before any file
+const DEV = ME.preview || !app.isPackaged;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
   return;
 }
 
-app.setAppUserModelId('com.mindgym.app');
-// Development and tests can point the data folder somewhere else.
-if (process.env.MIND_GYM_DATA_DIR) app.setPath('userData', process.env.MIND_GYM_DATA_DIR);
 registerSchemes(protocol);
 
 let store;
@@ -113,11 +117,11 @@ function createWindow() {
     minWidth: 900,
     minHeight: 620,
     show: false,
-    title: 'Mind Gym',
+    title: ME.name,
     icon: path.join(ASSETS, 'icon.png'),
     backgroundColor: theme.bg,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: theme.bg, symbolColor: theme.fg, height: TITLEBAR_HEIGHT },
+    titleBarOverlay: overlay(theme),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
@@ -193,7 +197,7 @@ function applyTheme(themeName) {
   if (win && !win.isDestroyed()) {
     win.setBackgroundColor(theme.bg);
     try {
-      win.setTitleBarOverlay({ color: theme.bg, symbolColor: theme.fg, height: TITLEBAR_HEIGHT });
+      win.setTitleBarOverlay(overlay(theme));
     } catch { /* not supported on this platform */ }
   }
 }
@@ -218,7 +222,7 @@ async function confirmQuit() {
   if (s.dailyReminder) {
     const { response } = await dialog.showMessageBox({
       type: 'question', buttons: ['Quit', 'Keep running'], defaultId: 1, cancelId: 1, noLink: true,
-      title: 'Quit Mind Gym?', message: 'Quit Mind Gym?',
+      title: `Quit ${ME.name}?`, message: `Quit ${ME.name}?`,
       detail: s.launchAtLogin ? 'Reminders stop until you open it again or Windows restarts.' : 'Reminders stop until you open it again.',
     });
     if (response !== 0) return;
@@ -231,7 +235,7 @@ function applyTray(enabled) {
   if (enabled && !tray) {
     const icon = nativeImage.createFromPath(path.join(ASSETS, 'tray.png'));
     tray = new Tray(icon);
-    tray.setToolTip('Mind Gym');
+    tray.setToolTip(ME.name);
     tray.setContextMenu(trayMenu());
     tray.on('click', showWindow);
     refreshPresence();
@@ -320,7 +324,7 @@ function tickReminders() {
 }
 
 function applyLoginItem(enabled) {
-  if (!app.isPackaged) return; // don't register the dev electron binary
+  if (!app.isPackaged || ME.preview) return; // only the real app starts with Windows
   app.setLoginItemSettings({ openAtLogin: enabled, args: ['--hidden'] });
 }
 
@@ -339,7 +343,7 @@ app.on('second-instance', showWindow);
 
 app.whenReady().then(() => {
   const dir = app.getPath('userData'); // %APPDATA%/Mind Gym
-  store = new Store(dir);
+  store = new Store(dir, { firstRun: ME.preview ? PREVIEW_DEFAULTS : {} });
   if (store.get().relaunchHidden) { // restarted by an idle-time update
     START_HIDDEN = true;
     store.set({ relaunchHidden: false });
@@ -398,6 +402,7 @@ app.whenReady().then(() => {
   let updateNotified = null;
   updater = createUpdater({
     app,
+    enabled: !ME.preview,
     getSettings: () => store.get(),
     onChange: (s) => {
       broadcast('updater:state', s);
@@ -409,7 +414,7 @@ app.whenReady().then(() => {
     },
   });
 
-  registerIpc({
+  const deps = {
     ipcMain, app, shell, dialog, store, stats, ratings, bank, updater, dateKey, cache, providers, learning, sessions, engines, knowledge, secrets, media, srs, ai, reminders, guard: {
       setFullscreen: (on) => guard?.setFullscreen(on),
       toggleMaximize: () => guard?.toggleMaximize(),
@@ -418,7 +423,12 @@ app.whenReady().then(() => {
     onSettingsChanged,
     onActivity: (x) => { Promise.resolve(x).finally(() => setTimeout(tickReminders, 50)); return x; },
     testReminder: () => fireReminder({ time: new Date().toTimeString().slice(0, 5), mandatory: false, repeat: false }, { test: true }),
-  });
+    appInfo: () => ({ name: ME.name, preview: ME.preview, dev: DEV, onBattery: powerMonitor.isOnBatteryPower(), softwareRendering: !/^enabled/.test(app.getGPUFeatureStatus().gpu_compositing || '') }),
+  };
+  registerCoreIpc(deps);
+  registerGymIpc(deps);
+  powerMonitor.on('on-battery', () => broadcast('power:battery', true));
+  powerMonitor.on('on-ac', () => broadcast('power:battery', false));
 
   createWindow();
   const s = store.get();

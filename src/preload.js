@@ -116,6 +116,7 @@ contextBridge.exposeInMainWorld('api', {
   onBlur: on('window:blur'),
   onFocus: on('window:focus'),
   onNavigate: on('navigate'),
+  onBattery: on('power:battery'),
   onReminder: on('reminder:fire'),
   reminderStatus: call('reminders:status'),
   snoozeReminder: call('reminders:snooze'),

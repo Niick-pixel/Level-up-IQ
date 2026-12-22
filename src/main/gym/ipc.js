@@ -1,7 +1,6 @@
-// Every IPC handler in one place. Arguments from the renderer are validated here.
+// Gym's IPC handlers. Arguments from the renderer are validated here.
 const fs = require('fs');
 const { normalizeResult, validateMeta } = require('../../shared/game-contract.js');
-const { isAllowedLink } = require('../core/links');
 
 const { CHANNELS } = require('./channels');
 const { curiosityMap } = require('./curiosity');
@@ -14,24 +13,11 @@ const ID = /^[a-z0-9-]{1,80}$/;
  * @param {object} deps
  * @param {Electron.IpcMain} deps.ipcMain
  */
-function registerIpc({
-  ipcMain, app, shell, dialog, store, stats, ratings, bank, updater, dateKey, getWindow, guard, engines, knowledge, secrets, media, srs, ai, reminders,
-  onSettingsChanged, onActivity = () => {}, testReminder = () => {}, cache, providers, learning, sessions,
+function registerGymIpc({
+  ipcMain, dialog, store, stats, ratings, bank, dateKey, getWindow, engines, knowledge, media, srs, ai, reminders,
+  onActivity = () => {}, testReminder = () => {}, providers, learning, sessions,
 }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
-
-  // --- settings
-  handle('settings:get', () => store.get());
-  handle('settings:set', (partial) => {
-    const next = store.set(partial && typeof partial === 'object' ? partial : {});
-    onSettingsChanged(next);
-    return next;
-  });
-  handle('settings:reset', () => {
-    const next = store.reset();
-    onSettingsChanged(next);
-    return next;
-  });
 
   // --- keywords
   handle('keywords:domains', () => bank.domains.map((d) => ({ ...d, count: bank.keywords.filter((k) => k.domain === d.id).length })));
@@ -129,10 +115,6 @@ function registerIpc({
   });
   handle('channels:list', () => ({ curated: CHANNELS, settings: store.get().channels }));
 
-  // --- optional API keys (values never leave the main process)
-  handle('secrets:status', () => secrets.status());
-  handle('secrets:set', (name, value) => secrets.set(str(name, 20), str(value, 200)));
-
   // --- spaced repetition (FSRS)
   const cardId = (id) => (typeof id === 'string' && /^c[a-z0-9]{1,30}$/.test(id) ? id : '');
   // --- Claude (optional): the topic's summary comes from the session cache, never from the page
@@ -153,9 +135,6 @@ function registerIpc({
   handle('ai:questions', async (id, count) => ai.questions({ ...(await aiTopic(id)), count: num(count, 1, 6, 4) }));
 
   // --- reminders and check-ins
-  handle('app:changelog', () => {
-    try { return fs.readFileSync(require('path').join(app.getAppPath(), 'CHANGELOG.md'), 'utf8').slice(0, 200000); } catch { return ''; }
-  });
   handle('reminders:status', () => reminders.status());
   handle('reminders:snooze', (time) => reminders.snooze(str(time, 5)));
   handle('reminders:test', () => testReminder());
@@ -204,12 +183,6 @@ function registerIpc({
   });
   handle('engine:remove', () => engines.remove());
   handle('providers:list', () => ({ offline: store.get().offlineMode, providers: providers.list() }));
-  handle('cache:size', () => cache.sizeBytes());
-  handle('cache:clear', () => {
-    cache.clear();
-    return true;
-  });
-
   // --- games, stats, ratings
   handle('rating:suggest', (skills, range) => {
     const s = store.get();
@@ -245,18 +218,6 @@ function registerIpc({
     return filePath;
   });
 
-  // --- app
-  handle('app:info', () => ({ version: app.getVersion(), packaged: app.isPackaged, platform: process.platform }));
-  handle('app:openExternal', (url) => {
-    if (!isAllowedLink(url)) return false;
-    shell.openExternal(url);
-    return true;
-  });
-  handle('updater:state', () => updater.state());
-  handle('updater:check', () => updater.check());
-  handle('updater:install', () => updater.install());
-  handle('window:fullscreen', (on) => guard.setFullscreen(Boolean(on)));
-  handle('window:toggleMaximize', () => guard.toggleMaximize());
 }
 
-module.exports = { registerIpc };
+module.exports = { registerGymIpc };

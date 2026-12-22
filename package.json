@@ -16,7 +16,9 @@
     "countries:build": "node scripts/build-countries.js",
     "verify:providers": "node scripts/verify-providers.js",
     "map:build": "node scripts/build-map.mjs",
-    "rushhour:build": "node scripts/build-rush-hour.mjs"
+    "rushhour:build": "node scripts/build-rush-hour.mjs",
+    "smoke": "electron -r ./scripts/smoke.cjs .",
+    "dist:preview": "node scripts/dist-preview.mjs --win"
   },
   "build": {
     "appId": "com.mindgym.app",

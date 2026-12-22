@@ -1,6 +1,8 @@
 import { h, toast, fill } from '../ui/dom.js';
 import { state } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
+import { segmented } from '../ui/kit.js';
+import { applyQuality, resolve } from '../ui/glass/quality.js';
 import { MODE_LABELS } from '../../shared/difficulty.js';
 
 export async function renderSettings(el) {
@@ -24,6 +26,10 @@ export async function renderSettings(el) {
   const field = (label, hint, control, cls = '') =>
     h('div', { class: `field ${cls}` }, h('div', {}, h('div', {}, label), hint ? h('div', { class: 'hint' }, hint) : null), h('div', {}, control));
 
+  const glassWhy = h('span', {});
+  const showWhy = () => { const q = resolve(); glassWhy.textContent = `Now ${q.level}. ${q.why}`; };
+  showWhy();
+
   const updaterLine = h('span', { class: 'muted small' });
   const restartBtn = h('button', { class: 'btn small primary', type: 'button', hidden: true, onclick: () => window.api.installUpdate() }, 'Restart to update');
   const showUpdater = (u) => {
@@ -42,11 +48,16 @@ export async function renderSettings(el) {
   const off = window.api.onUpdater(showUpdater);
 
   el.append(h('div', { class: 'page' },
-    h('div', { class: 'page-head' }, h('h1', {}, 'Settings'), h('span', { class: 'muted small' }, `Mind Gym ${info.version}`)),
+    h('div', { class: 'page-head' }, h('h1', {}, 'Settings'), h('span', { class: 'muted small' }, `${info.name} ${info.version}`)),
 
-    h('h2', {}, 'Training'),
+    h('h2', {}, 'Appearance'),
     h('div', { class: 'card' },
       field('Theme', 'The same four themes as Focus Point.', select('theme', [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand']])),
+      field('Glass', glassWhy, segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: s.glass, onChange: async (v) => { await save({ glass: v }); applyQuality(); showWhy(); } })),
+      info.dev ? field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open')) : null),
+
+    h('h2', { style: { marginTop: '22px' } }, 'Training'),
+    h('div', { class: 'card' },
       field('Daily Mix length', 'Minutes. The mix adds rounds for your weakest skills until it’s full. The shortest mix is about 9 minutes.', number('sessionMinutes', 3, 60)),
       field('Difficulty', 'Adaptive follows your skill ratings across all 10 levels. Easy, Medium, Hard and Expert keep levels in that band and still adjust to you inside it. You can always change the level before a game.',
         select('difficultyMode', Object.entries(MODE_LABELS))),

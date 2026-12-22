@@ -5,7 +5,10 @@
 :root[data-theme="forest"] { --paper: #d7e6dd; --chrome: #0f1a17; --chrome-text: #e2f0e8; }
 :root[data-theme="sand"] { --paper: #f4eee4; --chrome: #f3eee6; --chrome-text: #3b342e; --line: rgba(80,60,40,0.15); }
 
-html, body { margin: 0; background: var(--chrome); color: var(--chrome-text);
+/* see-through, so the glass behind shows; a frame is only transparent when both colour schemes match */
+:root { color-scheme: dark; }
+:root[data-theme="sand"] { color-scheme: light; }
+html, body { margin: 0; background: transparent; color: var(--chrome-text);
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 13px; }
 .hidden { display: none !important; }
 #gamemenu ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; gap: 6px; justify-content: center; }

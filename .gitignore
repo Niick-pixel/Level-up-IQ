@@ -3,3 +3,6 @@ dist/
 out/
 *.log
 verify-report.json
+
+smoke/
+dist-preview/

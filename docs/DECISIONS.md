@@ -1,0 +1,17 @@
+# Decisions made while building 2.0
+
+Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
+
+## Phase 1: glass and shell
+
+- **Primary buttons are coloured gel, not lenses.** The brief lists them under Lens. A lens is see-through, so the label's contrast would depend on what drifts behind it, and a few buttons would use up the budget of six. They keep the highlight and the squash.
+- **The bend is limited so it can't fold.** The starting recipe (scale 70, cubic falloff) folds the image once the bend is larger than half the rim. `lens-map.js` caps it and a test checks every size.
+- **Refraction is strongest where nobody reads.** Navigation bends strongly at its rim and dims its middle.
+- **Ribbon colours are a little deeper than the first draft.** Page titles and intro lines sit on the bare aurora, and grey text failed AA over the brightest ribbon. The test now covers that too.
+- **Muted greys changed slightly** in all four themes, for the same reason.
+- **Unbuilt Life pages** show in the menu only in the Preview and when running from source. The released app lists a page once it works.
+- **Training reminders in Life** play their sound and show the Windows notification, but nothing appears inside Life. A mandatory check-in still opens Gym, because that is what mandatory means today.
+- **Each space's last page** is remembered in the page's local storage. It is a convenience, not data worth backing up. A game in progress reopens as the games list.
+- **Glass quality "Auto"** starts at Full and drops a level if the median frame takes over 24 ms twice in a row. Without graphics acceleration it is Off.
+- **Mind Gym Preview** starts quiet: no reminders, no start with Windows, no tray icon, no updates.
+- **Fonts:** Sofia Sans, Sofia Sans Extra Condensed (figures and titles) and Spline Sans Mono (labels), about 175 KB together, all under the SIL Open Font License.

@@ -1,0 +1,145 @@
+/* The glass kit. Three materials:
+     .lens   bends what is behind it (ui/glass/lens.js)   navigation, dialogs, the few primary surfaces
+     .frost  blurs what is behind it                      hero cards, popovers
+     .tint   see-through colour, no filter                everything dense: tiles, lists, tables, games
+   Never put glass on glass, and keep lens + frost to six on screen. */
+
+#aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; }
+#grain { position: fixed; inset: 0; z-index: -1; opacity: 0.05; mix-blend-mode: overlay; pointer-events: none; }
+[data-theme="sand"] #grain { opacity: 0.09; }
+
+@property --light { syntax: "<angle>"; inherits: true; initial-value: 320deg; }
+
+/* ---- materials ---- */
+.lens, .frost { position: relative; border-radius: 22px; background: var(--lens-dim); box-shadow: 0 14px 34px -14px var(--shadow), 0 2px 6px -2px var(--shadow); }
+.lens { backdrop-filter: blur(16px) saturate(1.45); --lx: 50%; --ly: 0px; }
+.frost { backdrop-filter: blur(26px) saturate(1.5); }
+/* the lit edge: brightest towards the pointer, with a second glint on the far side */
+.lens::before, .frost::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; pointer-events: none;
+  background: conic-gradient(from var(--light), var(--edge-hi), var(--edge-lo) 22%, var(--edge-lo) 40%, color-mix(in srgb, var(--edge-hi) 55%, transparent) 52%, var(--edge-lo) 64%, var(--edge-lo) 82%, var(--edge-hi));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transition: --light 400ms ease-out;
+}
+/* a soft pool of light under the pointer */
+.lens::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--settle);
+  background: radial-gradient(130px circle at var(--lx) var(--ly), color-mix(in srgb, var(--edge-hi) 38%, transparent), transparent 75%);
+}
+.lens:hover::after { opacity: 1; }
+
+.tint, .card {
+  position: relative; border: 0; border-radius: 20px;
+  background: linear-gradient(158deg, var(--tint-a), var(--tint-b));
+  box-shadow: inset 0 0 0 1px var(--edge-lo), inset 0 1px 0 0 color-mix(in srgb, var(--edge-hi) 34%, transparent), 0 12px 28px -18px var(--shadow);
+}
+a.card:hover, button.card:hover { background: linear-gradient(158deg, color-mix(in srgb, var(--accent) 12%, var(--tint-a)), var(--tint-b)); }
+.card.due { box-shadow: inset 0 0 0 1.5px var(--accent), 0 12px 28px -18px var(--shadow); }
+
+html[data-glass="off"] :is(.lens, .frost, .tint, .card) { background: var(--solid); backdrop-filter: none !important; box-shadow: inset 0 0 0 1px var(--edge-lo); }
+html[data-glass="off"] :is(.lens, .frost)::before, html[data-glass="off"] .lens::after { display: none; }
+
+/* ---- type ---- */
+h1 { font-family: var(--font-figure); font-size: 46px; line-height: 0.98; font-weight: 700; letter-spacing: -0.005em; }
+h2 { font-size: 20px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 650; }
+.figure, .num, .stat .num, .card .big, .g-big { font-family: var(--font-figure); font-weight: 700; color: var(--figure); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.stat .num { font-size: 40px; line-height: 1; }
+.card .big { font-size: 34px; line-height: 1.02; }
+.label, .card .eyebrow { font-family: var(--font-label); font-size: 11.5px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.small { font-size: 13px; }
+
+/* ---- buttons ---- */
+.btn { font-size: 14px; font-weight: 550; background: color-mix(in srgb, var(--text) 7%, transparent); border-color: color-mix(in srgb, var(--text) 12%, transparent); transition: background var(--fast), scale var(--settle) var(--spring); }
+.btn:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.btn:active, .icon-btn:active, .segmented button:active { transform: none; scale: 0.94 0.9; transition-duration: 70ms; }
+.btn.primary {
+  color: var(--accent-ink); font-weight: 700;
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--accent)), var(--accent) 46%, color-mix(in srgb, #000 5%, var(--accent)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -6px 12px -8px rgba(255, 255, 255, 0.5), 0 8px 20px -10px var(--accent);
+}
+[data-theme="sand"] .btn.primary { background: linear-gradient(180deg, color-mix(in srgb, #fff 7%, var(--accent)), var(--accent) 50%); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.btn.big { padding: 13px 26px; font-size: 16px; }
+.icon-btn { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); transition: background var(--fast), scale var(--settle) var(--spring); }
+.icon-btn:hover, .icon-btn[aria-current] { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---- form controls ---- */
+select, input[type="number"], input[type="time"], input[type="text"], input[type="search"], textarea { background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 11px; padding: 8px 12px; }
+select:focus-visible, input:focus-visible, textarea:focus-visible { border-color: var(--accent); outline-offset: 0; }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+.slider { appearance: none; height: 28px; background: transparent; cursor: pointer; --at: 50%; }
+.slider::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--at), color-mix(in srgb, var(--text) 15%, transparent) var(--at)); }
+.slider::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 28%, #fff, #e9e4f4 60%, #cfc8e4); box-shadow: 0 3px 9px -2px var(--shadow); transition: scale var(--settle) var(--spring); }
+.slider:active::-webkit-slider-thumb { scale: 1.2 1.08; }
+
+/* segmented control: a glass thumb slides to the choice */
+.segmented { display: inline-flex; padding: 4px; isolation: isolate; border-radius: 999px; }
+.segmented:not(.lens) { position: relative; background: color-mix(in srgb, var(--bg) 40%, transparent); box-shadow: inset 0 0 0 1px var(--edge-lo); }
+.segmented button { position: relative; z-index: 1; border: 0; background: none; padding: 0 16px; height: 32px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); transition: color var(--fast), scale var(--settle) var(--spring); }
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: var(--accent-ink); }
+.segmented .thumb { position: absolute; z-index: 0; top: 4px; left: 0; height: 32px; width: 10px; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--accent)), var(--accent) 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 12px -4px var(--accent); transition: translate var(--settle) var(--spring), width var(--settle) var(--spring); }
+[data-theme="sand"] .segmented .thumb { background: var(--accent); }
+
+/* check circle: pops when ticked */
+.check { appearance: none; width: 26px; height: 26px; margin: 0; flex: none; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 38%, transparent); cursor: pointer; display: grid; place-items: center; transition: background var(--fast), border-color var(--fast); }
+.check::after { content: ""; width: 11px; height: 6px; border: solid var(--accent-ink); border-width: 0 0 2.5px 2.5px; rotate: -45deg; translate: 0 -1px; scale: 0; }
+.check:hover { border-color: var(--accent); }
+.check:checked { background: var(--accent); border-color: var(--accent); animation: pop var(--settle) var(--spring); }
+.check:checked::after { scale: 1; transition: scale 260ms var(--spring) 60ms; }
+@keyframes pop { from { scale: 0.7; } }
+
+.ring { position: relative; display: grid; place-items: center; }
+.ring svg { width: 100%; height: 100%; rotate: -90deg; }
+.ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ring .track { stroke: color-mix(in srgb, var(--text) 13%, transparent); }
+.ring .value { stroke: var(--accent); transition: stroke-dashoffset 500ms var(--spring); }
+.ring > div { position: absolute; text-align: center; }
+
+.dots { display: inline-flex; gap: 5px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--text) 16%, transparent); }
+.dots i.on { background: var(--accent); }
+.dots i.today { box-shadow: 0 0 0 2px var(--accent); }
+
+.stepper-2 { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---- floating things ---- */
+dialog.sheet { background: color-mix(in srgb, var(--solid) 84%, transparent); color: var(--text); border: 0; padding: 26px 28px; width: min(520px, calc(100vw - 40px)); margin: auto; border-radius: 30px; overflow: visible; }
+dialog.sheet[open] { animation: arrive var(--settle) var(--spring); }
+dialog::backdrop { background: color-mix(in srgb, var(--bg) 62%, transparent); }
+@keyframes arrive { from { opacity: 0; scale: 0.92; translate: 0 14px; } }
+.sheet .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.toast { background: var(--solid); border: 0; border-radius: 16px; padding: 12px 20px; box-shadow: inset 0 0 0 1px var(--edge-lo), 0 16px 36px -12px var(--shadow); animation: rise var(--settle) var(--spring); }
+@keyframes rise { from { opacity: 0; translate: 0 18px; } }
+.menu { min-width: 200px; padding: 7px; display: grid; gap: 2px; border-radius: 18px; }
+.menu button { display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 12px; }
+.menu button:hover, .menu button:focus-visible { background: color-mix(in srgb, var(--text) 11%, transparent); }
+
+/* water: the glass is drawn here, the liquid by ui/water.js */
+.vessel { position: relative; width: 108px; height: 136px; border-radius: 14px 14px 32px 32px; overflow: hidden; background: color-mix(in srgb, var(--text) 6%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--edge-hi) 55%, transparent), inset 9px 0 14px -10px var(--edge-hi), inset -12px 0 18px -14px var(--edge-hi); }
+.vessel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---- scrollbar: part of the glass, not the system's grey ---- */
+*::-webkit-scrollbar { width: 13px; height: 13px; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 99px; background: color-mix(in srgb, var(--text) 24%, transparent) content-box; min-height: 48px; }
+*::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text) 42%, transparent); }
+
+/* ---- keep 1.x pieces in step ---- */
+.checkin-card .checkin-slots { margin-bottom: 12px; }
+.segmented + .segmented { margin-left: 8px; }
+kbd { font-family: var(--font-label); }
+
+@media (prefers-contrast: more) { :root, [data-theme] { --muted: var(--text); --edge-lo: currentColor; } }
+@media (forced-colors: active) {
+  #aurora, #grain { display: none; }
+  .lens, .frost, .tint, .card, .btn, .segmented, dialog.sheet { border: 1px solid CanvasText !important; }
+  .segmented .thumb { background: Highlight; forced-color-adjust: none; }
+  .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: HighlightText; }
+}
+a.btn { display: inline-block; text-decoration: none; color: var(--text); }
+.num-col { white-space: nowrap; }
+a.btn.primary { color: var(--accent-ink); }

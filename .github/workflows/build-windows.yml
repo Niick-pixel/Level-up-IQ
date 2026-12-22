@@ -15,6 +15,38 @@ permissions:
   contents: write
 
 jobs:
+  # Mind Gym Preview: a separate app to try work in progress beside the real one. Never published.
+  # It also starts the app on real Windows, walks every page and keeps the screenshots.
+  preview:
+    if: github.ref_type == 'branch' && github.ref_name != 'main' && github.event_name != 'pull_request'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Walk through the app
+        run: npm run smoke
+        timeout-minutes: 4
+        env:
+          SMOKE_DESKTOP: '1'
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots
+          path: smoke/
+      - run: npm run dist:preview
+      - uses: actions/upload-artifact@v5
+        with:
+          name: MindGym-Preview-Setup
+          path: dist-preview/*.exe
+          if-no-files-found: error
+
   build:
     runs-on: windows-latest
     steps:

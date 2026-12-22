@@ -1,0 +1,45 @@
+/* The window: one floating glass bar on top, everything else scrolls beneath it. */
+#view { position: fixed; inset: 0; overflow: auto; padding: 84px 15px 48px; outline: none; scroll-padding-top: 84px; scrollbar-gutter: stable both-edges; }
+#view::-webkit-scrollbar-track { margin-top: 62px; margin-bottom: 8px; }
+/* content fades out as it slides under the bar; at the top of a page there is nothing to hide */
+.edge { position: fixed; inset: 0 13px auto 0; height: 86px; pointer-events: none; opacity: 0; transition: opacity var(--fast); background: linear-gradient(var(--bg) 20%, color-mix(in srgb, var(--bg) 86%, transparent) 58%, transparent); }
+.scrolled .edge { opacity: 1; }
+
+.bar { position: fixed; inset: 0 0 auto 0; height: 56px; z-index: 40; display: flex; align-items: center; gap: 12px; padding: 0 calc(100vw - env(titlebar-area-width, 100vw) + 14px) 0 14px; -webkit-app-region: drag; user-select: none; }
+.bar > * { -webkit-app-region: no-drag; }
+.bar .gap { flex: 1; -webkit-app-region: drag; }
+.space-switch { height: 40px; }
+.dock { display: flex; padding: 4px; height: 40px; border-radius: 999px; isolation: isolate; }
+.dock a { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 13px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; transition: color var(--fast); }
+.dock a:hover { color: var(--text); }
+.dock a[aria-current="page"] { color: var(--text); }
+.dock a[aria-current="page"] .icon { color: var(--accent); }
+.dock .thumb { position: absolute; z-index: 0; top: 4px; left: 0; height: 32px; border-radius: 999px; background: color-mix(in srgb, var(--text) 13%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--edge-hi) 60%, transparent); transition: translate var(--settle) var(--spring), width var(--settle) var(--spring), opacity var(--fast); }
+.tools { display: flex; height: 40px; padding: 1px; border-radius: 999px; }
+@media (max-width: 1130px) {
+  .dock a:not([aria-current]) span { display: none; }
+  .dock a { padding: 0 11px; }
+}
+
+.subnav { display: flex; gap: 4px; max-width: 1040px; margin: 0 auto 18px; }
+.subnav a { padding: 7px 15px; border-radius: 999px; text-decoration: none; font-weight: 600; color: var(--muted); }
+.subnav a:hover { color: var(--text); }
+.subnav a[aria-current="page"] { color: var(--text); background: color-mix(in srgb, var(--text) 11%, transparent); }
+
+/* search */
+dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top: 92px; border-radius: 26px; }
+.finder .field-row { display: flex; align-items: center; gap: 10px; padding: 2px 8px 10px; }
+.finder input { flex: 1; font-size: 19px; border: 0; background: none; padding: 6px 0; outline: none; }
+.finder ul { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; }
+.finder li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 13px; cursor: pointer; }
+.finder li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* Life */
+.life { max-width: 1240px; margin: 0 auto; }
+.date-hero { display: flex; align-items: center; gap: 34px; padding: 26px 34px; border-radius: 30px; }
+.date-hero .day { font-variant-numeric: normal; font-size: 190px; line-height: 0.76; padding: 12px 0 6px; letter-spacing: -0.02em; }
+.date-hero .when { flex: 1; min-width: 0; }
+.date-hero h1 { font-size: 54px; margin-bottom: 6px; color: var(--text); }
+.date-hero .hello { font-size: 18px; color: var(--muted); margin: 0; }
+.date-hero .ring { width: 138px; height: 138px; flex: none; }
+.date-hero .ring .figure { font-size: 44px; line-height: 0.95; }

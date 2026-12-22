@@ -24,7 +24,7 @@ export async function renderCheckin(el) {
       class: 'btn', type: 'button',
       onclick: async () => {
         try { await window.api.snoozeReminder(slot.time); } catch { /* none left */ }
-        location.hash = '#/';
+        location.hash = '#/gym/train';
       },
     }, slot.snoozesLeft == null ? 'Later' : `Snooze (${slot.snoozesLeft} left)`)
     : null;

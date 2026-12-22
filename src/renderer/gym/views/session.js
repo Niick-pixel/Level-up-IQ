@@ -431,7 +431,7 @@ export async function renderSession(el, params) {
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', type: 'button', onclick: rabbit }, 'Rabbit hole: next topic →'),
         h('a', { class: 'btn', href: '#/keywords' }, 'All keywords'),
-        h('a', { class: 'btn', href: '#/' }, 'Home')));
+        h('a', { class: 'btn', href: '#/gym/train' }, 'Home')));
   }
 
   /** A riddle about a topic you might explore next (so the answer isn't the one you just learned). */

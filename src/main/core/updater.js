@@ -9,15 +9,15 @@ const FIRST_CHECK_MS = 30 * 1000;
 /**
  * @param {{ app: Electron.App, getSettings: () => object, onChange: (state: object) => void }} deps
  */
-function createUpdater({ app, getSettings, onChange }) {
-  let state = { status: app.isPackaged ? 'idle' : 'dev', version: null, progress: 0, error: null };
+function createUpdater({ app, getSettings, onChange, enabled = true }) {
+  let state = { status: app.isPackaged && enabled ? 'idle' : 'dev', version: null, progress: 0, error: null };
   const set = (patch) => {
     state = { ...state, ...patch };
     onChange(state);
   };
 
-  if (!app.isPackaged) {
-    // Running from source: there's nothing to update.
+  if (!app.isPackaged || !enabled) {
+    // Running from source, or the Preview: there's nothing to update.
     return { state: () => state, check() {}, install() {}, start() {} };
   }
 

@@ -23,6 +23,8 @@ export function renderLicenses(el) {
           row('flag-icons', 'MIT', 'https://github.com/lipis/flag-icons', 'Flag images'),
           row('world-atlas / Natural Earth', 'ISC / public domain', 'https://github.com/topojson/world-atlas', 'Country shapes for the map game (baked into the app when it’s built)'),
           row('Lichess puzzle database', 'CC0 1.0', 'https://database.lichess.org/#puzzles', 'The bundled chess puzzles'),
+          row('Sofia Sans, Sofia Sans Extra Condensed', 'SIL OFL 1.1', 'https://github.com/lettersoup/Sofia-Sans', 'Text and big figures'),
+          row('Spline Sans Mono', 'SIL OFL 1.1', 'https://github.com/SorkinType/SplineSansMono', 'Small labels'),
           row('Okabe–Ito colour palette', '—', null, 'Colour-blind-safe colours in Stroop'),
           row('Focus Point themes', 'MIT', 'https://github.com/Niick-pixel/Focus-purpose', 'Night, Dusk, Forest and Sand colours'),
         ))),

@@ -103,7 +103,7 @@ export function runPlan(page, o) {
         o.doneText ? h('p', { class: 'muted' }, o.doneText) : '',
         h('div', { class: 'row' },
           h('a', { class: 'btn primary', href: '#/stats' }, 'See stats'),
-          h('a', { class: 'btn', href: '#/' }, 'Home'))));
+          h('a', { class: 'btn', href: '#/gym/train' }, 'Home'))));
   }
 
   intro();
