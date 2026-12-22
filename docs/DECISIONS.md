@@ -14,4 +14,5 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Each space's last page** is remembered in the page's local storage. It is a convenience, not data worth backing up. A game in progress reopens as the games list.
 - **Glass quality "Auto"** starts at Full and drops a level if the median frame takes over 24 ms twice in a row. Without graphics acceleration it is Off.
 - **Mind Gym Preview** starts quiet: no reminders, no start with Windows, no tray icon, no updates.
-- **Fonts:** Sofia Sans, Sofia Sans Extra Condensed (figures and titles) and Spline Sans Mono (labels), about 175 KB together, all under the SIL Open Font License.
+- **Fonts:** Inter (text, named in the updated brief), Sofia Sans Extra Condensed (figures and titles) and Spline Sans Mono (labels), all under the SIL Open Font License. Icons are Lucide (ISC).
+- **The supplied glass kit is still missing.** The updated brief says `glass.js` and `glass.css` are attached, but only the brief arrived. Our own lens stays until they do. The parts that don't depend on the kit are in: suggested blur values, quieter glass when the window loses focus, Inter, open icons, anime.js behind `ui/motion.js`.

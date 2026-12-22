@@ -7,6 +7,7 @@ import { startAurora, readPalette, still } from './ui/glass/aurora.js';
 import { glass } from './ui/glass/lens.js';
 import { segmented, iconButton, sheet, slideThumb } from './ui/kit.js';
 import { icon } from './ui/icons.js';
+import { motion } from './ui/motion.js';
 import { playSound } from './ui/sounds.js';
 import { life } from './life/index.js';
 import * as gym from './gym/index.js';
@@ -48,8 +49,8 @@ function buildBar() {
   const bar = document.querySelector('.bar');
   bar.append(sw, h('span', { class: 'gap' }), dock, h('span', { class: 'gap' }), tools);
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lens')) window.api.toggleMaximize(); });
-  glass(dock, { rim: 18, depth: 8, blur: 3.5 });
-  glass(tools, { rim: 18, depth: 8, blur: 3.5 });
+  glass(dock, { rim: 16, depth: 7.5, blur: 6 });
+  glass(tools, { rim: 16, depth: 7.5, blur: 6 });
   new ResizeObserver(placeDock).observe(dock);
 }
 
@@ -77,6 +78,7 @@ async function route() {
 
   if (typeof cleanup === 'function') cleanup();
   cleanup = null;
+  motion.stopAll(); // nothing keeps moving after its page is gone
   clear(view);
   page = path;
   const s = spaceOf(path);
@@ -172,8 +174,8 @@ async function main() {
   buildBar();
   still('battery', info.onBattery);
   window.api.onBattery((on) => still('battery', on));
-  window.api.onBlur(() => still('unfocused', true));
-  window.api.onFocus(() => still('unfocused', false));
+  window.api.onBlur(() => { still('unfocused', true); root.dataset.idle = ''; });
+  window.api.onFocus(() => { still('unfocused', false); delete root.dataset.idle; });
   window.api.onSettings((s) => {
     const themed = s.theme !== root.dataset.theme;
     state.settings = s;

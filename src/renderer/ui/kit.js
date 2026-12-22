@@ -91,7 +91,7 @@ export function sheet(build, { cls = '', label } = {}) {
     el.addEventListener('close', () => { el.remove(); done(result); });
     el.addEventListener('pointerdown', (e) => { if (e.target === el) { const r = el.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(); } });
     document.body.append(el);
-    glass(el, { rim: 34, depth: 15, blur: 7 });
+    glass(el, { rim: 38, depth: 18, blur: 14 });
     el.showModal();
   });
 }

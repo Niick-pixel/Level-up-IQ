@@ -14,6 +14,7 @@ const MOUNTS = [
   ['/shared/', path.join(ROOT, 'src', 'shared')],
   ['/assets/', path.join(ROOT, 'assets')],
   ['/vendor/flags/', path.join(ROOT, 'node_modules', 'flag-icons', 'flags')],
+  ['/vendor/anime/', path.join(ROOT, 'node_modules', 'animejs', 'dist', 'bundles')],
   ['/vendor/chess/', path.join(ROOT, 'node_modules', 'chess.js', 'dist', 'esm')],
   ['/', path.join(ROOT, 'src', 'renderer')],
 ];

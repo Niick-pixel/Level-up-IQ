@@ -1,5 +1,6 @@
 // Today. For now it holds the date hero; the plan, medicine and the other tiles join in Phases 3 and 4.
 import { h } from '../ui/dom.js';
+import { motion } from '../ui/motion.js';
 import { ring } from '../ui/kit.js';
 import { dateFacts } from '../../shared/date-facts.js';
 
@@ -24,6 +25,7 @@ export function renderToday(view) {
     if (key === shown) return;
     shown = key;
     page.replaceChildren(dateHero(now));
+    motion.settle(page.children);
   };
   draw();
   view.append(page);
