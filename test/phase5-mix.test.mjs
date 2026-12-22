@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planMix, nextMarathonGame, weakness, gameWeight, estimateSec } from '../src/shared/mix-plan.js';
-import { GAMES } from '../src/renderer/games/registry.js';
+import { GAMES } from '../src/renderer/gym/games/registry.js';
 import { makeRng } from '../src/shared/rng.js';
 
 const metas = GAMES.map((g) => g.meta);

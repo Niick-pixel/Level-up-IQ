@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
-const { resolvePath } = require('../src/main/protocol');
+const { resolvePath } = require('../src/main/core/protocol');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'tatham', 'presets.json');

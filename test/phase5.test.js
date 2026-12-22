@@ -1,12 +1,12 @@
 // Phase 5: spaced repetition (FSRS), streaks with rest days, the curiosity map, settings.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Srs, cardType, fmtInterval } = require('../src/main/srs');
-const { Learning } = require('../src/main/learning');
-const { streak } = require('../src/main/stats');
-const { curiosityMap } = require('../src/main/curiosity');
-const { KeywordBank } = require('../src/main/keywords');
-const { Store } = require('../src/main/store');
+const { Srs, cardType, fmtInterval } = require('../src/main/gym/srs');
+const { Learning } = require('../src/main/gym/learning');
+const { streak } = require('../src/main/gym/stats');
+const { curiosityMap } = require('../src/main/gym/curiosity');
+const { KeywordBank } = require('../src/main/gym/keywords');
+const { Store } = require('../src/main/core/store');
 const { localDateKey } = require('../src/shared/rng.js');
 
 const DAY = 24 * 3600 * 1000;

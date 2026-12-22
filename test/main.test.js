@@ -5,12 +5,12 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { Store, DEFAULTS } = require('../src/main/store');
-const { Stats } = require('../src/main/stats');
-const { Ratings, expected } = require('../src/main/rating');
-const { resolvePath } = require('../src/main/protocol');
-const { isAllowedLink } = require('../src/main/links');
-const { coversMonitor, safeBounds } = require('../src/main/window-guard');
+const { Store, DEFAULTS } = require('../src/main/core/store');
+const { Stats } = require('../src/main/gym/stats');
+const { Ratings, expected } = require('../src/main/gym/rating');
+const { resolvePath } = require('../src/main/core/protocol');
+const { isAllowedLink } = require('../src/main/core/links');
+const { coversMonitor, safeBounds } = require('../src/main/core/window-guard');
 const { localDateKey } = require('../src/shared/rng.js');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mindgym-'));

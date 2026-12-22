@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { Engines, STOCKFISH, HOSTS, sha256 } = require('../src/main/engines');
+const { Engines, STOCKFISH, HOSTS, sha256 } = require('../src/main/gym/engines');
 
 const A = Buffer.from('engine code');
 const B = Buffer.from('engine weights '.repeat(100));

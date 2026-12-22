@@ -1,4 +1,4 @@
-import { h, extLink } from '../ui.js';
+import { h, extLink } from '../ui/dom.js';
 
 export function renderLicenses(el) {
   const row = (name, license, url, note) => h('tr', {},

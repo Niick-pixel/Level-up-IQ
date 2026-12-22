@@ -1,6 +1,6 @@
-import { h, toast, fill } from '../ui.js';
+import { h, toast, fill } from '../ui/dom.js';
 import { state } from '../state.js';
-import { playSound, SOUND_NAMES } from '../sounds.js';
+import { playSound, SOUND_NAMES } from '../ui/sounds.js';
 import { MODE_LABELS } from '../../shared/difficulty.js';
 
 export async function renderSettings(el) {

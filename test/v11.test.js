@@ -1,8 +1,8 @@
 // 1.1: reminders several times a day, check-ins (gentle and mandatory), quiet hours, settings.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Reminders, inQuiet } = require('../src/main/reminders');
-const { Store } = require('../src/main/store');
+const { Reminders, inQuiet } = require('../src/main/gym/reminders');
+const { Store } = require('../src/main/core/store');
 const { localDateKey } = require('../src/shared/rng.js');
 
 const MIN = 60 * 1000;
