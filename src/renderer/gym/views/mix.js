@@ -6,7 +6,7 @@ import { GAMES } from '../games/registry.js';
 import { planMix } from '../../../shared/mix-plan.js';
 import { makeRng, localDateKey } from '../../../shared/rng.js';
 
-export async function renderMix(el) {
+export async function renderMix(el, params) {
   const page = h('div', { class: 'page' });
   el.append(page);
   const ctx = await window.api.mixContext();
@@ -29,6 +29,7 @@ export async function renderMix(el) {
     title: 'Daily Mix',
     intro: 'Today’s mix leans towards your weaker skills and skips what you played in the last few days. Levels adjust to you as you play.',
     steps,
+    autostart: params?.get('go') === '1',
     estimateSec: plan.estimatedSec,
     extraButtons: h('a', { class: 'btn', href: '#/settings' }, 'Change length'),
   });

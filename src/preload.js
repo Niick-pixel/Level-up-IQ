@@ -110,6 +110,7 @@ contextBridge.exposeInMainWorld('api', {
     taken: call('meds:taken'), skip: call('meds:skip'), takeNow: call('meds:takeNow'), undo: call('meds:undo'), correct: call('meds:correct'), history: call('meds:history'),
     pauseUntil: call('meds:pauseUntil'), settings: call('meds:settings'), parse: call('meds:parse'),
     testAlarm: call('meds:testAlarm'), heardIt: call('meds:heardIt'), readVolume: call('meds:readVolume'), wakeTest: call('meds:wakeTest'),
+    phoneSetUp: call('meds:phoneSetUp'), phoneLink: call('meds:phoneLink'), phoneTest: call('meds:phoneTest'), phoneHeard: call('meds:phoneHeard'), phoneOn: call('meds:phoneOn'), phoneNew: call('meds:phoneNew'),
   },
   onMedsChanged: on('meds:changed'),
   onAlarmActive: on('alarm:active'),

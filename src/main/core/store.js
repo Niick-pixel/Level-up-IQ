@@ -70,6 +70,8 @@ const DEFAULTS = {
   srsNewPerDay: 15, // new cards introduced per day
   showStreaks: true,
   restDaysPerWeek: 1, // days off that don't break a streak (rolling 7 days)
+  favourites: [], // game ids, for the Games page
+  checkinCountAsked: false, // Train asked once how many check-ins a day to keep
   playlists: [], // your own game lists: [{ id, name, games: [gameId] }]
 
   // Claude features (Phase 6): off by default, and they also need your own API key
@@ -123,6 +125,9 @@ function sanitize(partial) {
             if (/^[a-z0-9-]{1,40}$/.test(id) && x && typeof x === 'object') out[k][id] = { done: Boolean(x.done), stars: Math.max(0, Math.min(3, Math.round(Number(x.stars) || 0))) };
           }
         }
+        break;
+      case 'favourites':
+        if (Array.isArray(v)) out[k] = [...new Set(v.filter((g) => typeof g === 'string' && /^[a-z0-9-]{1,40}$/.test(g)))].slice(0, 200);
         break;
       case 'playlists':
         if (Array.isArray(v)) {

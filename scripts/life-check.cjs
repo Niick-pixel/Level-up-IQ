@@ -1,16 +1,18 @@
 // Used by life-check.mjs: a made-up day in a throwaway folder, driven through the real app.
-// PART=1 is Today, Week and quick capture; PART=2 is Year, Maps, Notes, search and Me.
+// PART=1 is Today, Week and quick capture; PART=2 is Year, Maps, Notes, search and Me;
+// PART=3 is Gym's own pages, and phone backup against a small server that stands in for ntfy.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const OUT = process.env.LIFE_OUT || path.join(__dirname, '..', 'smoke', 'life'); fs.mkdirSync(OUT, { recursive: true });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgt-')); app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
-if (process.env.PART === '2') require('electron').globalShortcut.register = () => false; // the other half, running at the same time, owns it
+if (process.env.PART > '1') require('electron').globalShortcut.register = () => false; // another part, running at the same time, owns it
 const [W, H] = (process.env.SIZE || '1280x820').split('x').map(Number);
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night' }));
+if (process.env.PART === '3' && process.platform === 'linux') Object.assign(require('electron').safeStorage, { isEncryptionAvailable: () => true, encryptString: (x) => Buffer.from(x).reverse(), decryptString: (b) => Buffer.from(b).reverse().toString() }); // no keyring on a build machine
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let good = 0; const PART = process.env.PART;
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 80000);
 let started = false;
-app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if (m.level === 'error' || m.level === 'warning') { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => app.exit(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
+app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if (m.level === 'error' || m.level === 'warning') { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
 async function go(win) {
   const js = (c) => win.webContents.executeJavaScript(c); const shot = async (n, w = win) => fs.writeFileSync(path.join(OUT, `${n}.png`), (await w.webContents.capturePage()).toPNG());
   const ok = (what, x) => { console.log(x ? 'ok ' : 'BAD', what); if (x) good++; else bad++; };
@@ -24,8 +26,41 @@ async function go(win) {
     await l.addItem('Fix the shelf'); await l.addItem('Comprar flores'); await l.top(t, 1, { text: 'Finish the report' }); await l.metric(t, 'water', 3);
     for (let i = 0; i < 7; i++) await l.metric(day(-i), 'sleep_min', 390 + ((i * 47) % 120)); await l.addMetric(t, 'move_min', 15); await l.metric(t, 'mood', 4); await l.addCounter('No scrolling in bed'); await l.addBook({ title: 'A long book', pages: 400 }); await l.line(day(-1), 'Rain all day, and it was fine.'); await l.word(new Date().getFullYear(), 'Steady'); await l.saveGoal(new Date().getFullYear(), { title: 'Learn the piano', nextAction: 'Book a first lesson' });
     await api.meds.save({ active: true, name: 'Sample', strength: '10 mg', schedule: { kind: 'daily', times: ['23:58'], amount: '1 tablet', instructions: 'with food', valid_from: t } }); return 1; })()`);
-  if (PART !== '2') await dayAndWeek(); if (PART !== '1') await yearAndMore();
+  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone }[PART] || dayAndWeek)();
   console.log(`done: ${good} good, ${bad} bad`);
+
+  async function gymAndPhone() {
+    const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(700)); const click = (text, where = '#view') => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' :is(button, a, summary)')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)})); b?.click(); return Boolean(b); })()`);
+    // --- phone backup
+    const waiting = new Map(); const seen = []; const server = require('http').createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }).on('end', () => { const id = q.url.split('/')[2]; seen.push([q.method, q.url, b, JSON.stringify(q.headers)]); if (q.method === 'DELETE') waiting.delete(id); else if (id) waiting.set(id, Number(q.headers.at) * 1000); r.end('{}'); }); });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    await at('#/life/meds'); await wait(500); ok('it says plainly what a PC can’t do', await js('/A PC app cannot ring when the PC is off or you’re not home/.test(document.getElementById("view").innerText)'));
+    await click('Set up phone backup'); await wait(400); await shot('phone-1'); ok('nothing leaves before you say so', seen.length === 0);
+    await js(`document.querySelector("dialog input").value = "http://127.0.0.1:${server.address().port}"`); await click('Set it up', 'dialog'); await wait(600); await shot('phone-2');
+    ok('a code to scan and a long private name', await js('document.querySelectorAll("dialog .qr path").length === 1 && /^mg-[a-z2-9]{26}$/.test(document.querySelector("dialog code").textContent)') && seen.length === 0);
+    await click('Send a test', 'dialog'); await wait(500); await click('Yes, it rang', 'dialog'); await wait(900);
+    const times = [...waiting.values()].sort(); ok(`the next 48 hours are waiting there (${times.length} messages)`, times.length === 8 && times.every((t) => t > Date.now() && t < Date.now() + 49 * 3600e3));
+    ok('no medicine name, app name or strength in anything sent', !/sample|10 mg|mind.?gym|electron|tablet/i.test(JSON.stringify(seen)));
+    await js('document.querySelector("dialog").close()'); await wait(500); await js('[...document.querySelectorAll("#view h2")].find((x) => x.textContent === "Will it ring?").scrollIntoView()'); await wait(200); await shot('phone-3');
+    ok('Meds shows it’s working', await js('/messages scheduled for the next 48 hours/.test(document.getElementById("view").innerText)'));
+    await js('(async () => { const p = await api.meds.page(); await api.meds.setStatus(p.medicines[0].id, "paused"); })()'); await wait(1200); ok('pausing the medicine cancels them all', waiting.size === 0);
+    server.close();
+    // --- Train
+    await at('#/'); await at('#/gym/train'); await wait(400); await shot('train');
+    ok('one main button, and it all fits without scrolling', await js('document.querySelectorAll("#view .btn.primary").length === 1 && /Start today’s 10 minutes/.test(document.querySelector("#view .btn.primary").textContent) && document.querySelector(".train-three").getBoundingClientRect().bottom <= innerHeight'));
+    ok('nothing overlaps on the check-in card', await js('(() => { const r = [...document.querySelectorAll(".checkin-card .slot, .checkin-card .btn")].map((e) => e.getBoundingClientRect()); return r.length >= 3 && r.every((a, i) => r.every((b, j) => i === j || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)); })()'));
+    ok('asks once about the check-ins', await click('Just one')); await wait(400); ok('and keeps the answer', await js('api.getSettings().then((s) => s.checkinCountAsked && s.reminderTimes.length === 1 && !document.querySelector(".ask-count"))'));
+    await click('Start today'); await wait(900); ok('the big button starts training at once', await js('Boolean(document.querySelector(".play-stage"))')); await shot('train-go');
+    // --- Games
+    await at('#/gym/play/nim'); await at('#/games'); ok('93 games with covers', await js('document.querySelectorAll(".game-grid .game-card svg.cover").length === 93')); await shot('games');
+    await js('document.querySelector(".game-grid .fav").click()'); await wait(400); ok('favourites are kept', await js('api.getSettings().then((s) => s.favourites.length === 1 && [...document.querySelectorAll("h2")].some((x) => x.textContent === "Favourites"))'));
+    await js('(() => { const [, l, m] = document.querySelectorAll(".game-filter select"); l.value = "quick"; l.dispatchEvent(new Event("change")); m.value = "awake"; m.dispatchEvent(new Event("change")); })()'); await wait(200); await shot('games-filtered');
+    ok('filters narrow it down', await js('(() => { const n = document.querySelectorAll(".game-card").length; return n > 2 && n < 20 && document.querySelector("#view .muted[role=status]").textContent === n + " of 93 games"; })()'));
+    await at('#/gym/train'); ok('continue where you left off', await js('/Nim/.test(document.querySelector(".train-three").innerText)'));
+    await at('#/chess'); await shot('chess'); ok('Chess has the Academy, puzzles and Stockfish', await js('/Today’s puzzles[\\s\\S]*Play Stockfish[\\s\\S]*Chess Academy/.test(document.getElementById("view").innerText)'));
+    await js('document.querySelector(".chess-ways a").click()'); await wait(700); ok('today’s puzzles open', await js('/seed=daily-/.test(location.hash) && Boolean(document.querySelector(".play-stage"))'));
+    ok('no Life word in Gym', await js('(async () => { for (const p of ["train", "games", "chess", "stats"]) { location.hash = "#/gym/" + p; await new Promise((r) => setTimeout(r, 400)); if (/Sample|Read before bed|Fix the shelf/.test(document.body.innerText)) return false; } return true; })()'));
+  }
 
   async function dayAndWeek() {
   await js("location.hash='#/life/today'; 0"); await wait(1100); await shot('today');

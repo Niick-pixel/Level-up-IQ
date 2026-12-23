@@ -6,6 +6,8 @@ const { buildExport, readExport, stageImport } = require('./transfer');
 
 const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 
+const { NAMES } = require('./secrets');
+
 function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, guard, onSettingsChanged, appInfo = () => ({}), dir, backups, storageIssues, life, relaunch, dialog, getWindow }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
 
@@ -24,7 +26,7 @@ function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, 
 
   // --- optional API keys (values never leave the main process)
   handle('secrets:status', () => secrets.status());
-  handle('secrets:set', (name, value) => secrets.set(str(name, 20), str(value, 200)));
+  handle('secrets:set', (name, value) => { if (NAMES[name]?.own) throw new Error('Unknown key'); return secrets.set(str(name, 20), str(value, 200)); });
 
   handle('cache:size', () => cache.sizeBytes());
   handle('cache:clear', () => {

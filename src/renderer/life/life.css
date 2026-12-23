@@ -87,3 +87,12 @@ input[type="text"].word { font-family: var(--font-figure); font-size: 40px; font
 .slab .strip .dose .btn { grid-area: 1 / 3 / 3; margin: 0; }
 .slab[data-tile="meds"] { padding: 12px 14px; }
 .slab[draggable="true"] > header { display: none; }
+
+/* Phone backup */
+.phone-setup ul, .phone-setup ol { padding-left: 20px; margin: 0; display: grid; gap: 8px; }
+.phone-setup > * + * { margin-top: 14px; }
+.phone-pair { display: grid; grid-template-columns: 176px 1fr; gap: 20px; align-items: start; }
+.phone-setup .qr { background: #fff; border-radius: 12px; line-height: 0; }
+.phone-setup .qr svg { width: 100%; shape-rendering: crispEdges; }
+.phone-setup .topic { display: grid; gap: 4px; }
+.phone-setup .topic code { font-size: 17px; user-select: all; overflow-wrap: anywhere; }

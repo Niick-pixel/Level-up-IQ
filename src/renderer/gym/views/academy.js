@@ -5,7 +5,7 @@ import { state } from '../../state.js';
 import { Chess } from '../../vendor/chess/chess.js';
 import { chessBoard, checkedKing } from '../games/_engine/chessboard.js';
 import { loadPack } from '../games/_engine/common.js';
-import { makeRng } from '../../../shared/rng.js';
+import { makeRng, localDateKey } from '../../../shared/rng.js';
 import { UNITS, LESSONS, lessonById, nextLesson, starFen, starPar, whiteAgain, starsFor, puzzlesFor, defenderMove } from '../academy/lessons.js';
 
 const progress = () => state.settings.chessProgress || {};
@@ -15,16 +15,26 @@ export function renderAcademy(el) {
   const p = progress();
   const done = LESSONS.filter((l) => p[l.id]?.done).length;
   const next = LESSONS.find((l) => !p[l.id]?.done);
+  const lichess = h('div', { hidden: true });
+  window.api.homeExtras().then(({ dailyPuzzle: d }) => { // only when there's a connection
+    if (!d) return;
+    lichess.hidden = false;
+    fill(lichess, h('button', { class: 'btn ghost', type: 'button', onclick: () => window.api.openExternal(d.url) }, `Lichess has one too, rated ${d.rating}. It opens in your browser`));
+  }).catch(() => {});
+  const way = (href, title, text) => h('a', { class: 'card', href }, h('h3', {}, title), h('p', { class: 'muted small' }, text));
   el.append(h('div', { class: 'page' },
-    h('div', { class: 'page-head' },
-      h('div', {}, h('h1', {}, 'Chess Academy'),
+    h('div', { class: 'page-head' }, h('h1', {}, 'Chess')),
+    h('div', { class: 'chess-ways' },
+      way(`#/gym/play/chess-puzzles?seed=daily-${localDateKey()}`, 'Today’s puzzles', 'The same ones all day, at your level.'),
+      way('#/gym/play/chess-puzzles', 'Puzzles', 'Rated puzzles that get harder as you improve.'),
+      way('#/gym/play/chess-engine', 'Play Stockfish', 'With a coach: hints, take-backs and a review of your game.')),
+    lichess,
+    h('div', { class: 'page-head academy-head' },
+      h('div', {}, h('h2', {}, 'Chess Academy'),
         h('p', { class: 'muted' }, `From the moves of the pieces to tactics, openings and endgames. ${done} of ${LESSONS.length} lessons done.`)),
       h('div', { class: 'row' },
         next ? h('a', { class: 'btn primary', href: `#/chess/${next.id}` }, done ? `Continue: ${next.title}` : 'Start the first lesson') : null)),
     h('div', { class: 'goal-bar', style: { maxWidth: '100%' } }, h('span', { style: { width: `${(100 * done) / LESSONS.length}%` } })),
-    h('div', { class: 'grid', style: { marginTop: '16px' } },
-      h('a', { class: 'card', href: '#/play/chess-engine' }, h('div', { class: 'eyebrow' }, 'Practice'), h('div', {}, 'Play Stockfish with a coach: hints, take-backs and a review of your game')),
-      h('a', { class: 'card', href: '#/play/chess-puzzles' }, h('div', { class: 'eyebrow' }, 'Puzzles'), h('div', {}, 'Rated puzzles that get harder as you improve'))),
     UNITS.map((u, ui) => h('section', { class: 'academy-unit' },
       h('h2', {}, `${ui + 1}. ${u.title}`),
       h('p', { class: 'muted small' }, u.blurb),

@@ -47,17 +47,17 @@ export async function renderCheckin(el) {
   return cleanup;
 }
 
-/** Today's check-ins as a small card for Home. */
+/** Today's check-ins as a small card for Train. */
 export function checkinCard(st) {
   if (!st?.activeToday || !st.slots.length) return null;
   const card = h('div', { class: `card checkin-card${st.due ? ' due' : ''}` });
   fill(card,
-    h('div', { class: 'eyebrow' }, st.mandatory ? 'Check-ins (mandatory)' : 'Check-ins'),
+    h('div', {}, h('div', { class: 'eyebrow' }, st.mandatory ? 'Check-ins (mandatory)' : 'Check-ins'),
+      h('div', { class: 'muted small' }, st.due ? 'Any training counts.' : st.next ? `Next at ${st.next.time}.` : 'All done for today.')),
     h('div', { class: 'checkin-slots' }, st.slots.map((x) => h('span', {
       class: `slot ${x.state}`, title: `${x.time}: ${x.state}`,
     }, x.state === 'done' ? '✓ ' : x.state === 'missed' ? '– ' : '', x.time))),
     st.due
-      ? h('a', { class: 'btn primary small', href: '#/checkin', style: { marginTop: '8px' } }, `Start the ${st.due.time} check-in`)
-      : h('div', { class: 'muted small', style: { marginTop: '6px' } }, st.next ? `Next at ${st.next.time}.` : 'All done for today.'));
+      ? h('a', { class: 'btn small', href: '#/gym/train/checkin' }, `Start the ${st.due.time} check-in`) : null);
   return card;
 }

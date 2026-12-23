@@ -42,5 +42,5 @@ async function run() {
   check('holding for 1.5 seconds answers it', await js('/Taken at \\d\\d:\\d\\d/.test(document.body.innerText)'));
   check('and it goes away', await until(() => !alarm.isVisible(), 6000) !== null);
   console.log(problems.length ? `alarm check: ${problems.length} problems\n${problems.join('\n')}` : 'alarm check: all good');
-  app.exit(problems.length ? 1 : 0);
+  require('./leave.cjs')(problems.length ? 1 : 0);
 }

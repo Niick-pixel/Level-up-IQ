@@ -3,6 +3,15 @@ const { parseLine } = require('./capture');
 const { wakeResult } = require('../core/alarms/windows-helpers');
 const { COLOURS, SHAPES } = require('./meds');
 
+/** A QR code as one SVG path, a unit square per dark module. */
+function qrPath(text) {
+  const qr = require('qrcode-generator')(0, 'M');
+  qr.addData(text); qr.make();
+  const n = qr.getModuleCount(); let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  return { size: n, d };
+}
+
 const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const answerOpts = (o) => ({ ...(Number.isFinite(obj(o).at) && { at: o.at }), confirmed: obj(o).confirmed === true });
@@ -90,7 +99,7 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile }) {
   on('setCaptureKey', (key) => { const r = capture.setKey(str(key, 60)); if (r.ok || !key) space.setMe({ captureKey: str(key, 60) }); return r; });
 }
 
-function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health, isWindows }) {
+function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health, isWindows, phone }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
   const page = () => ({
     medicines: meds.list(), today: meds.day(), unconfirmed: (alarms.state?.unconfirmed || []).filter((d) => !d.medicine_id.includes(':')).map((d) => ({ ...d, ...meds.describe(d) })),
@@ -127,6 +136,14 @@ function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health,
     if (r.kind === 'medicine') return r;
     return { ...r, kind: 'medicine', medicine: { name: r.title, strength: null, amount: null, instructions: null, times: r.time ? [r.time] : [] } };
   });
+
+  // --- phone backup (optional)
+  handle('meds:phoneSetUp', (server) => phone.setUp({ server: server == null ? undefined : str(server, 200) }));
+  handle('meds:phoneLink', () => { const l = phone.link(); return { ...l, qr: qrPath(l.open) }; });
+  handle('meds:phoneTest', () => phone.test());
+  handle('meds:phoneHeard', (yes) => phone.heard(yes === true));
+  handle('meds:phoneOn', (yes) => phone.turn(yes === true));
+  handle('meds:phoneNew', () => phone.renew());
 
   // --- checks you can run
   handle('meds:testAlarm', () => { alarms.startTest({ key: 'test', name: 'Test alarm', strength: null, amount: 'Gentle, then louder, then harsh', instructions: null, at: Date.now(), late: false, snoozesLeft: 0 }); return true; });

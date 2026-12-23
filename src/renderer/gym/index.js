@@ -1,7 +1,7 @@
 // The Gym space: its pages, its navigation and its search.
 import { h } from '../ui/dom.js';
 import { searchGames } from './games/registry.js';
-import { renderHome } from './views/home.js';
+import { renderTrain } from './views/train.js';
 import { renderMix } from './views/mix.js';
 import { renderGames } from './views/games.js';
 import { renderPlay } from './views/play.js';
@@ -32,7 +32,7 @@ const learn = (tab, render) => (view, params) => {
 };
 
 export const routes = [
-  [/^\/gym\/train$/, 'train', renderHome],
+  [/^\/gym\/train$/, 'train', renderTrain],
   [/^\/gym\/train\/mix$/, 'train', renderMix],
   [/^\/gym\/train\/checkin$/, 'train', renderCheckin],
   [/^\/gym\/train\/marathon$/, 'train', renderMarathon],

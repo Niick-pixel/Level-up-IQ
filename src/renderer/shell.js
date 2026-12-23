@@ -1,6 +1,6 @@
 // The window around both spaces: the Life | Gym switch, navigation, search and routing.
 import { h, clear, fill, toast } from './ui/dom.js';
-import { state } from './state.js';
+import { state, continueAt } from './state.js';
 import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/routes.js';
 import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { startAurora, readPalette, still } from './ui/glass/aurora.js';
@@ -98,6 +98,7 @@ async function route() {
       return;
     }
     cleanup = c;
+    if (s === 'gym') continueAt.set(path, view.querySelector('h1')?.textContent);
   } catch (err) {
     console.error(err);
     view.append(h('div', { class: 'page' }, h('p', { class: 'g-msg bad' }, `Something went wrong: ${err.message}`)));

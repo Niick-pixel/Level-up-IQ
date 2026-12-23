@@ -35,6 +35,8 @@ const { LifeSpace } = require('./life/space');
 const { createCapture } = require('./life/capture-window');
 const { AlarmService } = require('./core/alarms/service');
 const { createAlarmWindows } = require('./core/alarms/window');
+const { PhoneBackup, phoneDoses } = require('./core/alarms/phone');
+const { readEvents } = require('./core/alarms/engine');
 const { runner, Volume, Wake } = require('./core/alarms/windows-helpers');
 const { exportLife, importLife } = require('./life/transfer');
 const { localDateKey } = require('../shared/rng.js');
@@ -91,6 +93,7 @@ let meds = null;
 let alarms = null;
 let alarmWindows = null;
 let helpers = null;
+let phone = null;
 let space = null; // everything in Life except medicine; null if life.db couldn't be opened
 let capture = null;
 
@@ -395,7 +398,7 @@ function onSettingsChanged(next) {
 // ---------------------------------------------------------------------------
 // The medicine alarm. The logic is in core/alarms; this connects it to Windows.
 
-function startAlarms(dir, { ipcMain: ipc }) {
+function startAlarms(dir, { ipcMain: ipc, secrets }) {
   meds = new Meds({ getLife: () => life, dir });
   const isWindows = process.platform === 'win32';
   space = life ? new LifeSpace({ life, meds, changed: () => broadcast('life:changed') }) : null;
@@ -414,6 +417,18 @@ function startAlarms(dir, { ipcMain: ipc }) {
       await helpers.wake.set(doses.map((d) => d.at - 2 * 60000));
     },
   };
+  // Optional and off at first: a push on your phone, scheduled ahead on an ntfy server.
+  const phoneFile = path.join(dir, 'phone.json'); // which messages are waiting there; the topic itself is encrypted
+  const phoneNet = session.fromPartition('mind-gym-phone');
+  phoneNet.setUserAgent('reminders'); // nothing about the app or you
+  phone = new PhoneBackup({
+    fetch: (url, opts) => phoneNet.fetch(url, opts),
+    load: () => readJson(phoneFile, {}), save: (v) => writeJson(phoneFile, v),
+    topic: { get: () => secrets.get('phone'), set: (v) => secrets.set('phone', v) },
+    doses: (from, to) => phoneDoses({ schedules: meds.scheds, events: meds.log, pause: meds.settings().pause, dosesBetween, readEvents, now: Date.now() }, from, to),
+    blocked: () => (DEMO ? 'Not in the demo.' : store.get().offlineMode ? 'Offline mode is on in Settings, so nothing new is sent or cancelled.' : null),
+    changed: () => broadcast('meds:changed'),
+  });
   alarmWindows = createAlarmWindows({ BrowserWindow, screen, appUrl, iconPath: path.join(ASSETS, 'icon.png'), isQuitting: () => quitting, theme: () => THEMES[store.get().theme] || THEMES.night });
   const themed = (v) => ({ ...v, theme: store.get().theme });
   let blocker = null;
@@ -447,14 +462,15 @@ function startAlarms(dir, { ipcMain: ipc }) {
     },
     changed: () => {
       broadcast('meds:changed');
+      phone.soon();
       if (Date.now() - lastPlan > 10 * 60000) { lastPlan = Date.now(); helpers.planWake().catch((err) => console.error('wake task:', err.message)); }
     },
   });
   registerLifeIpc({
-    ipcMain: ipc, meds, alarms, alarmWindows, helpers, isWindows,
+    ipcMain: ipc, meds, alarms, alarmWindows, helpers, isWindows, phone,
     health: () => {
       const s = meds.settings();
-      return { ...alarms.status(), packaged: app.isPackaged && !ME.preview, startsWithWindows: isWindows ? app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin : null, soundTestedAt: s.soundTestedAt, wakeTest: s.wakeTest, wake: s.wake, volumeAssist: s.volumeAssist };
+      return { ...alarms.status(), phone: phone.status(), packaged: app.isPackaged && !ME.preview, startsWithWindows: isWindows ? app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin : null, soundTestedAt: s.soundTestedAt, wakeTest: s.wakeTest, wake: s.wake, volumeAssist: s.volumeAssist };
     },
   });
 
@@ -475,12 +491,14 @@ function startAlarms(dir, { ipcMain: ipc }) {
 
   // Windows can change its time zone while we run; Node keeps the old one until told to look again.
   if (!process.env.TZ) setInterval(() => { delete process.env.TZ; }, 15 * 1000);
-  powerMonitor.on('resume', () => { alarms.check(); helpers.onResume?.(); });
+  setInterval(() => phone.sync(), 10 * 60 * 1000); // the next 48 hours move along
+  powerMonitor.on('resume', () => { alarms.check(); phone.soon(5000); helpers.onResume?.(); });
   powerMonitor.on('unlock-screen', () => alarms.check());
 
   alarmWindows.prepare();
   if (DEMO) require('./life/demo').startDemo({ meds, life });
   alarms.start();
+  phone.soon(3000);
   helpers.volume.restore().catch(() => {}); // if we were closed while it was raised
 }
 
@@ -617,4 +635,4 @@ app.on('window-all-closed', () => {
   if (!store || quitting || closeAction() === 'quit') app.quit();
 });
 
-app.on('will-quit', () => { capture?.destroy(); alarms?.stop(); alarmWindows?.destroy(); life?.close(); });
+app.on('will-quit', () => { capture?.destroy(); alarms?.stop(); phone?.stop(); alarmWindows?.destroy(); life?.close(); });

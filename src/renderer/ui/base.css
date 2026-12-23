@@ -210,7 +210,6 @@ details summary { cursor: pointer; color: var(--muted); }
 .cards-list li .row { gap: 10px; }
 .plan-list { line-height: 1.9; }
 .plan-label { display: inline-block; min-width: 92px; }
-.modes .row { flex-wrap: wrap; gap: 6px; }
 
 /* ---- charts (see views/charts.js) */
 .chart { position: relative; }
@@ -268,11 +267,6 @@ details summary { cursor: pointer; color: var(--muted); }
 /* Check-ins and daily goal (1.1) */
 .goal-bar { height: 6px; max-width: 360px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin: 8px 0 4px; }
 .goal-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
-.checkin-card.due { border-color: var(--accent); }
-.checkin-slots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.checkin-slots .slot { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-.checkin-slots .slot.done { color: var(--ok); border-color: var(--ok); }
-.checkin-slots .slot.due { color: var(--text); border-color: var(--accent); font-weight: 600; }
 a.update-banner { color: inherit; text-decoration: none; }
 .changelog ul { padding-left: 20px; margin: 4px 0; }
 .changelog h3 { margin: 14px 0 4px; font-size: 15px; }

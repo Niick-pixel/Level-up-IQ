@@ -105,19 +105,5 @@ async function driveShell(win) {
 function done() {
   problems.forEach((p) => console.error('PROBLEM', p));
   console.log(problems.length ? `smoke: ${problems.length} problems` : `smoke: ${PAGES.length} pages, no problems`);
-  leave(problems.length ? 1 : 0);
-}
-
-/** Quits the way you do, so a quit that gets stuck shows up here. On Windows it says what's still running. */
-function leave(code) {
-  const t0 = Date.now();
-  const say = (what) => fs.writeSync(1, `quit: ${what} (${Date.now() - t0} ms)\n`);
-  for (const e of ['before-quit', 'window-all-closed', 'will-quit', 'quit']) app.on(e, () => say(e));
-  process.on('exit', () => say('node exit'));
-  if (process.platform === 'win32') {
-    const list = "Start-Sleep 15; $p = Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'electron|powershell|conhost' }; $p | ForEach-Object { 'still here: {0} parent {1} {2} {3}' -f $_.ProcessId, $_.ParentProcessId, $_.Name, ([string]$_.CommandLine).Substring(0, [Math]::Min(220, ([string]$_.CommandLine).Length)) }; "
-      + `$e = Get-Process -Id ${process.pid} -ErrorAction SilentlyContinue; if ($e) { 'STUCK'; $e.Threads | Group-Object ThreadState, WaitReason | ForEach-Object { '{0} x {1}' -f $_.Name, $_.Count }; Stop-Process -Id ${process.pid} -Force } else { 'quit: gone' }`;
-    require('child_process').spawn('powershell', ['-NoProfile', '-Command', list], { detached: true, stdio: ['ignore', 1, 1], windowsHide: true }).unref();
-  }
-  if (code) app.exit(code); else app.quit();
+  require('./leave.cjs')(problems.length ? 1 : 0);
 }

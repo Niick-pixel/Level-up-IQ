@@ -51,6 +51,6 @@ app.on('browser-window-created', (_e, win) => win.getTitle() !== 'Medicine' && w
   fs.writeFileSync(OUT, JSON.stringify(await js(SEE), null, 1));
   console.log('data folder:', app.getPath('userData'));
   await wait(300);
-  app.exit(0);
+  require('../leave.cjs')(0);
  } catch (err) { console.error(err); app.exit(1); }
 }));

@@ -79,3 +79,21 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Patterns** need 21 days where both things were noted and a clear link (a rank correlation with a strict limit, because six pairs are checked at once). Random numbers trigger it less than 3 % of the time per pair; a test checks that. Medicine is left out completely.
 - **Backup, restore and export moved to Me.** Settings has a link. Me still opens when the Life database doesn't, because that's when you need it.
 - **Search in Life includes medicine names**, so they can also appear when you search both spaces with `Ctrl+Shift+K`.
+
+## Phase 7: Gym and phone backup
+
+- **The big button starts at once.** It skips the Daily Mix overview, because you already said start. The overview is still at `#/mix`.
+- **One note at most on Train.** 1.x could stack three banners. Now: update ready, else what's new, else "keeps running".
+- **"More ways to play" moved off Games** into Train. The seed box is folded away at the bottom of Games.
+- **Mood is a hand-made list** (`src/shared/browse.js`), since no data says what feels calm. A test makes sure every game has one. Length uses the Daily Mix's own estimate.
+- **Covers are drawn from the game's name**, so they never change and need no files.
+- **"Continue where you left off" reopens the page**, with a new round. Games can't save a half-played board, and that would mean changing game logic.
+- **Today's puzzles come from the bundled Lichess set**, seeded by the date, so they work offline. Lichess's own daily puzzle is a link when there's a connection.
+- **The question about check-ins changes nothing until you answer.** Three stay three.
+- **Phone: messages go out 5, 10, 15 and 20 minutes after the dose, not at it.** If you're at the PC you have answered by then, and the phone stays quiet.
+- **Phone: no "Taken" button.** ntfy has action buttons, but the answer would have to come back through the same public server, and a tap with the PC off would be lost. A dose must never look answered when it isn't. You answer on the PC.
+- **Phone: snoozing moves the messages, "Quiet for 2 minutes" doesn't.**
+- **Phone: only medicine.** "Never stop" plans and habits don't go to the phone.
+- **Phone: plain `http` only inside your own network.** Everywhere else it has to be `https`.
+- **iPhone:** the setup says what ntfy's own pages say, that some people miss messages. It isn't tested on a real phone, neither is Android.
+- **The checks now quit the way you do.** `app.exit()` left Electron hanging on Windows and failed two runs. The app itself never calls it.

@@ -19,7 +19,7 @@ export const stepName = (s) => (s.kind === 'game' ? byId(s.gameId)?.meta.name ||
  * @returns cleanup
  */
 export function runPlan(page, o) {
-  let step = -1;
+  let step = -1; // o.autostart skips the overview: you already pressed Start
   let cleanup = () => {};
   let totalMs = 0;
   let rounds = 0;
@@ -106,6 +106,6 @@ export function runPlan(page, o) {
           h('a', { class: 'btn', href: '#/gym/train' }, 'Home'))));
   }
 
-  intro();
+  if (o.autostart) next(); else intro();
   return () => cleanup();
 }

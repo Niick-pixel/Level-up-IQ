@@ -1,6 +1,7 @@
 // Optional API keys (YouTube Data API, NASA, Anthropic), encrypted with Electron's safeStorage (DPAPI on
 // Windows) in <userData>/secrets.bin. Never written to settings.json, never sent to the page:
-// the UI only learns whether a key is set.
+// the UI only learns whether a key is set. `own` is made by the app itself (the phone backup's private
+// topic): the keys page neither lists nor changes it.
 const path = require('path');
 const { readJson, writeAtomic } = require('./json-file');
 
@@ -8,6 +9,7 @@ const NAMES = {
   youtube: { label: 'YouTube Data API key', test: /^[A-Za-z0-9_-]{30,60}$/ },
   nasa: { label: 'NASA API key', test: /^[A-Za-z0-9]{20,60}$/ },
   anthropic: { label: 'Anthropic API key (Claude)', test: /^sk-ant-[A-Za-z0-9_-]{20,200}$/ },
+  phone: { label: 'phone backup topic', test: /^[A-Za-z0-9_-]{12,64}$/, own: true },
 };
 
 class Secrets {
@@ -77,7 +79,7 @@ class Secrets {
   status() {
     const ok = this.available();
     const vals = ok ? this.#load() : {};
-    return { available: ok, keys: Object.fromEntries(Object.entries(NAMES).map(([n, m]) => [n, { label: m.label, set: Boolean(vals[n]) }])) };
+    return { available: ok, keys: Object.fromEntries(Object.entries(NAMES).filter(([, m]) => !m.own).map(([n, m]) => [n, { label: m.label, set: Boolean(vals[n]) }])) };
   }
 }
 

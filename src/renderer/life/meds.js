@@ -3,6 +3,7 @@ import { h, fill, toast, plural } from '../ui/dom.js';
 import { sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { describeRule } from '../../shared/recurrence.js';
+import { phoneRow } from './phone.js';
 import { medStrip, dayAnd, clock, reason, reasonText, REASONS, askDose, logTaken } from './med-strip.js';
 
 const api = window.api.meds;
@@ -147,7 +148,7 @@ async function healthPanel(box, page, redraw) {
         if (await sheet((close) => [h('h2', {}, 'Sleep now, wake in 2 minutes?'), h('p', {}, 'Save your work first. The PC goes to sleep now. Don’t touch it for 3 minutes. If it doesn’t wake up by itself, wake it as usual and look here for the result.'), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close(false) }, 'Cancel'), h('button', { class: 'btn primary', type: 'button', onclick: () => close(true) }, 'Sleep now'))], { label: 'Wake test' })) await api.wakeTest();
       }) }, 'Test it'),
       h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Wake the PC before a dose', checked: s.wake, onchange: (e) => set({ wake: e.target.checked })() })) : null,
-    row(null, 'If the PC is off, or you aren’t home', 'It can’t ring. No PC app can. After a restart it also stays silent until you sign in.'),
+    phoneRow(row, x.phone, redraw),
     h('div', { class: 'health' }, h('div', { style: { flex: 1 } }, h('div', {}, 'Snoozes for each dose'), h('div', { class: 'small muted' }, 'After these you can only make it quiet for 2 minutes at a time.')),
       h('select', { 'aria-label': 'Snoozes for each dose', onchange: (e) => set({ maxSnoozes: Number(e.target.value) })() }, [0, 1, 2, 3, 4, 5].map((v) => h('option', { value: v, selected: v === s.maxSnoozes }, String(v))))));
 }

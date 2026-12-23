@@ -28,6 +28,9 @@ const LINK_HOSTS = [
   'gnu.org',
   'electronjs.org',
   'npmjs.com',
+  'play.google.com', // the ntfy phone app
+  'apps.apple.com',
+  'ntfy.sh',
 ];
 
 /** True for https URLs on an allowed host (or its subdomains). Exported for tests. */

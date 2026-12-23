@@ -7,4 +7,4 @@ const run = (part) => new Promise((done) => {
   p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
   p.on('close', (code) => { const ok = code === 0 && /^done: /m.test(out); console.log(out.split('\n').filter((l) => /^(ok|BAD|page:|FAIL|TIMEOUT|done)/.test(l)).join('\n')); if (!ok) console.log(`FAIL part ${part}, exit ${code}`, /^done: /m.test(out) ? '' : out.slice(-1500)); done(ok); });
 });
-process.exit((await Promise.all(['1', '2'].map(run))).every(Boolean) ? 0 : 1);
+process.exit((await Promise.all(['1', '2', '3'].map(run))).every(Boolean) ? 0 : 1);

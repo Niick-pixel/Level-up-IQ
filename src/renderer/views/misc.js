@@ -27,6 +27,7 @@ export function renderLicenses(el) {
           row('Sofia Sans Extra Condensed', 'SIL OFL 1.1', 'https://github.com/lettersoup/Sofia-Sans', 'Titles and big figures'),
           row('Lucide', 'ISC', 'https://lucide.dev/', 'Icons'),
           row('anime.js', 'MIT', 'https://animejs.com/', 'Motion'),
+          row('qrcode-generator', 'MIT', 'https://github.com/kazuhikoarase/qrcode-generator', 'The code you scan to set up phone backup'),
           row('chrono-node', 'MIT', 'https://github.com/wanasit/chrono', 'Reading dates in what you type'),
           row('Spline Sans Mono', 'SIL OFL 1.1', 'https://github.com/SorkinType/SplineSansMono', 'Small labels'),
           row('Okabe–Ito colour palette', '—', null, 'Colour-blind-safe colours in Stroop'),
