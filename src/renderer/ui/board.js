@@ -48,6 +48,7 @@ export function makeBoard({ id, cards, first, load, save }) {
     for (const c of list) box(c.id).el.classList.add('away');
     for (const c of now.cards) { const x = box(c.id).el; x.classList.remove('away'); x.style.gridArea = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`; }
     pager.set(me, { count: pages.length, at, go: (n) => { at = n; layout(true); } });
+    requestAnimationFrame(() => { for (const c of now.cards) { const b = box(c.id).el.querySelector('.body'); if (b && b.scrollHeight > b.clientHeight + 1) b.tabIndex = 0; else b?.removeAttribute('tabindex'); } }); // the keyboard can scroll a list too
     if (move) motion.settle(now.cards.map((c) => box(c.id).el));
   }
   const pageOf = (cid) => pages.findIndex((p) => p.cards.some((c) => c.id === cid));

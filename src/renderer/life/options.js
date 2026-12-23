@@ -17,7 +17,7 @@ export function accelerator(e) {
 
 export function lifeOptions(d, cap, morning = null) {
   const life = window.api.life;
-  const { me, goals } = d;
+  const { me, goals } = d; morning?.setAttribute('aria-label', 'Morning check-in');
   const row = (name, hint, ...controls) => h('div', { class: 'field' }, h('div', {}, name, hint ? h('div', { class: 'hint' }, hint) : null), h('div', { class: 'row' }, controls));
   const time = (key, label) => h('input', { type: 'time', value: me[key] || '', 'aria-label': label, onchange: act((e) => life.me({ [key]: e.target.value })) });
   const num = (key, label, scale = 1, attrs = {}) => h('input', { type: 'number', value: goals[key] / scale, 'aria-label': label, style: { width: '86px' }, ...attrs, onchange: act((e) => life.goals({ [key]: Number(e.target.value) * scale })) });

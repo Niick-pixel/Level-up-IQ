@@ -13,7 +13,7 @@ fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: tru
 if (process.env.PART === '3' && process.platform === 'linux') Object.assign(require('electron').safeStorage, { isEncryptionAvailable: () => true, encryptString: (x) => Buffer.from(x).reverse(), decryptString: (b) => Buffer.from(b).reverse().toString() }); // no keyring on a build machine
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let good = 0; const PART = process.env.PART;
 if (process.env.PART === '5') { // the check-in, at any hour of the day the check happens to run
-  const { Morning } = require('../src/main/life/morning.js'); Morning.prototype.due = function due() { return this.life.getSetting('morning', {}).done !== this.day.today(); };
+  const { Morning } = require('../src/main/life/morning.js'); Morning.prototype.due = function due() { return Boolean(global.itIsMorning) && this.life.getSetting('morning', {}).done !== this.day.today(); };
 }
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 80000);
 let started = false;
@@ -200,9 +200,9 @@ async function go(win) {
   async function morning() {
     const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(700)); const press = (text, where = '#view') => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' button')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)})); b?.click(); return Boolean(b); })()`);
     const hash = () => js('location.hash'); const fits = () => js('(() => { const v = document.getElementById("view"); return v.scrollHeight <= v.clientHeight + 1 && v.scrollWidth <= v.clientWidth + 1; })()');
-    await at('#/gym/home'); ok('it never opens in Gym', await hash() === '#/gym/home'); win.focus(); await wait(200);
+    global.itIsMorning = true; await at('#/gym/home'); ok('it never opens in Gym', await hash() === '#/gym/home'); win.focus(); await wait(200);
     await at('#/life/home'); await wait(500); ok(`it opens in Life (${await hash()})`, await hash() === '#/life/morning'); await shot('morning'); ok('on one screen', await fits());
-    await js('document.querySelector("[aria-label=\\"Mood: Great\\"]").click()'); await wait(300); await js('document.querySelector("[aria-label=\\"Slept 7 hours\\"]")?.click()'); await wait(300); ok('how you are is kept at once', await js('api.life.today().then((d) => d.mood === 5 && d.sleep === 420)'));
+    await js('document.querySelector("[aria-label=\\"Mood: Great\\"]").click()'); await wait(300); await js('document.querySelector("[aria-label=\\"7 h of sleep\\"]")?.click()'); await wait(300); ok('how you are is kept at once', await js('api.life.today().then((d) => d.mood === 5 && d.sleep === 420)'));
     await press('Exercise', '.m-menu'); await press('Read', '.m-menu'); await press('Send the form', '.m-menu'); await wait(200); ok('picks show in the day', await js('document.querySelectorAll(".m-plan .mine").length === 3 && /^3 picked/.test(document.querySelector(".m-day [role=status]").textContent)'));
     await press('Something else'); await wait(300); await js('(() => { const i = document.querySelector("dialog input"); i.value = "Water the plants"; i.form.requestSubmit(); })()'); await wait(500); ok('your own joins the menu, picked', await js('/^4 picked/.test(document.querySelector(".m-day [role=status]").textContent) && [...document.querySelectorAll(".m-menu [aria-pressed=true]")].some((x) => /Water the plants/.test(x.textContent))'));
     await js('document.querySelector(".m-habits [role=checkbox][aria-checked=false], .m-habits input:not(:checked), .m-habits [aria-pressed=false]")?.click()'); await wait(400); await shot('morning-picked'); ok('still on one screen', await fits());

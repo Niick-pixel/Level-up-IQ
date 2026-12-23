@@ -71,10 +71,10 @@
 .editing .slab { cursor: grab; touch-action: none; outline: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: -1.5px; border-radius: calc(24px * var(--r)); }
 .editing .slab > :is(.body, header) { pointer-events: none; opacity: 0.6; }
 .editing .slab.lifted { z-index: 20; cursor: grabbing; pointer-events: none; box-shadow: 0 30px 60px -20px var(--shadow), inset 0 0 0 2px var(--accent); }
-.handles { display: flex; align-items: center; gap: 2px; margin: -8px -10px 4px; padding: 3px 6px; border-radius: 14px; background: color-mix(in srgb, var(--solid) 70%, transparent); }
+.handles { display: flex; align-items: center; gap: 2px; margin: -3px -10px 4px; padding: 3px 6px; border-radius: 14px; background: color-mix(in srgb, var(--solid) 70%, transparent); }
 .handles b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .slab.bare > .handles { margin: 0 0 4px; }
 .handles .icon-btn.mini { width: 28px; height: 28px; }
-.sizer { position: absolute; right: 3px; bottom: 3px; width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: nwse-resize; touch-action: none; border-radius: 10px; }
+.sizer { position: absolute; right: 3px; bottom: 6px; width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: nwse-resize; touch-action: none; border-radius: 10px; }
 .sizer::after { content: ""; position: absolute; right: 7px; bottom: 7px; width: 13px; height: 13px; border: solid var(--accent); border-width: 0 3.5px 3.5px 0; border-radius: 0 0 9px; }
 .kpi { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
 .kpi-in { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
@@ -171,7 +171,9 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .now-scroll { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 14px; align-content: start; margin-right: -8px; padding-right: 8px; } .now-scroll h3 { margin: 0; } .now-scroll > div:empty { display: none; }
 .now-first { margin: 6px 0 8px; padding: 14px 16px; border-radius: calc(16px * var(--r)); background: color-mix(in srgb, var(--accent) 14%, transparent); } .now-first b { font-size: 17px; }
 .now-meds .strip { flex-direction: column; } .now-meds .strip .dose { flex: none; }
-@media (max-width: 1240px) { #view { padding-right: 44px; padding-left: 20px; } html[data-space="gym"] #view { padding-right: 20px; } }
+/* room for the Now tab, which stands at the right edge in Life */
+@media (max-width: 1800px) { html[data-space="life"] #view { padding-right: 50px; padding-left: 50px; } }
+@media (max-width: 1240px) { html[data-space="life"] #view { padding-left: 20px; } html[data-space="gym"] #view { padding-right: 20px; padding-left: 20px; } }
 
 /* ---- Home, Calendar, Focus, Goals ---- */
 .today-pills { justify-content: flex-end; gap: 8px; margin-bottom: var(--gap); }

@@ -108,6 +108,7 @@ function showNote() {
 // ---- the morning check-in opens by itself the first time you're in Life that day, and only then
 let greeted = '';
 async function greet(path) {
+  if (!state.settings.welcomed) greeted = new Date().toDateString(); // the day of the tour, you land where you chose
   if (!state.settings.morningCheckin || !state.settings.welcomed || !['/life/home', '/life/today'].includes(path)) return false;
   const today = new Date().toDateString(); if (greeted === today || document.querySelector('dialog[open]') || !document.hasFocus()) return false;
   if (!await window.api.life.morningDue().catch(() => false)) return false;
