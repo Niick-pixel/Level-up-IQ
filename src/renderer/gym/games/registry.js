@@ -126,6 +126,18 @@ import { meta as sentenceScramble } from './sentence-scramble/logic.js';
 import { meta as idioms } from './idioms/logic.js';
 import { meta as spotTypo } from './spot-typo/logic.js';
 import { meta as spanishPairs } from './spanish-pairs/logic.js';
+import { meta as go9 } from './go9/logic.js';
+import { meta as gomoku } from './gomoku/logic.js';
+import { meta as hex } from './hex/logic.js';
+import { meta as dotsBoxes } from './dots-boxes/logic.js';
+import { meta as ultimateTtt } from './ultimate-ttt/logic.js';
+import { meta as morris } from './morris/logic.js';
+import { meta as battleship } from './battleship/logic.js';
+import { meta as quarto } from './quarto/logic.js';
+import { meta as backgammon } from './backgammon/logic.js';
+import { meta as foxHounds } from './fox-hounds/logic.js';
+import { meta as freecell } from './freecell/logic.js';
+import { meta as klondike } from './klondike/logic.js';
 import { TATHAM } from './tatham/logic.js';
 
 const G = (meta, load) => ({ meta, load });
@@ -247,6 +259,18 @@ export const GAMES = [
   G(reversi, () => import('./reversi/index.js')),
   G(checkers, () => import('./checkers/index.js')),
   G(mancala, () => import('./mancala/index.js')),
+  G(go9, () => import('./go9/index.js')),
+  G(gomoku, () => import('./gomoku/index.js')),
+  G(hex, () => import('./hex/index.js')),
+  G(dotsBoxes, () => import('./dots-boxes/index.js')),
+  G(ultimateTtt, () => import('./ultimate-ttt/index.js')),
+  G(morris, () => import('./morris/index.js')),
+  G(battleship, () => import('./battleship/index.js')),
+  G(quarto, () => import('./quarto/index.js')),
+  G(backgammon, () => import('./backgammon/index.js')),
+  G(foxHounds, () => import('./fox-hounds/index.js')),
+  G(freecell, () => import('./freecell/index.js')),
+  G(klondike, () => import('./klondike/index.js')),
   // knowledge
   G(magnitude, () => import('./magnitude/index.js')),
   G(higherLower, () => import('./higher-lower/index.js')),

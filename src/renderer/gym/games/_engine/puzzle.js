@@ -3,7 +3,7 @@
 // changed in place, so undo is just the previous state.
 //
 //   make(rng, d) → p                 the puzzle          init(p) → state
-//   size(p) → [cols, rows]           a grid, or          draw(p, s, act) → node   anything else
+//   size(p) → [cols, rows]           a grid, or          draw(p, s, act, { d, say, redraw, done }) → node   anything else
 //   cell(p, s, i) → { cls, text, arms, label }           arms: '' or some of 'UDLR' (lines to the edges)
 //   tap(p, s, i) / alt(p, s, i) → state                  click or Enter / right click or X
 //   digit(p, s, i, n) → state, digits(p) → how many      number keys and pad (0 clears)
@@ -63,7 +63,7 @@ export function puzzleGame(G) {
           if (c.tone != null) el.style.setProperty('--tone', typeof c.tone === 'string' ? c.tone : TONES[c.tone % TONES.length]); else el.style.removeProperty('--tone');
           el.setAttribute('aria-label', `Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}: ${c.label ?? c.text ?? 'empty'}`);
         });
-        if (G.draw) fill(board, G.draw(p, s, act, { d, say }));
+        if (G.draw) { const key = board.contains(document.activeElement) ? document.activeElement.dataset.k : null; fill(board, G.draw(p, s, act, { d, say, redraw: draw, done })); if (key) (board.querySelector(`[data-k="${key}"]`) || board).focus({ preventScroll: true }); }
         fill(note, G.note?.(p, s) ?? null); fill(extra, G.extra?.(p, s, act) ?? null); undo.disabled = done || !past.length;
         const best = G.best?.(p); count.textContent = best ? `${past.length} moves · can be done in ${best}` : '';
       }
