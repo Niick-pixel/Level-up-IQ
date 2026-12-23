@@ -22,7 +22,7 @@ if (process.env.SMOKE_DAMAGE) { // see what you'd see after a disk problem
   fs.writeFileSync(path.join(dir, 'life.db'), 'this is not a database at all, only text');
 }
 const pages = process.argv.slice(2).filter((a) => a.startsWith('/'));
-const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/today', '/life/week', '/life/calendar', '/life/focus', '/life/year', '/gym/home', '/life/meds', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/settings/personal', '/licenses', '/whats-new'];
+const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/today', '/life/week', '/life/calendar', '/life/focus', '/life/year', '/life/morning', '/gym/home', '/life/meds', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/settings/personal', '/licenses', '/whats-new'];
 const problems = [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 setTimeout(() => { console.error('smoke: took too long'); app.exit(2); }, 100 * 1000);
@@ -100,7 +100,7 @@ async function driveShell(win) {
   await expect('a training reminder shows a note in Gym', 'document.querySelectorAll(".toast").length', 1);
   await expect('life.db is open and today is backed up', 'window.api.dataStatus().then((d) => d.lifeOpen && !d.issues.length)', true);
   await go('#/dev/glass');
-  await expect('never more than six glass surfaces on screen', '[...document.querySelectorAll(".lens, .frost")].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).length <= 6', true);
+  await expect('never more than six glass surfaces on screen', '[...document.querySelectorAll(".lens, .frost")].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).length <= 6', true);
 }
 function done() {
   problems.forEach((p) => console.error('PROBLEM', p));

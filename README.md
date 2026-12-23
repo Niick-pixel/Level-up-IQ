@@ -8,7 +8,7 @@ A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a
 
 Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
-> **Version 2.2.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
+> **Version 2.3.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
 The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Gym. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
 
@@ -179,6 +179,7 @@ Other scripts:
 | `npm run smoke` | Opens every page and saves screenshots in `smoke/` |
 | `npm run life:check`, `alarm:check` | Use Life, Gym and the alarm in the real app and check what happens |
 | `npm run a11y:check`, `perf:check` | Accessibility on every page; startup time and idle use |
+| `npm run fit:check` | Opens every page and game at two window sizes and checks that nothing scrolls |
 | `npm run upgrade:check` | Uses the released 1.3.0, then opens the same data with this version |
 
 Set `MIND_GYM_DATA_DIR` to keep data somewhere other than `%APPDATA%/Mind Gym` while developing.
