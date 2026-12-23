@@ -2,6 +2,7 @@
 // works with the keyboard: arrows pick a block up and move it, Enter drops it, Esc puts it back.
 import { h, fill, toast } from '../ui/dom.js';
 import { iconButton } from '../ui/kit.js';
+import { toolbar } from '../ui/board.js';
 import { icon } from '../ui/icons.js';
 import { act, planForm, askScope, undoToast, howLong, nice } from './forms.js';
 import { layoutDay, placeBlock, toMin, toTime } from '../../shared/week-layout.js';
@@ -114,8 +115,8 @@ export function renderWeek(view, params) {
     fill(cols, w.days.map((d) => h('div', { class: `wk-day ${d === w.today ? 'today' : ''}`, 'data-day': d, onclick: (e) => { if (e.target !== e.currentTarget) return; create(d, Math.max(0, Math.min(1410, Math.floor(((e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR) * 2) * 30))); } },
       layoutDay(w.plans.filter((p) => p.on === d)).map(block),
       w.doses.filter((x) => x.date === d && x.time).map((x) => h('div', { class: `wk-dose ${x.state}`, style: { top: `${px(toMin(x.time))}px` }, title: `${x.time} ${x.name}: ${{ taken: 'taken', skipped: 'skipped', open: 'not answered', later: 'later' }[x.state] || x.state}` })))));
-    const n = w.numbers; const of = ([x, y]) => (y ? `${x}/${y}` : '–');
-    fill(nums, [['Plans', of(n.plans)], ['Habits', of(n.habits)], ['Sleep', n.sleep === null ? '–' : `${(n.sleep / 60).toFixed(1)} h`], ['Move', n.move ? `${n.move} min` : '–'], ['Water', n.water === null ? '–' : `${n.water.toFixed(1)} a day`], ['Pages', n.pages || '–'], ['Doses on time', of(n.doses)]].map(([k, v]) => h('div', {}, h('dt', { class: 'label' }, k), h('dd', { class: 'figure' }, String(v)))));
+    const n = w.numbers; const of = ([x, y]) => (y ? `${x}/${y}` : null);
+    fill(nums, [['Plans', of(n.plans)], ['Habits', of(n.habits)], ['Sleep', n.sleep === null ? null : `${(n.sleep / 60).toFixed(1)} h`], ['Move', n.move ? `${n.move} min` : null], ['Water', n.water === null ? null : `${n.water.toFixed(1)} a day`], ['Pages', n.pages || null], ['Doses on time', of(n.doses)]].map(([k, v]) => h('div', {}, h('dt', { class: 'label' }, k), v === null ? h('dd', { class: 'none' }, 'nothing yet') : h('dd', { class: 'figure' }, String(v)))));
     nowLine();
     if (focusKey) { cols.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true }); focusKey = null; }
   }
@@ -131,8 +132,8 @@ export function renderWeek(view, params) {
 
   const keys = (e) => { if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea') && !document.querySelector('dialog[open]')) { e.preventDefault(); act(async () => { const x = await life.undo(); toast(x ? `Took back: ${x}.` : 'Nothing to undo.'); })(); } };
   document.addEventListener('keydown', keys);
-  view.append(h('div', { class: 'life week fills' }, h('div', { class: 'page-head' }, title, h('div', { class: 'row' }, iconButton('left', 'The week before', () => go(-7)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, 'This week'), iconButton('right', 'The week after', () => go(7)))),
-    h('section', { class: 'card wk' }, heads, scroll), say, h('section', { class: 'card' }, h('h2', {}, 'The week in numbers'), nums), h('p', { class: 'small muted' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
+  view.append(h('div', { class: 'life week fills' }, h('div', { class: 'page-head' }, title, toolbar(iconButton('left', 'The week before', () => go(-7)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, 'This week'), iconButton('right', 'The week after', () => go(7)))),
+    h('section', { class: 'lg-card wk' }, heads, scroll), say, h('section', { class: 'lg-card' }, h('h2', {}, 'The week in numbers'), nums), h('p', { class: 'small muted key-help' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
   scroll.scrollTop = px(Math.max(0, Math.min(new Date().getHours() - 2, 7)) * 60);
   draw();
   const offs = [window.api.onLifeChanged(draw), window.api.onMedsChanged(draw)]; const timer = setInterval(draw, 30000);

@@ -74,11 +74,11 @@ export async function renderMap(el) {
       ? `${plural(map.nodes.length, 'topic')} explored so far. Bigger dots are full sessions; lines connect related topics you’ve both explored.`
       : 'Explore keywords and they appear here, clustered by domain and linked when they’re related.'),
     h('div', { class: 'grid', style: { gridTemplateColumns: 'minmax(0, 1.6fr) minmax(260px, 1fr)', alignItems: 'start' } },
-      h('div', { class: 'card' }, frame),
+      h('div', { class: 'lg-card' }, frame),
       h('div', {},
-        h('div', { class: 'card' }, h('h3', {}, 'The frontier'),
+        h('div', { class: 'lg-card' }, h('h3', {}, 'The frontier'),
           map.frontier.length
             ? h('ul', { class: 'frontier' }, map.frontier.map((f) => h('li', {}, h('a', { href: `#/keyword/${f.id}` }, f.term), h('div', { class: 'muted small' }, `next to ${f.via.join(', ')}`))))
             : h('p', { class: 'muted small' }, 'Topics one step from what you know will show up here.')),
-        h('div', { class: 'card', style: { marginTop: '14px' } }, h('h3', {}, 'Coverage by domain'), coverage)))));
+        h('div', { class: 'lg-card', style: { marginTop: '14px' } }, h('h3', {}, 'Coverage by domain'), coverage)))));
 }

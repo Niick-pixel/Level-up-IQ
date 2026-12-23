@@ -37,14 +37,14 @@ export function startForm(d, { few = 6 } = {}) {
   const tasks = tasksOf(d); let pick = null; let min = 25;
   const name = h('input', { type: 'text', placeholder: tasks.length ? 'Or something else' : 'What will you work on?', 'aria-label': 'What will you work on?', maxlength: 200, 'data-keep': 'focus-name', oninput: () => { pick = null; mark(); } });
   const mins = segmented({ label: 'Minutes', options: MINUTES.map((m) => [m, `${m}`]), value: 25, onChange: (m) => { min = m; } });
-  const rows = tasks.slice(0, few).map((t) => h('button', { class: 'task-pick', type: 'button', 'aria-pressed': 'false', onclick: () => { pick = pick === t ? null : t; name.value = ''; if (pick?.min) { min = MINUTES.reduce((a, b) => (Math.abs(b - t.min) < Math.abs(a - t.min) ? b : a)); mins.set(min); } mark(); } }, h('span', { class: 'grow' }, t.title), h('span', { class: 'label' }, t.from)));
+  const rows = tasks.slice(0, few).map((t) => h('button', { class: 'task-pick lg-inset', type: 'button', 'aria-pressed': 'false', onclick: () => { pick = pick === t ? null : t; name.value = ''; if (pick?.min) { min = MINUTES.reduce((a, b) => (Math.abs(b - t.min) < Math.abs(a - t.min) ? b : a)); mins.set(min); } mark(); } }, h('span', { class: 'grow' }, t.title), h('span', { class: 'label' }, t.from)));
   const mark = () => rows.forEach((b, i) => b.setAttribute('aria-pressed', String(tasks[i] === pick)));
   const go = act(async (e) => { e.preventDefault(); const t = name.value.trim() ? { title: name.value } : pick; if (!t) { name.focus(); toast('Pick something, or write it down.'); return; } await life.startFocus({ title: t.title, kind: t.kind, refId: t.refId, refDate: t.refDate, plannedMin: min }); });
   return h('form', { class: 'focus-form', onsubmit: go }, rows.length ? h('div', { class: 'task-list' }, rows) : null, name, h('div', { class: 'row' }, mins, h('span', { class: 'label' }, 'minutes'), h('button', { class: 'btn primary', type: 'submit' }, icon('play'), 'Start')));
 }
 
 export async function renderFocus(view) {
-  const page = h('div', { class: 'life focus-page' }); const main = h('section', { class: 'card focus-main', 'aria-label': 'Focus session' }); const side = h('section', { class: 'card' }); const chart = h('section', { class: 'card focus-chart' });
+  const page = h('div', { class: 'life focus-page' }); const main = h('section', { class: 'lg-card focus-main', 'aria-label': 'Focus session' }); const side = h('section', { class: 'lg-card' }); const chart = h('section', { class: 'lg-card focus-chart' });
   page.append(pageHead('Focus', 'One thing at a time. It pauses by itself when the PC sleeps or Forty is closed.'), h('div', { class: 'focus-grid' }, main, side, chart)); view.append(page);
   let gone = false; let run = null; let sig = '';
   async function draw() {

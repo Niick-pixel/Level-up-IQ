@@ -122,7 +122,7 @@
 
 /* Sand's muted text and accent are a little darker than Focus Point's so small text
    and accent buttons pass WCAG AA contrast (checked in test/contrast.test.js). */
-[data-theme="sand"] { --muted: #6c6156; --accent: #a65b33; }
+[data-theme="sand"] { --muted: #6c6156; --accent: #9c542d; }
 
 /* ---- 2.0 glass ----
    --ribbon is the aurora's brightest light; --tint-* are the layers text sits on.

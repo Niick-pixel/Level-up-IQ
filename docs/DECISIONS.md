@@ -159,3 +159,12 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Pages still don't scroll under the bar.** The kit's notes ask for it, but Forty's own rule is that nothing scrolls. What bends in the bar is the backdrop and the rings.
 - **The date card on Today is a card now,** not glass.
 - **Dialogs take the theme's tone directly.** The kit's `adapt()` can't be taken back, so every dialog ever opened would have stayed in memory.
+
+## 2.6: Card glass everywhere
+
+- **Three levels:** clear glass floats, `.lg-card` holds content, `.lg-inset` is a box inside a card. This replaces 2.5's "cards are almost solid". The rules are in `CLAUDE.md`.
+- **Two kit pictures replace the drawn aurora.** They have big shapes of colour, which is what glass needs behind it. Gym has the same picture mirrored, so the two spaces still feel different.
+- **A shade at the top of the wallpaper** keeps the bar and titles readable where a bright wave runs behind them. The picture itself is unchanged.
+- **Cards split over two columns have no blur.** Chromium paints the blur over the text of a split box.
+- **Empty cards are short** and say what's missing. Charts wait for enough days. The numbers and how they're worked out didn't change.
+- **The page count was wrong** when the last page was half full or the window narrow: the end of the Chess lessons and parts of Settings couldn't be reached. `ui/pages.js` now counts a half page as a page.

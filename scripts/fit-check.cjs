@@ -23,7 +23,7 @@ const measure = `(() => { const v = document.getElementById('view'); const out =
   if (v.scrollHeight > v.clientHeight + 1 || v.scrollWidth > v.clientWidth + 1) out.push('the page is ' + v.scrollWidth + '×' + v.scrollHeight + ' in ' + v.clientWidth + '×' + v.clientHeight);
   for (const e of v.querySelectorAll('*')) { if (!e.clientHeight || e.closest('.away, svg') || e.matches('.booked, .plain, input, select, .sr, .map-stage, .wk-block, .wk-any')) continue; const o = getComputedStyle(e); const by = e.scrollHeight - e.clientHeight;
     if (by > 3 && /auto|scroll/.test(o.overflowY) && !e.closest(${JSON.stringify(MAY)}) && !e.querySelector(${JSON.stringify(MAY.split(', ').filter((x) => /items|rows|goal|task/.test(x)).join(', '))})) out.push(name(e) + (e.closest('[data-tile]') ? ' in ' + e.closest('[data-tile]').dataset.tile : '') + ' scrolls by ' + by);
-    else if (by > 6 && o.overflowY === 'hidden' && e.matches('.slab, .kpi, .card, .shelf > *, .shelf')) out.push(name(e) + ' cuts off ' + by); }
+    else if (by > 6 && o.overflowY === 'hidden' && e.matches('.slab, .kpi, .lg-card, .shelf > *, .shelf')) out.push(name(e) + ' cuts off ' + by); }
   const z = v.querySelector('.staged')?.style.zoom; const dots = document.querySelectorAll('.pager:not([hidden]) .dots-row button').length;
   return { out: [...new Set(out)], pages: dots || 1, zoom: z ? Number(z) : 1 }; })()`;
 

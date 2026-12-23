@@ -2,7 +2,7 @@ import { h, clear, toast, fill } from '../../ui/dom.js';
 
 const errText = (err) => String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
-const kwCard = (k) => h('a', { class: 'card', href: `#/keyword/${k.id}` },
+const kwCard = (k) => h('a', { class: 'lg-card', href: `#/keyword/${k.id}` },
   h('div', { class: 'kw-term' }, k.term),
   h('div', { class: 'kw-meta' }, `${k.domainLabel} · level ${k.difficulty}${k.user ? ' · yours' : ''}`));
 
@@ -47,7 +47,7 @@ function addKeywordCard(domains) {
       msg.textContent = `Needs Wikipedia (online): ${errText(err)}`;
     }
   };
-  return h('div', { class: 'card', style: { marginBottom: '16px' } },
+  return h('div', { class: 'lg-card', style: { marginBottom: '16px' } },
     h('h3', {}, 'Add a keyword'),
     h('div', { class: 'row' }, input, h('span', { class: 'muted small' }, 'in'), domainSel,
       h('button', { class: 'btn small', type: 'button', onclick: surprise }, 'Random Wikipedia article')),
@@ -96,7 +96,7 @@ export async function renderKeywords(el) {
       h('button', { class: 'btn small', type: 'button', onclick: () => go({ mode: 'any' }) }, 'Random'),
       h('button', { class: 'btn small', type: 'button', onclick: () => go(domain ? { mode: 'domain', domain } : { mode: 'any' }) }, 'Random in domain'),
       h('button', { class: 'btn small', type: 'button', onclick: () => go({ mode: 'comfort' }), title: 'Weighted toward domains you have explored least' }, 'Outside my comfort zone')),
-    h('div', { class: 'chips', style: { marginBottom: '16px' } }, chips),
+    h('div', { class: 'lg-card chips', style: { marginBottom: '16px' } }, chips),
     addKeywordCard(domains),
     list));
   refresh();

@@ -1,7 +1,7 @@
 // Today: the one screen of the day. Every tile is a function of today's data; a tile is only redrawn
 // when its own part changed, and what you're typing stays where it is.
 import { h, fill, toast, plural } from '../ui/dom.js';
-import { makeBoard } from '../ui/board.js';
+import { makeBoard, toolbar } from '../ui/board.js';
 import { ring, checkCircle, iconButton, segmented, dots, sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { waterGlass } from '../ui/water.js';
@@ -21,7 +21,7 @@ export function dateHero(now = new Date(), d = null) {
   const f = dateFacts(now);
   const next = [d?.next && { at: d.next.time, text: `${d.next.time} ${d.next.title}` }, d?.dose && new Date(d.dose.at).toDateString() === now.toDateString() && { at: d.dose.local.slice(11), text: `${d.dose.local.slice(11)} ${d.dose.name}` }].filter(Boolean).sort((a, b) => (a.at < b.at ? -1 : 1))[0];
   const planned = Boolean(d?.things);
-  return h('section', { class: 'card date-hero', 'aria-label': 'Date' },
+  return h('section', { class: 'lg-card date-hero', 'aria-label': 'Date' },
     h('div', { class: 'figure day' }, String(f.day)),
     h('div', { class: 'when' },
       h('h1', {}, `${f.weekday}, ${f.month}`),
@@ -47,10 +47,10 @@ const TILES = {
     actions: (d) => iconButton('plus', 'New plan', () => planForm({ date: d.date })),
     draw(d) {
       const quick = h('input', { type: 'text', placeholder: 'Add: lunch with Sam 1pm', 'aria-label': 'Add to today', maxlength: 300, 'data-keep': 'quick' });
-      const row = (p) => h('div', { class: `item ${p.doneAt ? 'done' : ''}` }, checkCircle(`${p.title}, done`, p.doneAt, act((on) => life.donePlan(p.id, p.date, on))), h('span', { class: 'figure when' }, p.time || '–'),
+      const row = (p) => h('div', { class: `item ${p.doneAt ? 'done' : ''}` }, checkCircle(`${p.title}, done`, p.doneAt, act((on) => life.donePlan(p.id, p.date, on))), h('span', { class: 'figure when' }, p.time || ''),
         h('button', { class: 'name', type: 'button', onclick: () => planForm(p) }, p.title), levelMark(p), p.repeats ? h('span', { title: 'Repeats', role: 'img', 'aria-label': 'Repeats' }, icon('repeat')) : null, p.durationMin ? h('span', { class: 'label' }, howLong(p.durationMin)) : null,
         p.doneAt ? null : iconButton('arrow', `Move “${p.title}” to tomorrow`, act(async () => { await life.postpone(p.id, p.date, addDays(d.date, 1)); undoToast('Moved to tomorrow.', () => life.undo()); }), { class: 'icon-btn mini' }));
-      const sent = (x) => h('div', { class: `item ${x.done_at ? 'done' : ''}` }, checkCircle(`${x.text}, done`, x.done_at, act((on) => life.editItem(x.id, { done: on }))), h('span', { class: 'figure when' }, '–'), h('span', { class: 'name' }, x.text), iconButton('undo', `Back to The List: ${x.text}`, act(() => life.editItem(x.id, { sendTo: null })), { class: 'icon-btn mini' }));
+      const sent = (x) => h('div', { class: `item ${x.done_at ? 'done' : ''}` }, checkCircle(`${x.text}, done`, x.done_at, act((on) => life.editItem(x.id, { done: on }))), h('span', { class: 'figure when' }), h('span', { class: 'name' }, x.text), iconButton('undo', `Back to The List: ${x.text}`, act(() => life.editItem(x.id, { sendTo: null })), { class: 'icon-btn mini' }));
       return [top3(d),
         h('div', { class: 'items' }, d.plans.map(row), d.sent.map(sent), d.plans.length + d.sent.length ? null : none('Nothing planned yet.')),
         h('form', { class: 'quick', onsubmit: act(async (e) => {
@@ -115,7 +115,7 @@ const TILES = {
     draw(d) {
       const nights = d.sleepWeek.map((x) => x.value).filter((v) => v !== null); const top = Math.max(d.goals.sleepMin * 1.15, ...nights);
       const by = (n) => act(() => life.metric(d.date, 'sleep_min', (d.sleep ?? d.goals.sleepMin) + n));
-      return [h('div', { class: 'row side' }, big(d.sleep === null ? '–' : `${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', {}, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'last night'), h('div', { class: 'row', style: { gap: '4px' } }, iconButton('minus', '15 minutes less', by(-15)), d.sleep === null ? small(`${d.goals.sleepMin / 60} h`, by(0)) : null, iconButton('plus', '15 minutes more', by(15))))),
+      return [h('div', { class: 'row side' }, d.sleep === null ? null : big(`${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', {}, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'last night'), h('div', { class: 'row', style: { gap: '4px' } }, iconButton('minus', '15 minutes less', by(-15)), d.sleep === null ? small(`${d.goals.sleepMin / 60} h`, by(0)) : null, iconButton('plus', '15 minutes more', by(15))))),
         nights.length ? h('div', { class: 'nights', role: 'img', 'aria-label': `The last seven nights: ${d.sleepWeek.map((x) => (x.value === null ? 'no data' : `${(x.value / 60).toFixed(1)} hours`)).join(', ')}`, style: { '--goal': `${(1 - d.goals.sleepMin / top) * 100}%` } }, d.sleepWeek.map((x) => h('i', { title: x.value === null ? nice(x.date) : `${nice(x.date)}: ${(x.value / 60).toFixed(1)} h`, class: x.value === null ? 'no' : null, style: { height: `${((x.value || 0) / top) * 100}%` } }))) : null,
         nights.length > 1 ? h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, `${(nights.reduce((a, b) => a + b, 0) / nights.length / 60).toFixed(1)} h on average over ${nights.length} nights`) : null];
     },
@@ -203,8 +203,8 @@ export function closeOut(d) {
 export function asks(d) {
   const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else closeOut(d); });
   const word = { plan: 'Done', habit: 'Done', water: 'Drank one', bed: 'Good night', close: 'Plan it' };
-  return [d.nags.map((n) => h('div', { class: 'card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, word[n.done[0]]), small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
-    d.stuck.map((s) => h('div', { class: 'card ask-card' }, h('div', { class: 'grow' }, h('b', {}, s.title), h('div', { class: 'small muted' }, `Put off ${plural(s.n, 'time')}. What do you really want to do with it?`)),
+  return [d.nags.map((n) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, word[n.done[0]]), small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
+    d.stuck.map((s) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, s.title), h('div', { class: 'small muted' }, `Put off ${plural(s.n, 'time')}. What do you really want to do with it?`)),
       small('Do it now', async () => { if (s.kind === 'list') await life.editItem(s.id, { sendTo: d.date, fresh: true }); else await life.editPlan(s.id, s.date, { date: d.date, fresh: true }, 'all'); }),
       small('Schedule it', async () => { if (s.kind === 'plan') { const p = d.plans.find((x) => x.id === s.id); if (p && await planForm(p)) await life.editPlan(s.id, s.date, { fresh: true }, 'all'); } else if (await planForm({ date: d.date, title: s.title })) await life.removeItem(s.id); }),
       small('Delete it', async () => { if (s.kind === 'plan') { await life.removePlan(s.id, s.date, 'all'); undoToast('Deleted.', () => life.undo()); } else { const r = await life.removeItem(s.id); undoToast('Deleted.', () => life.restoreItem(r)); } })))];
@@ -212,8 +212,8 @@ export function asks(d) {
 
 /** Today's doses as a card. It's hidden only when there is nothing to take. */
 export function medCard(emptyText = null, { home = false } = {}) {
-  const body = h('div', { class: 'body' }); const el = h('section', { class: `${home ? 'lg-card' : 'card'} slab`, 'aria-label': 'Medicine today' }, home ? h('header', {}, h('h2', {})) : null, body);
-  const stop = medStrip(body, { emptyText, home, title: el.querySelector('h2'), onPage: (p) => { el.hidden = body.hidden; if (home && el.dataset.n !== String(p.today.length)) el.dataset.n = p.today.length; } });
+  const body = h('div', { class: 'body' }); const el = h('section', { class: 'lg-card slab', 'aria-label': 'Medicine today' }, home ? h('header', {}, h('h2', {})) : null, body);
+  const stop = medStrip(body, { emptyText, home, title: el.querySelector('h2'), onPage: (p) => { el.hidden = body.hidden; if (el.dataset.n !== String(p.today.length)) el.dataset.n = p.today.length; } });
   return { el, stop };
 }
 
@@ -225,14 +225,14 @@ export function renderToday(view) {
   const nags = h('div', { class: 'asks' });
   let d = null; let gone = false; let turn = 0; let asked = '';
   const { el: strip, stop: stopMeds } = medCard();
-  const board = makeBoard({ id: 'life-today', cards: { ...CARDS, meds: { ...CARDS.meds, el: strip } }, first: FIRST, save: act((l) => life.layout(l)) });
-  const head = h('div', { class: 'row pills today-pills' }, h('button', { class: 'btn small', type: 'button', onclick: () => d && closeOut(d) }, 'Plan tomorrow'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), board.button);
+  const board = makeBoard({ id: 'life-today', cards: { ...CARDS, meds: { ...CARDS.meds, el: strip, size: () => (strip.dataset.n < 3 ? { w: 10, whole: false } : {}) } }, first: FIRST, save: act((l) => life.layout(l)) });
+  const head = h('div', { class: 'today-pills' }, toolbar(h('button', { class: 'btn small', type: 'button', onclick: () => d && closeOut(d) }, 'Plan tomorrow'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), board.button));
   const page = h('div', { class: 'life' }, head, nags, board.el);
 
   async function draw() {
     const mine = ++turn;
     let next;
-    try { next = await life.today(); } catch (err) { if (!gone) { fill(page, dateHero(), h('div', { class: 'card', style: { marginTop: '16px' } }, h('p', { class: 'g-msg bad', style: { margin: 0 } }, err.message.replace(/^.*?Error: /, ''))), strip); } return; }
+    try { next = await life.today(); } catch (err) { if (!gone) { fill(page, dateHero(), h('div', { class: 'lg-card', style: { marginTop: '16px' } }, h('p', { class: 'g-msg bad', style: { margin: 0 } }, err.message.replace(/^.*?Error: /, ''))), strip); } return; }
     if (gone || mine !== turn) return;
     d = next;
     board.update(d, d.layout);

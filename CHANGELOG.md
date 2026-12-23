@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.6.0: Card glass everywhere
+
+- **A new wallpaper** with big, soft waves of colour, light or dark with your theme. Gym has it mirrored. *Plain* is still there in Settings, Personalization; Rings, Aurora and Still are gone.
+- **Every card is glass now.** The wallpaper's colours flow through, and boxes inside a card are a shallow dip in the same glass.
+- **One bar for a page's buttons,** and only the one that fits the moment is highlighted.
+- **Cards with nothing in them are short.** They say what's missing and how many days to go, instead of a dash or an empty chart.
+- **Easier to read:** every text was measured against what's really behind it, in all five themes.
+
+**Fixed**
+- **The end of some pages couldn't be reached.** In Chess that hid the last lessons, and in a small window parts of Settings.
+- The list of YouTube channels in Settings was garbled.
+- Glass could switch itself off on a slow start and stay off.
+
+Your data, numbers, games, medicine and alarms are unchanged.
+
 ## 2.5.0: Glass that really bends
 
 - **New liquid glass** on the bar, search, the Now panel and every dialog. What's behind it curls at the edge instead of only getting blurry.

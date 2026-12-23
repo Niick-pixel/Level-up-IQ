@@ -6,7 +6,7 @@ export function renderLicenses(el) {
   el.append(h('div', { class: 'page' },
     h('h1', {}, 'Attributions and licenses'),
     h('p', { class: 'muted' }, 'Forty is free software under the MIT license. It collects no telemetry; your data stays on this computer.'),
-    h('div', { class: 'card' },
+    h('div', { class: 'lg-card' },
       h('table', {},
         h('thead', {}, h('tr', {}, ['Component', 'License', 'Used for'].map((t) => h('th', {}, t)))),
         h('tbody', {},
@@ -37,7 +37,7 @@ export function renderLicenses(el) {
         ))),
     h('h2', { style: { marginTop: '22px' } }, 'Online sources'),
     h('p', { class: 'muted' }, 'Content fetched from these sources stays in a local cache and is shown with its credit and license. Each can be turned off in Settings.'),
-    h('div', { class: 'card' },
+    h('div', { class: 'lg-card' },
       h('table', {},
         h('thead', {}, h('tr', {}, ['Source', 'License', 'Used for'].map((t) => h('th', {}, t)))),
         h('tbody', {},
@@ -80,7 +80,7 @@ function engineCard() {
     remove.disabled = false;
   }
   window.api.engineStatus().then(show).catch(() => { status.textContent = 'Engine status unavailable.'; });
-  return h('div', { class: 'card' },
+  return h('div', { class: 'lg-card' },
     h('h3', {}, 'Stockfish chess engine'),
     h('p', {}, 'Stockfish is free software under the GNU GPL v3, by the Stockfish developers; the WebAssembly build is stockfish.js by Nathan Rugg and Chess.com. Forty downloads the unmodified official release files the first time you play, checks their fingerprints, and runs them separately from the app. Source code: ',
       extLink('https://github.com/nmrugg/stockfish.js/tree/v19.0.0', 'stockfish.js v19.0.0'), ' and ', extLink('https://github.com/official-stockfish/Stockfish', 'Stockfish'), '.'),

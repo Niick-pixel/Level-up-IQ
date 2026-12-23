@@ -43,7 +43,7 @@ input[type="text"].note-title { font-size: 24px; font-weight: 700; } .note-head 
 .md pre { padding: 12px 14px; border-radius: 10px; overflow-x: auto; background: color-mix(in srgb, var(--text) 8%, transparent); } .md code { font-family: var(--font-label); font-size: 0.9em; }
 .md blockquote { padding-left: 14px; border-left: 3px solid var(--accent); } .md .tag { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; } .md hr { border: 0; border-top: 1px solid var(--line); }
 
-.me > h2 { margin-top: 26px; } .me section.card { margin-bottom: 14px; }
+.me > h2 { margin-top: 26px; } .me section.lg-card { margin-bottom: 14px; }
 .trends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; } .me .trend { margin: 0; }
 .trend .figure { font-size: 24px; line-height: 1; } .trend svg { width: 100%; display: block; margin: 12px 0 8px; overflow: visible; }
 .t-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .t-dot, .t-here { fill: var(--accent); } .t-here { stroke: var(--solid); stroke-width: 2; }

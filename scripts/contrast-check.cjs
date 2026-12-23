@@ -1,4 +1,4 @@
-// Readability on Home, in real pixels: every text against what is really behind it, in every theme.
+// Readability, in real pixels: every text against what is really behind it, in every theme.
 // Text is made invisible for one picture, so what's left is the background. At least 4.5 to 1, or 3 to 1 for large text.
 // SEED=new (nearly empty, the default) or full.  PAGES=life/home,…  OUT=folder for pictures
 const { app } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
@@ -10,6 +10,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let sta
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 85000);
 app.on('browser-window-created', (_e, w) => w.webContents.once('did-finish-load', () => { if (started || !w.webContents.getURL().split('#')[0].endsWith('mind-gym/index.html')) return; started = true; go(w).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAILED', e); app.exit(1); }); }));
 const lum = (c) => { const [r, g, b] = c.map((x) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+
+/** A finished picture: two in a row are the same and not one flat colour. A busy computer hands out half-drawn ones. */
+async function still(w) {
+  let last = null; let img;
+  for (let i = 0; i < 20; i++) { img = await w.webContents.capturePage(); const b = img.toBitmap(); if (last?.equals(b) && b.some((v, k) => k % 4 === 0 && Math.abs(v - b[0]) > 40)) return img; last = b; await wait(200); }
+  console.log('still moving after 20 pictures'); return img;
+}
 
 async function go(w) {
   const js = (c) => w.webContents.executeJavaScript(c); await wait(800);
@@ -23,12 +30,13 @@ async function go(w) {
     await js(`api.setSettings({ theme: '${theme}' }).then(() => { location.hash = '#/${page}'; })`); await wait(900);
     const texts = JSON.parse(await js(`(() => { const out = []; const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
       const rgba = (v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
+      const cut = (e, b) => { for (let x = e.parentElement; x && x.id !== 'view'; x = x.parentElement) if (/auto|scroll/.test(getComputedStyle(x).overflowY)) { const o = x.getBoundingClientRect(); if (b.top < o.top || b.bottom > o.bottom) return true; } return false; }; // half scrolled away
       const it = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
       while ((n = it.nextNode())) { const e = n.parentElement; if (!n.data.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('script, style, [hidden], .toast, :disabled')) continue;
         const r = document.createRange(); r.selectNodeContents(n); const s = getComputedStyle(e); const color = rgba(e.closest('svg') ? s.fill : s.color); const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700);
-        for (const b of r.getClientRects()) { const x = b.x + b.width / 2; const y = b.y + b.height / 2; const top = document.elementFromPoint(x, y); if (b.width < 3 || b.height < 3 || !top || !(e.contains(top) || top.contains(e))) continue; out.push({ t: n.data.trim().slice(0, 40), color, big, r: [b.x, b.y, b.width, b.height] }); } }
+        for (const b of r.getClientRects()) { const x = b.x + b.width / 2; const y = b.y + b.height / 2; const top = document.elementFromPoint(x, y); if (cut(e, b) || b.width < 3 || b.height < 3 || !top || !(e.contains(top) || top.contains(e))) continue; out.push({ t: n.data.trim().slice(0, 40), color, big, r: [b.x, b.y, b.width, b.height] }); } }
       const st = document.createElement('style'); st.id = 'no-text'; st.textContent = '* { color: transparent !important; transition: none !important; } svg text { fill: transparent !important; }'; document.head.append(st); return JSON.stringify(out); })()`));
-    await wait(450); const img = await w.webContents.capturePage(); const px = img.toBitmap(); const size = img.getSize(); const k = size.width / W;
+    await wait(450); const img = await still(w); const px = img.toBitmap(); const size = img.getSize(); const k = size.width / W;
     await js("document.getElementById('no-text').remove()"); let low = 99; let where = '';
     for (const { t, color, big, r } of texts) {
       const all = []; const x1 = Math.min(size.width - 1, (r[0] + r[2]) * k); const y1 = Math.min(size.height - 1, (r[1] + r[3]) * k);

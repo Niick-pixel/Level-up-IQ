@@ -66,7 +66,7 @@ export async function renderPlaylists(el) {
     h('div', { class: 'page-head' }, h('h1', {}, 'Your playlists'),
       h('button', { class: 'btn small primary', type: 'button', onclick: () => edit(null) }, 'New playlist')),
     playlists().length
-      ? h('div', { class: 'grid' }, playlists().map((p) => h('div', { class: 'card' },
+      ? h('div', { class: 'grid' }, playlists().map((p) => h('div', { class: 'lg-card' },
         h('div', { class: 'kw-term' }, p.name),
         h('div', { class: 'muted small' }, p.games.map((g) => byId(g)?.meta.name).filter(Boolean).join(' · ') || 'Empty'),
         h('div', { class: 'row', style: { marginTop: '10px' } },
@@ -77,7 +77,7 @@ export async function renderPlaylists(el) {
             await savePlaylists(playlists().filter((x) => x.id !== p.id));
             draw();
           } }, 'Delete')))))
-      : h('div', { class: 'card hero' }, h('p', {}, 'A playlist is your own set of games, played in order: a “morning logic” set, a language-only set, or your favourites.')));
+      : h('div', { class: 'lg-card hero' }, h('p', {}, 'A playlist is your own set of games, played in order: a “morning logic” set, a language-only set, or your favourites.')));
 
   function edit(p) {
     const chosen = p ? p.games.slice() : [];
@@ -91,7 +91,7 @@ export async function renderPlaylists(el) {
     picker.addEventListener('change', () => { if (picker.value && chosen.length < 30) { chosen.push(picker.value); drawOrder(); } picker.value = ''; });
     fill(page,
       h('div', { class: 'page-head' }, h('h1', {}, p ? 'Edit playlist' : 'New playlist')),
-      h('div', { class: 'card hero' }, name, h('h3', { style: { marginTop: '14px' } }, 'Games, in order'), order, picker,
+      h('div', { class: 'lg-card hero' }, name, h('h3', { style: { marginTop: '14px' } }, 'Games, in order'), order, picker,
         h('div', { class: 'row', style: { marginTop: '14px' } },
           h('button', { class: 'btn primary', type: 'button', onclick: async () => {
             if (!chosen.length) { toast('Add at least one game.'); return; }

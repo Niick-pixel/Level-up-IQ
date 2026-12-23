@@ -1,6 +1,6 @@
 // The calendar: how each day went, week by week, and what your days have in common.
 import { h, plural } from '../ui/dom.js';
-import { iconButton, pill, segmented } from '../ui/kit.js';
+import { iconButton, nothing, pill, segmented } from '../ui/kit.js';
 import { makeBoard, pageHead } from '../ui/board.js';
 import { act, nice } from './forms.js';
 import { showDay } from './day.js';
@@ -36,31 +36,33 @@ function grid(d, kind) {
   };
   const box = h('div', { class: 'cal', role: 'group', 'aria-label': `${title(d.month)}. Arrow keys move, Enter opens a day.` }, NAMES.map((n) => h('span', { class: 'label cal-head' }, n)), h('span', { class: 'label cal-head' }, 'Week'),
     weeks.map((w) => { const vs = w.filter((x) => x <= d.today && x.startsWith(d.month)).map((x) => V.of(d.days[x] || {})).filter((v) => v !== null);
-      return [w.map(cell), h('div', { class: 'cal-week' }, h('span', { class: 'figure' }, vs.length ? V.total(vs) : '–'), h('span', { class: 'small muted' }, vs.length ? plural(vs.length, 'day') : ''))]; }));
+      return [w.map(cell), h('div', { class: 'cal-week lg-inset' }, h('span', { class: 'figure' }, vs.length ? V.total(vs) : ''), h('span', { class: 'small muted' }, vs.length ? plural(vs.length, 'day') : ''))]; }));
   box.addEventListener('keydown', (e) => { const n = { ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!n) return; e.preventDefault(); const to = addDays(here, n); if (!buttons.has(to)) return; buttons.get(here).tabIndex = -1; here = to; buttons.get(to).tabIndex = 0; buttons.get(to).focus(); });
   return box;
 }
 
-const tile = (name, value, sub) => h('div', { class: 'stat-tile' }, h('div', { class: 'label' }, name), h('div', { class: 'figure' }, value), h('div', { class: 'small muted' }, sub));
+const tile = (name, value, sub) => h('div', { class: 'stat-tile lg-inset' }, h('div', { class: 'label' }, name), value === null ? null : h('div', { class: 'figure' }, value), h('div', { class: 'small muted' }, sub));
 
 function summary(d) {
   const list = Object.entries(d.days).map(([date, x]) => ({ date, ...x })); const of = (k) => list.map((x) => x[k]).filter((v) => v != null);
   const best = list.reduce((a, b) => (b.done > (a?.done || 0) ? b : a), null); const plans = list.reduce((a, x) => [a[0] + (x.plans?.[0] || 0), a[1] + (x.plans?.[1] || 0)], [0, 0]);
-  return h('div', { class: 'stat-tiles' }, tile('Things done', String(of('done').reduce((a, b) => a + b, 0)), `on ${plural(list.filter((x) => x.done).length, 'day')}`), tile('Plans kept', plans[1] ? `${Math.round((plans[0] / plans[1]) * 100)} %` : '–', plans[1] ? `${plans[0]} of ${plans[1]}` : 'none planned'),
-    tile('Habits', of('habits').length ? `${Math.round(mean(of('habits')) * 100)} %` : '–', 'of what was due'), tile('Sleep', of('sleep_min').length ? `${(mean(of('sleep_min')) / 60).toFixed(1)} h` : '–', of('sleep_min').length ? `over ${plural(of('sleep_min').length, 'night')}` : 'not noted'),
-    tile('Mood', of('mood').length ? mean(of('mood')).toFixed(1) : '–', of('mood').length ? 'of 5' : 'not noted'), tile('Best day', best ? nice(best.date).replace(/^\w+, /, '') : '–', best ? `${best.done} done` : 'still to come'));
+  return h('div', { class: 'stat-tiles' }, tile('Things done', String(of('done').reduce((a, b) => a + b, 0)), `on ${plural(list.filter((x) => x.done).length, 'day')}`), tile('Plans kept', plans[1] ? `${Math.round((plans[0] / plans[1]) * 100)} %` : null, plans[1] ? `${plans[0]} of ${plans[1]}` : 'none planned'),
+    tile('Habits', of('habits').length ? `${Math.round(mean(of('habits')) * 100)} %` : null, of('habits').length ? 'of what was due' : 'none due yet'), tile('Sleep', of('sleep_min').length ? `${(mean(of('sleep_min')) / 60).toFixed(1)} h` : null, of('sleep_min').length ? `over ${plural(of('sleep_min').length, 'night')}` : 'not noted'),
+    tile('Mood', of('mood').length ? mean(of('mood')).toFixed(1) : null, of('mood').length ? 'of 5' : 'not noted'), tile('Best day', best ? nice(best.date).replace(/^\w+, /, '') : null, best ? `${best.done} done` : 'still to come'));
 }
 
+const fewDone = (d) => 7 - Object.values(d.year).filter((x) => x.done).length;
 function byWeekday(d) {
+  if (fewDone(d) > 0) return nothing(`Your best weekday shows here after 7 days with something done. ${plural(fewDone(d), 'day')} to go.`);
   const rows = NAMES.map((n, i) => { const xs = Object.entries(d.year).filter(([date]) => (weekday(date) + 6) % 7 === i).map(([, x]) => x.done || 0); return { n, count: xs.length, avg: mean(xs) || 0 }; });
   const top = Math.max(1, ...rows.map((r) => r.avg));
-  return rows.map((r) => h('div', { class: 'bucket' }, h('div', { class: 'row' }, h('span', { class: 'grow small' }, r.n), h('span', { class: 'figure' }, r.count ? r.avg.toFixed(1) : '–'), h('span', { class: 'label' }, `${r.count} d`)), h('div', { class: 'meter' }, h('div', { style: { width: `${(r.avg / top) * 100}%` } }))));
+  return rows.map((r) => h('div', { class: 'bucket' }, h('div', { class: 'row' }, h('span', { class: 'grow small' }, r.n), h('span', { class: 'figure' }, r.count ? r.avg.toFixed(1) : ''), h('span', { class: 'label' }, `${r.count} d`)), h('div', { class: 'meter' }, h('div', { style: { width: `${(r.avg / top) * 100}%` } }))));
 }
 
 const CARDS = {
   month: { name: 'Month', w: 14, h: 14, quiet: true, part: (d) => [d.month, d.kind, d.days, d.ahead, d.today], draw: (d) => grid(d, d.kind) },
   summary: { name: 'This month', w: 6, h: 6, part: (d) => [d.month, d.days], draw: summary },
-  weekday: { name: 'By day of the week', w: 6, h: 8, part: (d) => d.year, draw: byWeekday },
+  weekday: { name: 'By day of the week', w: 6, h: 8, part: (d) => d.year, short: (d) => fewDone(d) > 0, draw: byWeekday },
   affects: { name: 'What affects what', w: 20, h: 8, part: (d) => d.year, draw: (d) => affects(d.year) },
 };
 const FIRST = [['month', 14, 14], ['summary', 6, 6], ['weekday', 6, 8], ['affects', 20, 8]].map(([id, w, x]) => ({ id, w, h: x }));

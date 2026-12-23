@@ -42,7 +42,7 @@ export async function renderCheckin(el) {
     doneText: 'Check-in done. See you at the next one.',
   });
   if (slot && st.mandatory && snoozeBtn == null) {
-    page.querySelector('.card.hero')?.prepend(h('p', { class: 'g-msg' }, 'No snoozes left: this one is mandatory.'));
+    page.querySelector('.lg-card.hero')?.prepend(h('p', { class: 'g-msg' }, 'No snoozes left: this one is mandatory.'));
   }
   return cleanup;
 }
@@ -50,7 +50,7 @@ export async function renderCheckin(el) {
 /** Today's check-ins as a small card for Train. */
 export function checkinCard(st) {
   if (!st?.activeToday || !st.slots.length) return null;
-  const card = h('div', { class: `card checkin-card${st.due ? ' due' : ''}` });
+  const card = h('div', { class: `lg-card checkin-card${st.due ? ' due' : ''}` });
   fill(card,
     h('div', {}, h('div', { class: 'eyebrow' }, st.mandatory ? 'Check-ins (mandatory)' : 'Check-ins'),
       h('div', { class: 'muted small' }, st.due ? 'Any training counts.' : st.next ? `Next at ${st.next.time}.` : 'All done for today.')),

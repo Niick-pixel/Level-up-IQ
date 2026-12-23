@@ -44,7 +44,7 @@ export function videoCard(v, { keywordId = null, onWatched = null, onRemove = nu
     }
   } }, v.saved ? 'In your list' : 'Watch later');
   const open = h('button', { class: 'btn small primary', type: 'button', onclick: () => window.api.openExternal(v.url) }, v.source === 'archive' ? 'Open on archive.org' : 'Open on YouTube');
-  return h('div', { class: 'card vid-card' },
+  return h('div', { class: 'lg-card vid-card' },
     h('button', { class: 'vid-thumb-btn', type: 'button', 'aria-label': `Open “${v.title}”`, onclick: () => window.api.openExternal(v.url) }, thumb(v.thumbnail)),
     h('div', { class: 'vid-body' },
       h('div', { class: 'vid-title' }, v.title),

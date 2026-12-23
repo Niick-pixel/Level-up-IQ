@@ -12,7 +12,7 @@ import { dateHero } from '../life/today.js';
 
 const section = (title, note, ...kids) => h('section', { class: 'dev-sec' }, h('h2', {}, title), note ? h('p', { class: 'muted' }, note) : null, kids);
 const row = (...kids) => h('div', { class: 'row', style: { gap: '14px' } }, kids);
-const tile = (label, cls, ...kids) => h('div', { class: `tint dtile ${cls}` }, h('div', { class: 'label' }, label), kids);
+const tile = (label, cls, ...kids) => h('div', { class: `lg-card dtile ${cls}` }, h('div', { class: 'label' }, label), kids);
 
 function meter() {
   const out = h('span', { class: 'figure', style: { fontSize: '30px' } }, '…');
@@ -69,22 +69,22 @@ export function renderGallery(view) {
 
   const page = h('div', { class: 'life dev' },
     h('div', { class: 'page-head' }, h('h1', {}, 'Glass gallery'), fps.el),
-    h('div', { class: 'tint', style: { padding: '16px 20px', display: 'grid', gap: '12px' } },
+    h('div', { class: 'lg-card', style: { padding: '16px 20px', display: 'grid', gap: '12px' } },
       row(h('span', { class: 'label', style: { width: '70px' } }, 'Theme'), segmented({ label: 'Theme', options: [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand']], value: state.settings.theme, onChange: (theme) => save({ theme }) })),
-      row(h('span', { class: 'label', style: { width: '70px' } }, 'Glass'), segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: state.settings.glass, onChange: (g) => save({ glass: g }) }), why),
+      row(h('span', { class: 'label', style: { width: '70px' } }, 'Glass'), segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: state.settings.glass, onChange: (g) => save({ glass: g }) }), why)),
 
     section('A sample day', 'Made-up data, to judge the look of a full Today screen. None of this is saved.', sampleDay()),
     section('Lens', 'Drag it over the text. The middle only softens; the rim bends, with a faint colour fringe.', stage),
-    section('Cards', 'Cards aren’t glass: calm, almost solid, no filter, so there can be dozens of them.',
-      h('div', { class: 'row', style: { gap: '16px', alignItems: 'stretch' } }, h('div', { class: 'tint', style: { padding: '22px 26px', flex: 1 } }, h('h3', {}, 'Card'), h('p', { class: 'muted', style: { margin: 0 } }, 'Quiet text on it still passes AA.')))),
-    section('Controls', null, h('div', { class: 'tint', style: { padding: '20px', display: 'grid', gap: '16px' } },
+    section('Cards', 'Cards are calm glass: colour flows through, nothing bends, no filter, so there can be dozens of them.',
+      h('div', { class: 'row', style: { gap: '16px', alignItems: 'stretch' } }, h('div', { class: 'lg-card', style: { padding: '22px 26px', flex: 1 } }, h('h3', {}, 'Card'), h('p', { class: 'muted', style: { margin: 0 } }, 'Quiet text on it still passes AA.')))),
+    section('Controls', null, h('div', { class: 'lg-card', style: { padding: '20px', display: 'grid', gap: '16px' } },
       row(h('button', { class: 'btn primary big', type: 'button' }, 'Start today’s 10 minutes'), h('button', { class: 'btn primary', type: 'button' }, 'Save'), h('button', { class: 'btn', type: 'button' }, 'Cancel'), h('button', { class: 'btn danger', type: 'button' }, 'Delete'), h('button', { class: 'btn', type: 'button', disabled: true }, 'Not available')),
       row(segmented({ label: 'Tile size', options: [['s', 'S'], ['m', 'M'], ['l', 'L']], value: 'm' }), h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: true, 'aria-label': 'A switch' }), checkCircle('A check', true), checkCircle('Another check', false), dots([1, 1, 0, 1, 0, 1, 1], 'Five of the last seven days')),
       row(h('input', { type: 'text', placeholder: 'lunch with Sam 1pm', 'aria-label': 'Text field', style: { width: '260px' } }), h('select', { 'aria-label': 'A choice' }, h('option', {}, 'Quiet'), h('option', {}, 'Nudge'), h('option', {}, 'Nag')), slider({ label: 'Volume', min: 0, max: 100, value: 60 })),
       row(h('button', { class: 'btn', type: 'button', onclick: () => sheet((close) => [h('h2', {}, 'A glass dialog'), h('p', { class: 'muted' }, 'Dialogs are lenses. The page behind them bends at the edges.'), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'button', onclick: () => close(true) }, 'Got it'))], { label: 'Example dialog' }) }, 'Open a dialog'), h('button', { class: 'btn', type: 'button', onclick: () => toast('Saved.') }, 'Show a note')))),
     section('The alarm’s look', 'A picture only: nothing rings yet. The real window comes in Phase 3. The pulse takes 3 seconds, far below the 2 flashes a second limit.', h('div', { class: 'dalarm' },
       h('div', { class: 'alarm-face' }, h('div', { class: 'label' }, 'Sample medicine · 1 tablet · with food'), h('div', { class: 'figure' }, '08:00'), h('p', {}, 'Time to take it'), h('button', { class: 'btn big dhold', type: 'button', tabindex: -1 }, 'Hold to mark as taken')))),
-    section('Icons', null, h('div', { class: 'tint dicons' }, ICONS.map((n) => h('span', {}, icon(n), h('span', { class: 'label' }, n))))));
+    section('Icons', null, h('div', { class: 'lg-card dicons' }, ICONS.map((n) => h('span', {}, icon(n), h('span', { class: 'label' }, n))))));
   fill(view, h('link', { rel: 'stylesheet', href: 'dev/glass.css' }), page);
   const g = floatGlass(lens);
   return () => { g.destroy(); fps.stop(); };

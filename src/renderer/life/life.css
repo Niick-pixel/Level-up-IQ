@@ -70,7 +70,7 @@ input[type="text"].word { font-family: var(--font-figure); font-size: 40px; font
 .slab .strip .dose .label { grid-area: 1 / 1; } .slab .strip .dose .figure { grid-area: 2 / 1; font-size: 34px; }
 .slab .strip .dose b { grid-area: 1 / 2; } .slab .strip .dose .small.muted { grid-area: 2 / 2; align-self: start; }
 .slab .strip .dose .btn { grid-area: 1 / 3 / 3; margin: 0; }
-.card.slab[data-tile="meds"] { padding: 12px 14px; }
+.lg-card.slab[data-tile="meds"] { padding: 12px 14px; }
 
 /* Phone backup */
 .phone-setup ul, .phone-setup ol { padding-left: 20px; margin: 0; display: grid; gap: 8px; }

@@ -5,8 +5,8 @@
 .lg-tint { --lg-edge: 0.55; }
 [data-theme="light"] .lg-tint.lg-tint { --lg-fill: color-mix(in srgb, color-mix(in srgb, var(--accent) 94%, #000) 96%, transparent); }
 
-/* Card glass (glass-cards.css), in Forty's inks and corners. Screens that don't have it yet use .card: almost solid. */
-.lg-card { --r: calc(28px * var(--round)); --pad: 16px; --text: var(--card-ink); --muted: var(--card-soft); --figure: var(--card-ink); --line: var(--card-line); --link: color-mix(in srgb, var(--accent) 72%, var(--card-ink)); }
+/* Card glass (glass-cards.css), in Forty's inks and corners. */
+.lg-card { --r: calc(28px * var(--round)); --pad: calc(16px * var(--gap-n) / 14); --text: var(--card-ink); --muted: var(--card-soft); --figure: var(--card-ink); --line: var(--card-line); --warn: var(--card-warn); --link: color-mix(in srgb, var(--accent) 72%, var(--card-ink)); }
 .lg-card a:not(.btn, .goal-mini) { color: var(--link); }
 .lg-card .btn:not(.primary) { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: transparent; color: var(--link); font-weight: 650; }
 .lg-card .btn:not(.primary):hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
@@ -16,11 +16,14 @@
 .lg-card .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--link); font-weight: 650; }
 .lg-card :is(.meter, .cups i:not(.on), .habit-row i:not(.on), .week-spark i.no) { background: var(--card-track); } .lg-card .ring .track { stroke: var(--card-track); }
 .lg-card :is(h2, .kpi h2) { margin: 0; font-size: 16px; font-weight: 650; color: var(--card-ink); }
+/* a tall card that goes on in the next column: a browser can't blur behind both halves, so it's denser instead */
+.lg-card.split { background: color-mix(in srgb, var(--solid) 82%, transparent); backdrop-filter: none; } .lg-card.split::before { content: none; }
+/* boxes in a card */
+.lg-inset { --r: calc(28px * var(--round)); --pad: 16px; }
 html[data-glass="balanced"] .lg-card { backdrop-filter: blur(24px) saturate(1.2) contrast(.55) brightness(1.24); }
 html[data-glass="balanced"] [data-theme="dark"] .lg-card { backdrop-filter: blur(24px) saturate(1.7) contrast(.7) brightness(.55); }
+html[data-glass] .lg-card.lg-card.split { backdrop-filter: none; }
 html[data-glass="off"] .lg-card.lg-card { background: var(--solid); backdrop-filter: none; }
-/* the rest is calm and almost solid */
-html:not([data-glass="off"]) :is(.card, .tint) { background: color-mix(in srgb, var(--solid) 88%, transparent); }
 
 .lg-tabs { display: inline-flex; flex: none; }
 .lg-switch { height: 48px; padding: 5px; color: var(--text); }
@@ -41,7 +44,7 @@ html:not([data-glass="off"]) :is(.card, .tint) { background: color-mix(in srgb, 
 /* what a page can do, as one bar. At most one of them stands out: the one for this time of day */
 .toolbar { display: inline-flex; align-items: center; gap: 2px; height: 48px; padding: 5px; border-radius: 99px; }
 .toolbar .btn { min-height: 0; height: 38px; padding: 0 15px; border: 0; background: none; color: var(--text); font-weight: 600; }
-.toolbar .btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.toolbar .segmented { background: none; box-shadow: none; padding: 0; } .toolbar .segmented .thumb { top: 0; } .toolbar .btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .toolbar .btn:is(.now, [aria-pressed="true"]) { background: color-mix(in srgb, var(--solid) 72%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
 .notice { position: fixed; z-index: 43; inset: auto 0 46px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 40px); padding: 8px 10px 8px 20px; border-radius: 26px; }
 body.note-room #view { padding-bottom: 104px; } /* a notice never covers a card */

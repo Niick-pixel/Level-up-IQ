@@ -31,7 +31,7 @@ export function runPlan(page, o) {
     step = -1;
     fill(page,
       h('div', { class: 'page-head' }, h('h1', {}, o.title)),
-      h('div', { class: 'card hero' },
+      h('div', { class: 'lg-card hero' },
         o.intro ? h('p', {}, o.intro) : '',
         steps.length ? h('ol', { class: 'plan-list' }, steps.map((s) => h('li', {}, h('span', { class: 'muted small plan-label' }, s.label || ''), ' ', stepName(s)))) : '',
         o.estimateSec ? h('p', { class: 'muted small' }, `About ${Math.max(1, Math.round(o.estimateSec / 60))} minutes.`) : '',
@@ -71,7 +71,7 @@ export function runPlan(page, o) {
     const box = h('textarea', { placeholder: 'Write 3–5 sentences from memory. No looking things up, no AI.', 'aria-label': 'Your explanation' });
     page.append(
       h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, k.term), h('div', { class: 'muted small' }, `${sub} · ${k.domainLabel}`))),
-      h('div', { class: 'card hero' },
+      h('div', { class: 'lg-card hero' },
         h('h3', {}, 'Explain it back'),
         h('p', { class: 'muted' }, 'What do you already know about this? Explain it as if to a friend. Writing it out, even if you’re unsure, makes whatever you read next stick better.'),
         box,
@@ -86,7 +86,7 @@ export function runPlan(page, o) {
     const list = h('div', { class: 'vid-grid' }, h('p', { class: 'muted' }, 'Looking for something good to watch…'));
     page.append(
       h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Something to watch'), h('div', { class: 'muted small' }, sub))),
-      h('div', { class: 'card hero' },
+      h('div', { class: 'lg-card hero' },
         h('p', { class: 'muted' }, `Videos on ${k.term}, or close to it. Save one for later; after you’ve watched it, three recall questions lock it in.`),
         list,
         h('div', { class: 'row', style: { marginTop: '12px' } }, h('button', { class: 'btn primary', type: 'button', onclick: () => next({}) }, label))));
@@ -98,7 +98,7 @@ export function runPlan(page, o) {
   function finish() {
     fill(page,
       h('div', { class: 'page-head' }, h('h1', {}, `${o.title}: done`)),
-      h('div', { class: 'card hero' },
+      h('div', { class: 'lg-card hero' },
         h('p', {}, rounds ? `${plural(rounds, 'round')}, ${fmtMinutes(totalMs)} of focused thinking, all without AI.` : 'All done.'),
         o.doneText ? h('p', { class: 'muted' }, o.doneText) : '',
         h('div', { class: 'row' },

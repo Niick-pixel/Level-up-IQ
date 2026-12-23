@@ -21,7 +21,7 @@ export function renderAcademy(el) {
     lichess.hidden = false;
     fill(lichess, h('button', { class: 'btn ghost', type: 'button', onclick: () => window.api.openExternal(d.url) }, `Lichess has one too, rated ${d.rating}. It opens in your browser`));
   }).catch(() => {});
-  const way = (href, title, text) => h('a', { class: 'card', href }, h('h3', {}, title), h('p', { class: 'muted small' }, text));
+  const way = (href, title, text) => h('a', { class: 'lg-card', href }, h('h3', {}, title), h('p', { class: 'muted small' }, text));
   el.append(h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('h1', {}, 'Chess')),
     h('div', { class: 'chess-ways' },
@@ -29,18 +29,18 @@ export function renderAcademy(el) {
       way('#/gym/play/chess-puzzles', 'Puzzles', 'Rated puzzles that get harder as you improve.'),
       way('#/gym/play/chess-engine', 'Play Stockfish', 'With a coach: hints, take-backs and a review of your game.')),
     lichess,
-    h('div', { class: 'page-head academy-head' },
+    h('div', { class: 'lg-card academy-top' }, h('div', { class: 'page-head academy-head' },
       h('div', {}, h('h2', {}, 'Chess Academy'),
         h('p', { class: 'muted' }, `From the moves of the pieces to tactics, openings and endgames. ${done} of ${LESSONS.length} lessons done.`)),
       h('div', { class: 'row' },
         next ? h('a', { class: 'btn primary', href: `#/chess/${next.id}` }, done ? `Continue: ${next.title}` : 'Start the first lesson') : null)),
-    h('div', { class: 'goal-bar', style: { maxWidth: '100%' } }, h('span', { style: { width: `${(100 * done) / LESSONS.length}%` } })),
-    UNITS.map((u, ui) => h('section', { class: 'academy-unit' },
+    h('div', { class: 'goal-bar', style: { maxWidth: '100%' } }, h('span', { style: { width: `${(100 * done) / LESSONS.length}%` } }))),
+    UNITS.map((u, ui) => h('section', { class: 'lg-card academy-unit' },
       h('h2', {}, `${ui + 1}. ${u.title}`),
       h('p', { class: 'muted small' }, u.blurb),
       h('div', { class: 'academy-lessons' }, u.lessons.map((l) => {
         const r = p[l.id];
-        return h('a', { class: `academy-lesson${r?.done ? ' done' : ''}${next?.id === l.id ? ' next' : ''}`, href: `#/chess/${l.id}` },
+        return h('a', { class: `academy-lesson lg-inset${r?.done ? ' done' : ''}${next?.id === l.id ? ' next' : ''}`, href: `#/chess/${l.id}` },
           h('span', { class: 'academy-icon', 'aria-hidden': 'true' }, l.icon),
           h('span', {}, h('span', { class: 'academy-title' }, l.title),
             h('span', { class: 'academy-stars', 'aria-label': r?.done ? `${r.stars} of 3 stars` : 'not done yet' }, r?.done ? starText(r.stars) : '')));
@@ -82,7 +82,7 @@ export async function renderLesson(el, params) {
 
   function intro() {
     dots();
-    fill(body, h('div', { class: 'card hero' },
+    fill(body, h('div', { class: 'lg-card hero' },
       lesson.intro.map((t) => h('p', {}, t)),
       h('p', { class: 'muted small' }, `${steps.length} ${steps.length === 1 ? 'exercise' : 'exercises'}.`),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: () => run(0) }, 'Start'))));
@@ -104,7 +104,7 @@ export async function renderLesson(el, params) {
   function layout({ board, title, prompt, extra = [] }) {
     const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
     const side = h('div', { class: 'chess-side' }, h('div', { class: 'eyebrow' }, title), prompt ? h('h3', { class: 'quiz-prompt' }, prompt) : null, msg, ...extra);
-    fill(body, h('div', { class: 'card hero' }, h('div', { class: 'chess-layout' }, board ? board.el : h('div'), side)));
+    fill(body, h('div', { class: 'lg-card hero' }, h('div', { class: 'chess-layout' }, board ? board.el : h('div'), side)));
     return { msg, side };
   }
   const say = (msg, text, cls = '') => { msg.textContent = text; msg.className = `g-msg ${cls}`; };
@@ -354,7 +354,7 @@ export async function renderLesson(el, params) {
     window.api.recordPractice(Math.round(active)).catch(() => {});
     active = 0;
     const nxt = nextLesson(lesson.id);
-    fill(body, h('div', { class: 'card hero' },
+    fill(body, h('div', { class: 'lg-card hero' },
       h('h2', {}, `Lesson complete ${starText(stars)}`),
       h('p', { class: 'muted' }, stars === 3 ? 'Perfect.' : 'Repeat it any time for more stars.'),
       h('div', { class: 'row' },

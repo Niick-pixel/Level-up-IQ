@@ -34,7 +34,7 @@ export function rendered(source, { onCheck, onTag } = {}) {
 
 export async function renderNotes(view, params) {
   let q = ''; let tag = ''; let cur = null; let gone = false; let timer = null; let turn = 0; let mode = 'write';
-  const list = h('div', { class: 'note-list', role: 'group', 'aria-label': 'Notes' }); const tags = h('div', { class: 'chips note-tags' }); const pane = h('section', { class: 'card note-pane' });
+  const list = h('div', { class: 'note-list', role: 'group', 'aria-label': 'Notes' }); const tags = h('div', { class: 'chips note-tags' }); const pane = h('section', { class: 'lg-card note-pane' });
   const find = h('input', { type: 'text', placeholder: 'Search notes', 'aria-label': 'Search notes', autocomplete: 'off', oninput: () => { q = find.value; drawList(); }, onkeydown: (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); list.querySelector('button')?.focus(); } } });
   const state = h('span', { class: 'small muted', role: 'status' });
 
@@ -98,7 +98,7 @@ export async function renderNotes(view, params) {
 
   const keys = (e) => { if (!e.ctrlKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(); if (k === 'n') { e.preventDefault(); make(); } else if (k === 'e' && cur) { e.preventDefault(); cur.toggle(); } else if (k === 's') { e.preventDefault(); flush(); } };
   document.addEventListener('keydown', keys); const hide = () => { flush(); }; addEventListener('blur', hide); addEventListener('pagehide', hide);
-  view.append(h('div', { class: 'life notes fills' }, h('aside', {}, h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', title: 'Ctrl+N', onclick: make }, icon('plus'), ' New note'), h('button', { class: 'btn', type: 'button', onclick: daily }, 'Today’s note')), find, tags, list), pane));
+  view.append(h('div', { class: 'life notes fills' }, h('aside', { class: 'lg-card' }, h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', title: 'Ctrl+N', onclick: make }, icon('plus'), ' New note'), h('button', { class: 'btn', type: 'button', onclick: daily }, 'Today’s note')), find, tags, list), pane));
   empty(); const want = params?.get('id'); if (want) await openNote(want); await drawList();
   return () => { gone = true; document.removeEventListener('keydown', keys); removeEventListener('blur', hide); removeEventListener('pagehide', hide); leave(); };
 }

@@ -95,7 +95,7 @@ export function medStrip(el, { emptyText = null, onPage, home = false, title } =
     if (now !== sig) {
       sig = now;
       el.hidden = !p.today.length && !emptyText;
-      fill(el, p.today.length && home ? homeDoses(p, draw, title) : p.today.length ? h('div', { class: 'strip' }, p.today.map((d) => dose(d, p.open, draw))) : emptyText ? h('p', { class: 'muted', style: { margin: 0 } }, emptyText) : null,
+      fill(el, p.today.length && home ? homeDoses(p, draw, title) : p.today.length ? h('div', { class: 'strip' }, p.today.map((d) => dose(d, p.open, draw, 'lg-inset'))) : emptyText ? h('p', { class: 'muted', style: { margin: 0 } }, emptyText) : null,
         p.status.paused ? h('p', { class: 'small', style: { margin: '10px 0 0' } }, `All alarms are paused until ${dayAnd(p.status.paused)}.`) : null);
     }
     onPage?.(p);

@@ -63,7 +63,7 @@ export function planForm(p) {
   const life = window.api.life; const isNew = !p.id;
   const title = h('input', { type: 'text', value: p.title || '', maxlength: 300, required: true, autofocus: true, autocomplete: 'off' });
   const date = h('input', { type: 'date', value: p.on || p.date, required: true }); const time = h('input', { type: 'time', value: p.time || '' });
-  const long = h('select', {}, [['', '–'], ...[15, 30, 45, 60, 75, 90, 120, 180, 240, 360, 480].concat(p.durationMin && ![15, 30, 45, 60, 75, 90, 120, 180, 240, 360, 480].includes(p.durationMin) ? [p.durationMin] : []).sort((a, b) => a - b).map((m) => [m, howLong(m)])].map(([v, t]) => h('option', { value: v, selected: v === (p.durationMin || '') }, t)));
+  const long = h('select', {}, [['', 'Not set'], ...[15, 30, 45, 60, 75, 90, 120, 180, 240, 360, 480].concat(p.durationMin && ![15, 30, 45, 60, 75, 90, 120, 180, 240, 360, 480].includes(p.durationMin) ? [p.durationMin] : []).sort((a, b) => a - b).map((m) => [m, howLong(m)])].map(([v, t]) => h('option', { value: v, selected: v === (p.durationMin || '') }, t)));
   const repeat = repeatPick(p.rule, p.on || p.date); const until = h('input', { type: 'date', value: p.until || '' });
   const level = levelPick(p.annoy || 'quiet'); const notes = h('textarea', { maxlength: 5000, style: { minHeight: '56px' } }, p.notes || '');
   const msg = h('p', { class: 'g-msg bad', role: 'alert', hidden: true });

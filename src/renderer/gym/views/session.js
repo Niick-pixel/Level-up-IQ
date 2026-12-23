@@ -109,7 +109,7 @@ export async function renderSession(el, params) {
     const box = h('textarea', { placeholder: 'In one sentence: what do you think this is? Guessing is the point.', 'aria-label': 'Your prediction' });
     box.value = s.prediction;
     box.addEventListener('input', () => { s.prediction = box.value; });
-    body.append(h('div', { class: 'card hero' },
+    body.append(h('div', { class: 'lg-card hero' },
       h('h2', {}, 'Predict first'),
       h('p', { class: 'muted' }, 'Before reading anything, write what you think “' + k.term + '” is. Even a wrong guess makes the real answer stick better.'),
       box,
@@ -120,7 +120,7 @@ export async function renderSession(el, params) {
 
   // ---- 2 Learn
   async function learn() {
-    const card = h('div', { class: 'card hero' }, h('p', { class: 'muted' }, 'Loading…'));
+    const card = h('div', { class: 'lg-card hero' }, h('p', { class: 'muted' }, 'Loading…'));
     body.append(card);
     let d;
     try {
@@ -157,7 +157,7 @@ export async function renderSession(el, params) {
 
   // ---- 3 Quiz
   async function quiz() {
-    const card = h('div', { class: 'card hero' }, h('p', { class: 'muted' }, 'Building your quiz…'));
+    const card = h('div', { class: 'lg-card hero' }, h('p', { class: 'muted' }, 'Building your quiz…'));
     body.append(card);
     try {
       s.quizPromise ||= window.api.sessionQuiz(k.id);
@@ -267,7 +267,7 @@ export async function renderSession(el, params) {
       ? [h('button', { class: 'btn primary', type: 'button', onclick: () => grade(true) }, 'Grade with Claude'),
         h('button', { class: 'btn', type: 'button', onclick: () => grade(false) }, 'Quick word check')]
       : [h('button', { class: 'btn primary', type: 'button', onclick: () => grade(false) }, 'Compare with the summary')];
-    body.append(h('div', { class: 'card hero' },
+    body.append(h('div', { class: 'lg-card hero' },
       h('h2', {}, 'Explain it back'),
       h('p', { class: 'muted' }, 'The summary is hidden. Writing it from memory is where most of the learning happens.'),
       box,
@@ -385,7 +385,7 @@ export async function renderSession(el, params) {
   function watch() {
     const list = h('div', { class: 'vid-grid' }, h('p', { class: 'muted' }, 'Looking for videos on this…'));
     const extra = h('div', { class: 'row', style: { marginTop: '10px' } });
-    body.append(h('div', { class: 'card hero' },
+    body.append(h('div', { class: 'lg-card hero' },
       h('h2', {}, 'Watch'),
       h('p', { class: 'muted' }, 'Videos from your curated channels that match this topic, plus public-domain films from the Internet Archive. Add one to Watch later; after watching, three recall questions lock it in.'),
       list, extra,
@@ -402,7 +402,7 @@ export async function renderSession(el, params) {
 
   // ---- 7 Remember
   async function remember() {
-    const card = h('div', { class: 'card hero' }, h('p', { class: 'muted' }, 'Saving…'));
+    const card = h('div', { class: 'lg-card hero' }, h('p', { class: 'muted' }, 'Saving…'));
     body.append(card);
     if (!s.finished) {
       try {

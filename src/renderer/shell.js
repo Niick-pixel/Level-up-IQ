@@ -20,6 +20,7 @@ import { glassTabs, floatGlass, startGlass, setTone } from './ui/liquid/use.js';
 import { openAdd } from './life/add.js';
 import { nowPanel } from './life/now.js';
 import { fit, pager, startPager } from './ui/pages.js';
+import { clearBars } from './ui/board.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
@@ -116,7 +117,7 @@ async function route() {
   cleanup = null;
   unfit?.(); unfit = null; pager.clear();
   motion.stopAll(); // nothing keeps moving after its page is gone
-  clear(view);
+  clear(view); clearBars();
   page = path;
   showNote();
   if (!path.startsWith('/settings')) state.cameFrom = `#${full}`; // where Done in Settings goes back to

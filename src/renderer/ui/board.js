@@ -11,6 +11,7 @@ import { motion } from './motion.js';
 import { state } from '../state.js';
 import { COLS, moveCard, sizeCard, pageOut } from '../../shared/look.js';
 import { pager } from './pages.js';
+import { floatGlass } from './liquid/use.js';
 
 const ROW = [36, 58]; // the smallest and tallest a row gets, gap included, in px
 const SHORT = 3; // one more when the cards are narrow and the button goes under the text
@@ -31,7 +32,7 @@ const stored = (id, first) => ({
   save: async (list) => { state.settings = await window.api.setSettings({ boards: { [id]: list } }); },
 });
 
-export function makeBoard({ id, cards, first, load, save, surface = 'card', least = ROW[0] }) { // least: the smallest row its cards still fit in
+export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', least = ROW[0] }) { // least: the smallest row its cards still fit in
   const own = stored(id, first); const read = load || own.load; const write = save || own.save;
   const grid = h('div', { class: 'tiles', 'data-board': id }); const panel = h('div', { class: 'board-panel' });
   const el = h('div', { class: 'board' }, panel, grid);
@@ -39,7 +40,7 @@ export function makeBoard({ id, cards, first, load, save, surface = 'card', leas
   const done = h('button', { class: 'btn small customize', type: 'button', 'aria-pressed': 'false', onclick: () => edit(!editing) }, icon('sliders'), h('span', {}, 'Customize'));
 
   let pages = []; let at = 0; let row = ROW[0]; const me = {};
-  const spanOf = (o) => { const T = cards[o.id]; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const rows = T.whole ? T.h : c.h || T.h; return { id: c.id, w: T.whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: !editing && data && T.short?.(data) ? Math.min(SHORT + (W > 1400 ? 0 : 1), rows) : rows, min: T.min }; };
+  const spanOf = (o) => { const T = cards[o.id]; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const whole = c.whole ?? T.whole; const rows = T.whole ? T.h : c.h || T.h; return { id: c.id, w: whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: !editing && data && T.short?.(data) ? Math.min(SHORT + (W > 1400 ? 0 : 1), rows) : rows, min: T.min }; };
   /** Puts every card on its page and in its place. The page you're on stays, if it still exists. */
   function layout(move = false) {
     const H = el.clientHeight - (panel.childElementCount ? panel.offsetHeight + gap() : 0); if (!grid.clientWidth || H < 60) return;
@@ -161,8 +162,21 @@ export function makeBoard({ id, cards, first, load, save, surface = 'card', leas
   };
 }
 
+const bars = new Map(); // toolbars and their glass; those of pages you left are cleared when the next one is made
+export function clearBars() { for (const [el, g] of bars) if (!el.isConnected) { g.destroy(); bars.delete(el); } }
+/** What a page can do, as one floating bar. */
+export function toolbar(...buttons) {
+  clearBars();
+  const el = h('div', { class: 'toolbar' }, buttons);
+  requestAnimationFrame(() => { if (el.isConnected) bars.set(el, floatGlass(el)); }); // the kit measures it, so it has to be on the page
+  return el;
+}
+
 /** The top of a page: its name, a line about it, and what you can do. */
-export const pageHead = (title, sub, ...actions) => h('header', { class: 'top' }, h('div', { class: 'grow' }, h('h1', {}, title), sub ? h('p', { class: 'muted' }, sub) : null), h('div', { class: 'row pills' }, actions));
+export function pageHead(title, sub, ...actions) {
+  const all = actions.flat().filter(Boolean); const plain = all.length && all.every((x) => x.matches('.toolbar, .btn:not(.primary, .ghost), .icon-btn, .segmented'));
+  return h('header', { class: 'top' }, h('div', { class: 'grow' }, h('h1', {}, title), sub ? h('p', { class: 'muted' }, sub) : null), plain ? (all[0].matches('.toolbar') ? all : toolbar(all)) : h('div', { class: 'row pills' }, all));
+}
 
 /** A key number: its name, the figure, a line below, and something to look at. */
 export const kpi = (label, value, sub, viz = null) => h('div', { class: 'kpi' }, h('h2', {}, label), h('div', { class: 'kpi-in' }, h('div', {}, h('div', { class: 'figure' }, value), h('div', { class: 'small muted' }, sub)), viz ? h('div', { class: 'kpi-viz' }, viz) : null));
