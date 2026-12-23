@@ -182,8 +182,8 @@ const TILES = {
 };
 
 const svg = (inner) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'icon'); s.setAttribute('aria-hidden', 'true'); for (const d of inner) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p); } return s; };
-const face = (i) => svg(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 9.5v.5', 'M15 9.5v.5', `M8 ${[16.5, 16, 15, 14.2, 13.6][i]} Q12 ${[12.5, 14, 15, 17, 19][i]} 16 ${[16.5, 16, 15, 14.2, 13.6][i]}`]);
-const battery = (i) => svg(['M3 8h16v8H3z', 'M22 11v2', ...(i ? [`M6 12h${[0, 2, 5, 7.5, 10][i]}`] : [])]);
+export const face = (i) => svg(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 9.5v.5', 'M15 9.5v.5', `M8 ${[16.5, 16, 15, 14.2, 13.6][i]} Q12 ${[12.5, 14, 15, 17, 19][i]} 16 ${[16.5, 16, 15, 14.2, 13.6][i]}`]);
+export const battery = (i) => svg(['M3 8h16v8H3z', 'M22 11v2', ...(i ? [`M6 12h${[0, 2, 5, 7.5, 10][i]}`] : [])]);
 
 export function closeOut(d) {
   const plans = d.plans.filter((p) => !p.doneAt); const sent = d.sent.filter((x) => !x.done_at);
@@ -218,7 +218,7 @@ export function medCard(emptyText = null) {
 }
 
 const SIZE = { plan: [10, 14], move: [5, 7], line: [7, 7], streaks: [7, 7] };
-const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: (SIZE[id] || [5])[0], h: (SIZE[id] || [0, 7])[1], whole: ['hero', 'meds'].includes(id), must: id === 'meds', ...TILES[id] }]));
+const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: (SIZE[id] || [5])[0], h: id === 'hero' ? 4 : id === 'meds' ? 3 : (SIZE[id] || [0, 7])[1], whole: ['hero', 'meds'].includes(id), must: id === 'meds', ...TILES[id] }]));
 const FIRST = [['hero', 20, 0], ['meds', 20, 0], ['plan', 10, 14], ['dump', 5, 7], ['water', 5, 7], ['habits', 5, 7], ['list', 5, 7]].map(([id, w, h_]) => ({ id, w, h: h_ }));
 
 export function renderToday(view) {

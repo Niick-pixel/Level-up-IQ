@@ -53,6 +53,6 @@ export async function renderMe(view, params) {
   let n = 30; const charts = h('div', { class: 'trends' }); const draw = () => fill(charts, Object.keys(KINDS).map((k) => trend(k, year, n)));
   fill(page, h('h1', {}, d.me.name || 'Me'), h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '10px' } }, h('h2', { style: { margin: 0 } }, 'How it’s going'), segmented({ label: 'Time', options: [['30', '30 days'], ['90', '90 days'], ['365', 'A year']], value: '30', onChange: (v) => { n = Number(v); draw(); } })), charts, patternCard(year), h('h2', {}, 'You, your goals and reminders'), h('section', { class: 'card' }, lifeOptions(d, cap)), data);
   draw();
-  if (params?.get('at') === 'data') setTimeout(() => data.scrollIntoView({ block: 'start' }), 60);
+  if (params?.get('at') === 'data') setTimeout(() => page.toPage?.(data), 60);
   return undefined;
 }

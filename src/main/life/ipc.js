@@ -70,6 +70,14 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile }) {
   on('scheduleStep', (i, d) => goals.schedule(id(i), d));
   on('removeStep', (i) => goals.remove(id(i)));
   on('restoreSteps', (rows) => goals.restore(rows));
+  const { morning } = space || {};
+  read('morning', () => morning.page());
+  read('morningDue', () => morning.due());
+  on('startDay', (x) => morning.start(obj(x)));
+  on('skipMorning', () => morning.skip());
+  on('addActivity', (x) => morning.addActivity(obj(x)));
+  on('removeActivity', (i) => morning.removeActivity(id(i)));
+  on('restoreMenu', () => morning.restoreMenu());
   read('focus', () => focus.page());
   on('startFocus', (x) => focus.start(obj(x)));
   on('pauseFocus', () => focus.pause());

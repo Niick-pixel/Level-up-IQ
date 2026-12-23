@@ -8,7 +8,7 @@ const OUT = process.env.LIFE_OUT || path.join(__dirname, '..', 'smoke', 'life');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgt-')); app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 if (process.env.PART > '1') require('electron').globalShortcut.register = () => false; // another part, running at the same time, owns it
 const [W, H] = (process.env.SIZE || '1280x820').split('x').map(Number);
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, knowsName: true, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night' }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, morningCheckin: false, knowsName: true, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night' }));
 if (process.env.PART === '3' && process.platform === 'linux') Object.assign(require('electron').safeStorage, { isEncryptionAvailable: () => true, encryptString: (x) => Buffer.from(x).reverse(), decryptString: (b) => Buffer.from(b).reverse().toString() }); // no keyring on a build machine
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let good = 0; const PART = process.env.PART;
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 80000);

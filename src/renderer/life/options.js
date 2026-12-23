@@ -15,7 +15,7 @@ export function accelerator(e) {
   return key && (mods.some((m) => m !== 'Shift') || /^F\d/.test(key)) ? [...mods, key].join('+') : null;
 }
 
-export function lifeOptions(d, cap) {
+export function lifeOptions(d, cap, morning = null) {
   const life = window.api.life;
   const { me, goals } = d;
   const row = (name, hint, ...controls) => h('div', { class: 'field' }, h('div', {}, name, hint ? h('div', { class: 'hint' }, hint) : null), h('div', { class: 'row' }, controls));
@@ -28,6 +28,7 @@ export function lifeOptions(d, cap) {
     onkeydown: act(async (e) => { if (e.key === 'Tab') return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { keyBox.blur(); return; } const k = accelerator(e); if (k) { const r = await life.setCaptureKey(k); keyBox.blur(); say(r); if (r.ok) toast(`Quick capture opens with ${keyName(k)}.`); } }) });
   say(cap);
   return h('div', {},
+    morning ? row('Morning check-in', 'Opens the first time you’re in Life each morning.', morning) : null,
     row('Your name', 'Only for the greeting.', h('input', { type: 'text', value: me.name, maxlength: 60, 'aria-label': 'Your name', onchange: act((e) => life.me({ name: e.target.value })) })),
     row('You wake up at', null, time('wake', 'Wake time')), row('Bedtime', 'A warning comes 30 minutes before.', time('bed', 'Bedtime'), level('bedLevel', 4, 'Bedtime reminder')),
     row('Water', 'Spread over the hours you’re awake. It reminds you when you’re two glasses behind.', num('water', 'Glasses a day', 1, { min: 1, max: 30 }), 'glasses', level('waterLevel', 3, 'Water reminder')),

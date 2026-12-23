@@ -98,7 +98,7 @@ export async function renderNotes(view, params) {
 
   const keys = (e) => { if (!e.ctrlKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(); if (k === 'n') { e.preventDefault(); make(); } else if (k === 'e' && cur) { e.preventDefault(); cur.toggle(); } else if (k === 's') { e.preventDefault(); flush(); } };
   document.addEventListener('keydown', keys); const hide = () => { flush(); }; addEventListener('blur', hide); addEventListener('pagehide', hide);
-  view.append(h('div', { class: 'life notes' }, h('aside', {}, h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', title: 'Ctrl+N', onclick: make }, icon('plus'), ' New note'), h('button', { class: 'btn', type: 'button', onclick: daily }, 'Today’s note')), find, tags, list), pane));
+  view.append(h('div', { class: 'life notes fills' }, h('aside', {}, h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', title: 'Ctrl+N', onclick: make }, icon('plus'), ' New note'), h('button', { class: 'btn', type: 'button', onclick: daily }, 'Today’s note')), find, tags, list), pane));
   empty(); const want = params?.get('id'); if (want) await openNote(want); await drawList();
   return () => { gone = true; document.removeEventListener('keydown', keys); removeEventListener('blur', hide); removeEventListener('pagehide', hide); leave(); };
 }

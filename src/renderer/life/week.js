@@ -131,7 +131,7 @@ export function renderWeek(view, params) {
 
   const keys = (e) => { if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea') && !document.querySelector('dialog[open]')) { e.preventDefault(); act(async () => { const x = await life.undo(); toast(x ? `Took back: ${x}.` : 'Nothing to undo.'); })(); } };
   document.addEventListener('keydown', keys);
-  view.append(h('div', { class: 'life week' }, h('div', { class: 'page-head' }, title, h('div', { class: 'row' }, iconButton('left', 'The week before', () => go(-7)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, 'This week'), iconButton('right', 'The week after', () => go(7)))),
+  view.append(h('div', { class: 'life week fills' }, h('div', { class: 'page-head' }, title, h('div', { class: 'row' }, iconButton('left', 'The week before', () => go(-7)), h('button', { class: 'btn small', type: 'button', onclick: () => go(0) }, 'This week'), iconButton('right', 'The week after', () => go(7)))),
     h('section', { class: 'card wk' }, heads, scroll), say, h('section', { class: 'card' }, h('h2', {}, 'The week in numbers'), nums), h('p', { class: 'small muted' }, 'Keyboard: Tab to a plan, arrows move it, Shift+arrows change its length, Space ticks it, Delete removes it, Ctrl+Z undoes.')));
   scroll.scrollTop = px(Math.max(0, Math.min(new Date().getHours() - 2, 7)) * 60);
   draw();

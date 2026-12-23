@@ -1,15 +1,17 @@
 // A page made of cards you can move, resize, hide and add. Each card is a function of the page's
 // data; it's only redrawn when its own part changed, and what you're typing stays where it is.
 //   cards: { id: { name, part(d), draw(d, keep), actions?(d), w, h, bare?, whole?, must? } }
-//   w is in twentieths of the page; h in rows, 0 = as tall as its content. whole: always full width.
+//   w is in twentieths of the page, h in rows. whole: always full width, and as tall as it says.
+// The page never scrolls: rows stretch to fill the window, and what doesn't fit is on the next page.
 import { h, fill } from './dom.js';
 import { iconButton } from './kit.js';
 import { icon } from './icons.js';
 import { motion } from './motion.js';
 import { state } from '../state.js';
-import { COLS, moveCard, sizeCard } from '../../shared/look.js';
+import { COLS, moveCard, sizeCard, pageOut } from '../../shared/look.js';
+import { pager } from './pages.js';
 
-export const ROW = 42; // one row of height, gap included, in px
+const ROW = [36, 58]; // the smallest and tallest a row gets, gap included, in px
 const narrow = (w) => (w <= 7 ? 10 : COLS);
 
 /** Replaces a card's content but keeps what's being typed, and the cursor. */
@@ -34,13 +36,24 @@ export function makeBoard({ id, cards, first, load, save }) {
   const boxes = new Map(); let data = null; let editing = false; let arrived = false; let list = [];
   const done = h('button', { class: 'btn small customize', type: 'button', 'aria-pressed': 'false', onclick: () => edit(!editing) }, icon('sliders'), h('span', {}, 'Customize'));
 
-  const tall = new ResizeObserver((entries) => { for (const e of entries) { const c = list.find((x) => x.id === e.target.dataset.tile); if (c) size(e.target, c); } });
-  function size(box, c) {
-    const T = cards[c.id]; const w = T.whole ? COLS : c.w; const auto = T.whole || !c.h;
-    box.style.setProperty('--w', w); box.style.setProperty('--wn', T.whole ? COLS : narrow(w));
-    box.classList.toggle('auto', auto);
-    if (auto) box.style.gridRowEnd = `span ${Math.ceil(box.offsetHeight) + gap()}`; else box.style.gridRowEnd = `span ${c.h * ROW}`;
+  let pages = []; let at = 0; let row = ROW[0]; const me = {};
+  const spanOf = (c) => { const T = cards[c.id]; const W = grid.clientWidth; return { id: c.id, w: T.whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h }; };
+  /** Puts every card on its page and in its place. The page you're on stays, if it still exists. */
+  function layout(move = false) {
+    const H = el.clientHeight - (panel.childElementCount ? panel.offsetHeight + gap() : 0); if (!grid.clientWidth || H < 60) return;
+    pages = pageOut(list.filter((c) => !box(c.id).el.hidden).map(spanOf), Math.max(5, Math.floor((H + gap()) / ROW[0])));
+    at = Math.max(0, Math.min(at, pages.length - 1));
+    const now = pages[at] || { rows: 1, cards: [] }; row = Math.min(ROW[1], (H + gap()) / now.rows);
+    grid.style.gridTemplateRows = `repeat(${now.rows}, ${row}px)`;
+    for (const c of list) box(c.id).el.classList.add('away');
+    for (const c of now.cards) { const x = box(c.id).el; x.classList.remove('away'); x.style.gridArea = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`; }
+    pager.set(me, { count: pages.length, at, go: (n) => { at = n; layout(true); } });
+    if (move) motion.settle(now.cards.map((c) => box(c.id).el));
   }
+  const pageOf = (cid) => pages.findIndex((p) => p.cards.some((c) => c.id === cid));
+  const spot = (cid) => pages[pageOf(cid)]?.cards.find((c) => c.id === cid);
+  const tall = new ResizeObserver(() => layout()); tall.observe(el);
+  const shown = new MutationObserver(() => layout()); // medicine hides itself when there's nothing to take
   const gap = () => parseFloat(getComputedStyle(grid).columnGap) || 0;
 
   function box(cid) {
@@ -49,33 +62,32 @@ export function makeBoard({ id, cards, first, load, save }) {
       const s = T.el || h('section', { class: T.bare ? 'slab bare' : 'card slab', 'aria-label': T.name }, T.bare || T.quiet ? null : h('header', {}, h('h2', {}, T.name), side), body);
       s.dataset.tile = cid;
       boxes.set(cid, { el: s, body: T.el ? null : body, side, keep: {}, sig: null });
-      tall.observe(s);
+      if (T.el) shown.observe(s, { attributes: true, attributeFilter: ['hidden'] });
     }
     return boxes.get(cid);
   }
 
-  async function put(next) { list = next; draw(); await write(next); }
+  async function put(next, follow = null) { list = next; draw(); const p = follow ? pageOf(follow) : -1; if (p >= 0 && p !== at) { at = p; layout(); } await write(next); }
 
   function handles(c, i) {
     const T = cards[c.id]; const at = document.activeElement?.getAttribute('aria-label');
     const bar = h('div', { class: 'handles' }, h('span', { class: 'grip', title: 'Drag to move' }, icon('grip')), h('b', { class: 'grow' }, T.name),
-      iconButton('left', `Move ${T.name} earlier`, () => put(moveCard(list, c.id, i - 1)), { class: 'icon-btn mini' }), iconButton('right', `Move ${T.name} later`, () => put(moveCard(list, c.id, i + 1)), { class: 'icon-btn mini' }),
+      iconButton('left', `Move ${T.name} earlier`, () => put(moveCard(list, c.id, i - 1), c.id), { class: 'icon-btn mini' }), iconButton('right', `Move ${T.name} later`, () => put(moveCard(list, c.id, i + 1), c.id), { class: 'icon-btn mini' }),
       T.must ? null : iconButton('eyeoff', `Hide ${T.name}`, () => put(list.filter((x) => x.id !== c.id)), { class: 'icon-btn mini' }));
     const sizer = T.whole ? null : h('button', { class: 'sizer', type: 'button', 'aria-label': `Size of ${T.name}. Drag, or use the arrow keys.`, title: 'Drag to resize', onpointerdown: (e) => resize(e, c.id),
-      onkeydown: (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const now = list.find((x) => x.id === c.id); put(sizeCard(list, c.id, { w: now.w + d[0], h: Math.max(3, (now.h || rows(e.target)) + d[1]) })); } });
+      onkeydown: (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const now = list.find((x) => x.id === c.id); put(sizeCard(list, c.id, { w: now.w + d[0], h: Math.max(3, spot(c.id).h + d[1]) })); } });
     const back = [...bar.querySelectorAll('button'), sizer].find((b) => b && b.getAttribute('aria-label') === at);
     return { bar, sizer, back };
   }
-  const rows = (x) => Math.round((x.closest('.slab').offsetHeight + gap()) / ROW);
 
   function resize(e, cid) {
     e.preventDefault(); e.stopPropagation();
-    const slab = box(cid).el; const r = slab.getBoundingClientRect(); const c = list.find((x) => x.id === cid); const col = (grid.clientWidth + gap()) / COLS; const start = c.h || rows(slab);
-    const wide = getComputedStyle(slab).getPropertyValue('--narrow').trim() !== '1';
+    const slab = box(cid).el; const r = slab.getBoundingClientRect(); const c = list.find((x) => x.id === cid); const col = (grid.clientWidth + gap()) / COLS; const start = spot(cid).h;
+    const wide = grid.clientWidth > 1080; const tick = row;
     const move = (ev) => {
-      const w = wide ? Math.round((r.width + ev.clientX - e.clientX + gap()) / col) : c.w; const hh = Math.max(3, Math.round(start + (ev.clientY - e.clientY) / ROW));
+      const w = wide ? Math.round((r.width + ev.clientX - e.clientX + gap()) / col) : c.w; const hh = Math.max(3, Math.round(start + (ev.clientY - e.clientY) / tick));
       const now = list.find((x) => x.id === cid); const next = sizeCard(list, cid, { w, h: hh }); const n = next.find((x) => x.id === cid);
-      if (n.w !== now.w || n.h !== now.h) { list = next; size(slab, n); }
+      if (n.w !== now.w || n.h !== now.h) { list = next; layout(); }
     };
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); put(list); };
     addEventListener('pointermove', move); addEventListener('pointerup', up);
@@ -94,14 +106,21 @@ export function makeBoard({ id, cards, first, load, save }) {
       if (over && performance.now() - last > 140) { // not back and forth while they pass each other
         last = performance.now();
         const [from, to] = [cid, over.dataset.tile].map((x) => list.findIndex((c) => c.id === x));
-        list = moveCard(list, cid, to); if (from < to) over.after(slab); else over.before(slab);
+        list = moveCard(list, cid, to); if (from < to) over.after(slab); else over.before(slab); layout();
       }
-      const edge = document.getElementById('view'); if (ev.clientY > innerHeight - 70) edge.scrollBy(0, 14); else if (ev.clientY < 100) edge.scrollBy(0, -14);
+      const side = ev.clientX > innerWidth - 40 ? 1 : ev.clientX < 40 ? -1 : 0; if (side && performance.now() - last > 900) { last = performance.now(); carry(cid, side); } // hold it at the edge to change page
       follow(ev);
     };
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); slab.classList.remove('lifted'); slab.style.translate = ''; put(list); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
+
+  /** Moves a card along until it's on the page before or after. */
+  function carry(cid, by) {
+    const from = pageOf(cid); let i = list.findIndex((c) => c.id === cid);
+    while (pageOf(cid) === from && list[i + by]) { i += by; list = moveCard(list, cid, i); pages = pageOut(list.filter((c) => !box(c.id).el.hidden).map(spanOf), Math.max(5, Math.floor((el.clientHeight + gap()) / ROW[0]))); }
+    at = Math.max(0, pageOf(cid)); layout();
+  }
 
   function draw() {
     if (data === null) return;
@@ -120,22 +139,22 @@ export function makeBoard({ id, cards, first, load, save }) {
     const label = document.activeElement?.getAttribute('aria-label');
     if (order.length !== grid.childElementCount || order.some((x, i) => grid.children[i] !== x)) grid.replaceChildren(...order);
     if (label && document.activeElement === document.body) [...grid.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === label)?.focus({ preventScroll: true });
-    list.forEach((c) => size(box(c.id).el, c));
     grid.classList.toggle('editing', editing);
     const hidden = Object.keys(cards).filter((x) => !list.some((c) => c.id === x));
-    fill(panel, editing ? h('div', { class: 'card ask-card' }, h('div', { class: 'grow' }, h('b', {}, 'Make this page yours'), h('div', { class: 'small muted' }, 'Drag a card to move it and its corner to resize it. The arrows and arrow keys work too.')),
-      hidden.map((x) => h('button', { class: 'chip', type: 'button', onclick: () => put([...list, { id: x, w: cards[x].w, h: cards[x].h }]) }, icon('plus'), cards[x].name)),
+    fill(panel, editing ? h('div', { class: 'card ask-card' }, h('div', { class: 'grow' }, h('b', {}, 'Make this page yours'), h('div', { class: 'small muted' }, 'Drag a card to move it and its corner to resize it. Hold it at the side of the window to change page. The arrows and arrow keys work too.')),
+      hidden.map((x) => h('button', { class: 'chip', type: 'button', onclick: () => { at = 99; put([...list, { id: x, w: cards[x].w, h: cards[x].h }]); } }, icon('plus'), cards[x].name)),
       h('button', { class: 'btn small', type: 'button', onclick: () => put(first) }, 'Start over'), h('button', { class: 'btn small primary', type: 'button', onclick: () => edit(false) }, 'Done')) : null);
-    if (!arrived) { arrived = true; motion.settle(order); }
+    layout();
+    if (!arrived) { arrived = true; motion.settle(order.filter((x) => !x.classList.contains('away'))); }
   }
 
-  function edit(on) { editing = on; done.setAttribute('aria-pressed', String(on)); draw(); if (on) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  function edit(on) { editing = on; done.setAttribute('aria-pressed', String(on)); draw(); }
   const clean = (l) => l.filter((c) => cards[c.id]);
   return {
     el, button: done,
     update(d, layout) { data = d; const next = clean(layout || read()); if (!grid.querySelector('.lifted')) list = next; draw(); },
     get editing() { return editing; },
-    stop() { tall.disconnect(); boxes.forEach((b) => b.keep.stop?.()); },
+    stop() { tall.disconnect(); shown.disconnect(); pager.clear(me); boxes.forEach((b) => b.keep.stop?.()); },
   };
 }
 

@@ -6,7 +6,7 @@ import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { startAurora, readPalette, still } from './ui/glass/aurora.js';
 import { glass } from './ui/glass/lens.js';
 import { segmented, iconButton, sheet, slideThumb, BAR } from './ui/kit.js';
-import { icon } from './ui/icons.js';
+import { icon, logo } from './ui/icons.js';
 import { motion } from './ui/motion.js';
 import { playSound } from './ui/sounds.js';
 import { life } from './life/index.js';
@@ -21,6 +21,7 @@ import { applyLook } from './ui/look.js';
 import { startPress } from './ui/press.js';
 import { openAdd } from './life/add.js';
 import { nowPanel } from './life/now.js';
+import { fit, pager, startPager } from './ui/pages.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
@@ -35,6 +36,7 @@ let routes = [
 let space = 'life';
 let page = ''; // the path on screen
 let cleanup = null;
+let unfit = null; // stops what keeps the page inside the window
 let renderId = 0;
 
 // Each space reopens where you left it. Losing this only costs a click, so it isn't in settings.
@@ -45,6 +47,7 @@ const last = {
 const go = (path) => { location.hash = `#${path}`; };
 
 // ---- the bar
+const brand = h('a', { class: 'brand', href: '#/life/home', title: 'Home' }, logo(), h('span', {}, 'Forty'));
 const sw = segmented({ label: 'Space', lens: true, options: [['life', 'Life'], ['gym', 'Gym']], value: 'life', onChange: (s) => go(last.get(s)) });
 sw.classList.add('space-switch');
 const dockThumb = h('span', { class: 'thumb', 'aria-hidden': 'true' });
@@ -64,7 +67,7 @@ function fillDock() {
 function buildBar() {
   const tools = h('div', { class: 'tools' }, newBtn, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
   const bar = document.querySelector('.bar');
-  bar.append(sw, dock, tools);
+  bar.append(brand, h('span', { class: 'bar-left' }, sw), dock, tools);
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lens')) window.api.toggleMaximize(); });
   glass(dock, BAR);
   glass(tools, BAR);
@@ -76,6 +79,7 @@ function showSpace(s, navId) {
     document.querySelectorAll('.toast').forEach((t) => t.remove()); // a note from one space never shows in the other
     space = s;
     root.dataset.space = s;
+    brand.href = `#${HOME[s]}`;
     fillDock();
     sw.set(s);
     fill(newBtn, icon(s === 'gym' ? 'play' : 'plus'), h('span', {}, s === 'gym' ? 'Train' : 'New'));
@@ -101,6 +105,16 @@ function showNote() {
   if (noteEl) view.prepend(noteEl);
 }
 
+// ---- the morning check-in opens by itself the first time you're in Life that day, and only then
+let greeted = '';
+async function greet(path) {
+  if (!state.settings.morningCheckin || !state.settings.welcomed || !['/life/home', '/life/today'].includes(path)) return false;
+  const today = new Date().toDateString(); if (greeted === today || document.querySelector('dialog[open]') || !document.hasFocus()) return false;
+  if (!await window.api.life.morningDue().catch(() => false)) return false;
+  if (canonical(location.hash).split('?')[0] !== path) return false; // you went somewhere else meanwhile
+  greeted = today; go('/life/morning'); return true;
+}
+
 // ---- routing
 async function route() {
   const full = canonical(location.hash);
@@ -112,6 +126,7 @@ async function route() {
 
   if (typeof cleanup === 'function') cleanup();
   cleanup = null;
+  unfit?.(); unfit = null; pager.clear();
   motion.stopAll(); // nothing keeps moving after its page is gone
   clear(view);
   page = path;
@@ -133,13 +148,14 @@ async function route() {
     }
     cleanup = c;
     showNote();
+    unfit = fit(view, path);
+    greet(path);
     if (s === 'gym') continueAt.set(path, view.querySelector('h1')?.textContent);
   } catch (err) {
     console.error(err);
     view.append(h('div', { class: 'page' }, h('p', { class: 'g-msg bad' }, `Something went wrong: ${err.message}`)));
   }
   view.focus({ preventScroll: true });
-  if (!/^\/settings/.test(path)) view.scrollTop = 0;
 }
 
 // ---- search: Ctrl+K looks in this space, Ctrl+Shift+K in both
@@ -216,7 +232,7 @@ async function main() {
   still('battery', info.onBattery);
   window.api.onBattery((on) => still('battery', on));
   window.api.onBlur(() => { still('unfocused', true); root.dataset.idle = ''; });
-  window.api.onFocus(() => { still('unfocused', false); delete root.dataset.idle; });
+  window.api.onFocus(() => { still('unfocused', false); delete root.dataset.idle; greet(page.split('?')[0]); });
   window.api.onSettings((s) => {
     const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify(s.nav) !== JSON.stringify(state.settings.nav);
     state.settings = s;
@@ -232,7 +248,7 @@ async function main() {
   window.api.onReminder(onReminder);
   window.api.onNag((n) => playSound(n.sound, n.volume)); // only the sound: Life's things never show in Gym
   document.addEventListener('keydown', keys);
-  view.addEventListener('scroll', () => document.body.classList.toggle('scrolled', view.scrollTop > 8), { passive: true });
+  startPager();
   window.addEventListener('hashchange', route);
   if (!settings.welcomed && !location.hash) location.hash = '#/welcome'; else route();
   if (settings.welcomed && !settings.knowsName) {

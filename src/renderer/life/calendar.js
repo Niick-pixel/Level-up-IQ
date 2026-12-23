@@ -58,12 +58,12 @@ function byWeekday(d) {
 }
 
 const CARDS = {
-  month: { name: 'Month', w: 14, h: 0, quiet: true, part: (d) => [d.month, d.kind, d.days, d.ahead, d.today], draw: (d) => grid(d, d.kind) },
-  summary: { name: 'This month', w: 6, h: 0, part: (d) => [d.month, d.days], draw: summary },
-  weekday: { name: 'By day of the week', w: 6, h: 0, part: (d) => d.year, draw: byWeekday },
-  affects: { name: 'What affects what', w: 20, h: 0, part: (d) => d.year, draw: (d) => affects(d.year) },
+  month: { name: 'Month', w: 14, h: 14, quiet: true, part: (d) => [d.month, d.kind, d.days, d.ahead, d.today], draw: (d) => grid(d, d.kind) },
+  summary: { name: 'This month', w: 6, h: 6, part: (d) => [d.month, d.days], draw: summary },
+  weekday: { name: 'By day of the week', w: 6, h: 8, part: (d) => d.year, draw: byWeekday },
+  affects: { name: 'What affects what', w: 20, h: 8, part: (d) => d.year, draw: (d) => affects(d.year) },
 };
-const FIRST = [['month', 14, 0], ['summary', 6, 0], ['weekday', 6, 0], ['affects', 20, 0]].map(([id, w, x]) => ({ id, w, h: x }));
+const FIRST = [['month', 14, 14], ['summary', 6, 6], ['weekday', 6, 8], ['affects', 20, 8]].map(([id, w, x]) => ({ id, w, h: x }));
 
 export async function renderCalendar(view, params) {
   const d0 = new Date(); const now = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}`; const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params?.get('m') || '') ? params.get('m') : now;

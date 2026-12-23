@@ -84,24 +84,24 @@ export async function renderStats(el) {
 
   const card = (name, w, hh, draw, actions) => ({ name, w, h: hh, draw, actions });
   const cards = {
-    numbers: { ...card('Numbers', 20, 0, () => h('div', { class: 'stat-row' },
+    numbers: { ...card('Numbers', 20, 3, () => h('div', { class: 'stat-row' },
       stat(fmtMinutes(sum.today.ms), 'today'),
       stat(streak.current ? plural(streak.current, 'day') : '–', 'streak', h('div', { class: 'muted small' }, streak.current ? `best ${streak.best}${streak.restLeft ? ` · ${plural(streak.restLeft, 'rest day')} left this week` : ''}` : 'train today to start one')),
       stat(fmtMinutes(sum.totals.ms), 'thinking without AI, all time'), stat(String(sum.totals.keywords), 'keywords explored'), stat(String(srs.dueNow), 'cards due'), stat(String(extra.watched), 'videos watched'))), bare: true },
-    activity: card('Minutes per day', 20, 0, () => activity, () => range),
-    radar: card('Skills', 8, 0, () => radar(sum.ratings)),
-    ratings: card('Ratings over time', 12, 0, () => [h('table', {},
+    activity: card('Minutes per day', 12, 8, () => activity, () => range),
+    radar: card('Skills', 8, 8, () => radar(sum.ratings)),
+    ratings: card('Ratings over time', 12, 11, () => [h('table', {},
       h('thead', {}, h('tr', {}, ['Skill', 'Rating', 'Rounds', 'Trend'].map((t) => h('th', {}, t)))),
       h('tbody', {}, SKILLS.map((k) => h('tr', {}, h('td', {}, SKILL_LABELS[k]), h('td', { class: 'num-col' }, String(sum.ratings[k].r)), h('td', { class: 'num-col' }, String(sum.ratings[k].n)), h('td', {}, sparkline(sum.ratings[k].history)))))),
     h('p', { class: 'muted small' }, 'Levels aim for about 75 % success, so a rising rating means the games are getting harder for you.')]),
-    played: card('Most played', 8, 0, () => (topGames.length ? h('table', {}, h('tbody', {}, topGames.map(([id, n]) => h('tr', {}, h('td', {}, nameOf(id)), h('td', { class: 'num-col' }, String(n)))))) : h('p', { class: 'muted' }, 'Nothing yet.'))),
-    bests: card('Personal bests', 12, 0, () => (Object.keys(sum.bests).length ? h('table', {},
+    played: card('Most played', 8, 11, () => (topGames.length ? h('table', {}, h('tbody', {}, topGames.map(([id, n]) => h('tr', {}, h('td', {}, nameOf(id)), h('td', { class: 'num-col' }, String(n)))))) : h('p', { class: 'muted' }, 'Nothing yet.'))),
+    bests: card('Personal bests', 10, 10, () => (Object.keys(sum.bests).length ? h('table', {},
       h('thead', {}, h('tr', {}, ['Game', 'Score', 'Accuracy', 'Level'].map((t) => h('th', {}, t)))),
       h('tbody', {}, Object.entries(sum.bests).sort((a, b) => b[1].at - a[1].at).slice(0, 10).map(([id, b]) => h('tr', { title: new Date(b.at).toLocaleDateString() }, h('td', {}, nameOf(id)), h('td', { class: 'num-col' }, String(b.score)), h('td', { class: 'num-col' }, pct(b.accuracy)), h('td', { class: 'num-col' }, String(b.difficulty)))))) : h('p', { class: 'muted' }, 'Play a round to set your first personal best.'))),
-    keywords: card('Keywords explored', 10, 0, () => [h('p', { class: 'muted small' }, `${map.nodes.length} of ${map.total} topics, in ${map.domains.filter((d) => d.explored).length} of ${map.domains.length} domains. Last 12 weeks:`), lineChart(growth, { width: 460, name: 'Keywords explored', ariaLabel: 'Keywords explored, cumulative, last 12 weeks' })], () => h('a', { class: 'btn small', href: '#/map' }, 'Curiosity map →')),
-    due: card('Reviews due, next 14 days', 10, 0, () => [h('p', { class: 'muted small' }, `${srs.total} cards: ${srs.byState.new} new, ${srs.byState.learning + srs.byState.relearning} learning, ${srs.byState.review} in review (${srs.mature} well known). ${srs.retention30d == null ? '' : `Recalled ${pct(srs.retention30d)} of reviews in the last 30 days.`}`),
+    keywords: card('Keywords explored', 10, 10, () => [h('p', { class: 'muted small' }, `${map.nodes.length} of ${map.total} topics, in ${map.domains.filter((d) => d.explored).length} of ${map.domains.length} domains. Last 12 weeks:`), lineChart(growth, { width: 460, name: 'Keywords explored', ariaLabel: 'Keywords explored, cumulative, last 12 weeks' })], () => h('a', { class: 'btn small', href: '#/map' }, 'Curiosity map →')),
+    due: card('Reviews due, next 14 days', 10, 8, () => [h('p', { class: 'muted small' }, `${srs.total} cards: ${srs.byState.new} new, ${srs.byState.learning + srs.byState.relearning} learning, ${srs.byState.review} in review (${srs.mature} well known). ${srs.retention30d == null ? '' : `Recalled ${pct(srs.retention30d)} of reviews in the last 30 days.`}`),
       columnChart(forecast, { width: 460, name: 'Cards due', labelEvery: 2, ariaLabel: 'Review cards due per day, next 14 days', empty: 'Nothing scheduled yet: cards get a date after their first review.' })]),
-    videos: card('Videos', 20, 0, () => [h('p', {}, `${plural(extra.watched, 'video')} watched, ${extra.recalled} with your own recall summary. ${extra.queued ? `${extra.queued} waiting in your list.` : ''}`), h('a', { class: 'btn small', href: '#/learned' }, 'Things I’ve learned →')]),
+    videos: card('Videos', 10, 8, () => [h('p', {}, `${plural(extra.watched, 'video')} watched, ${extra.recalled} with your own recall summary. ${extra.queued ? `${extra.queued} waiting in your list.` : ''}`), h('a', { class: 'btn small', href: '#/learned' }, 'Things I’ve learned →')]),
   };
   const board = makeBoard({ id: 'gym-stats', cards, first: Object.entries(cards).map(([id, c]) => ({ id, w: c.w, h: c.h })) });
   el.append(h('div', { class: 'page wide' }, pageHead('Stats', 'Everything stays on this computer.', pill('Export JSON', () => exp('json')), pill('Export CSV', () => exp('csv')), board.button), board.el));

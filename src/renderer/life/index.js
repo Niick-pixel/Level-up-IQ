@@ -5,6 +5,7 @@ import { renderCalendar } from './calendar.js';
 import { renderFocus } from './focus.js';
 import { renderGoal } from './goal.js';
 import { renderMeds } from './meds.js';
+import { renderMorning } from './morning.js';
 import { renderWeek } from './week.js';
 import { renderYear } from './year.js';
 import { renderMaps } from './maps.js';
@@ -27,7 +28,7 @@ export function life() {
   const pages = PAGES;
   return {
     nav: pages.map((p) => ({ id: p.id, label: p.label, href: `#/life/${p.id}` })),
-    routes: [...pages.map((p) => [new RegExp(`^/life/${p.id}$`), p.id, p.render]), [/^\/life\/year\/goal\/([\w-]+)$/, 'year', renderGoal]],
+    routes: [...pages.map((p) => [new RegExp(`^/life/${p.id}$`), p.id, p.render]), [/^\/life\/morning$/, 'home', renderMorning], [/^\/life\/year\/goal\/([\w-]+)$/, 'year', renderGoal]],
     search: async (q) => [
       ...pages.filter((p) => p.label.toLowerCase().includes(q.toLowerCase())).map((p) => ({ label: p.label, kind: 'Page', href: `#/life/${p.id}` })),
       ...await window.api.life.find(q).catch(() => []), // without life.db the pages can still be found

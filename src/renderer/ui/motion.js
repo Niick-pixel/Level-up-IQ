@@ -10,5 +10,5 @@ calm.addEventListener('change', () => { if (calm.matches) core.stopAll(); });
 export const motion = {
   ...core,
   /** Tiles arrive: a short rise that settles, one after another. */
-  settle: (els) => core.run([...els], { translateY: [14, 0], scale: [0.985, 1], delay: stagger(35), ease: spring({ bounce: 0.25, duration: 320 }) }),
+  settle: (els) => core.run([...els], { translateY: [14, 0], scale: [0.985, 1], delay: stagger(Math.min(35, 260 / Math.max(1, els.length || 1))), ease: spring({ bounce: 0.25, duration: 320 }) }),
 };
