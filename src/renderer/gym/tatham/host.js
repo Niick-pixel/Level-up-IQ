@@ -13,7 +13,7 @@
   var q = new URLSearchParams(location.search);
   var name = q.get('p');
   var theme = q.get('t');
-  if (['night', 'dusk', 'forest', 'sand'].indexOf(theme) >= 0) document.documentElement.dataset.theme = theme;
+  if (['night', 'dusk', 'forest', 'sand', 'day'].indexOf(theme) >= 0) document.documentElement.dataset.theme = theme;
   if (PUZZLES.indexOf(name) < 0) {
     document.getElementById('apology').textContent = 'Unknown puzzle.';
     return;

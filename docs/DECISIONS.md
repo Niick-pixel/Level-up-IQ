@@ -113,3 +113,18 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The icon is a ring, 40 % lit**, drawn by `scripts/make-icons.js`. In the tray it is white and thicker.
 - **One short note tells you about the new name**, once, on the first start.
 - **Exports from Mind Gym still import.**
+
+## 2.2: clear glass and a page of your own
+
+- **Why the first glass looked weak:** a dark layer over the lens, a fade under the bar, a shallow bend, and a smooth background with nothing in it to bend. Now the layers are as thin as readable text allows, the rim bends twice as far, and fine rings run through the background.
+- **"Clear glass" has a limit per theme.** `glass.test.mjs` proves text passes WCAG AA over the lightest and darkest background even at 100. Secondary text in the dark themes became a little brighter for this.
+- **Forty opens on Home, not Today.** Old links to `#/` go there. Notes and reminders still open the page they're about.
+- **Medicine can be hidden on Home, never on Today**, and Home, Today, Meds and Train always stay in the bar. The alarm doesn't use any of these pages.
+- **Any accent colour works**, because it's shifted until text on it is readable.
+- **The score needs five days and three parts**, and shows its sums. It uses the last 28 days. Medicine isn't in it: a dose isn't a performance.
+- **"What affects what" compares averages in fixed groups** and needs five days at both ends. It never says "causes".
+- **A focus session under a minute isn't saved** unless you finish it. It pauses when the PC sleeps or Forty closes, so the time is never invented.
+- **A goal's progress is only what you ticked.** There's no field for a percentage.
+- **Settings is a page, not a dialog**, so the back button, links to a section and small windows all work. *Done* goes back to where you were.
+- **In a narrow window cards take half or the full width.** Your widths come back when it's wide again.
+- **Tests changed on purpose:** `routes.test.mjs` (the start page is Home), `life-data.test.mjs` (tiles have a width and height instead of S, M and L), and the in-app checks for the same reasons.

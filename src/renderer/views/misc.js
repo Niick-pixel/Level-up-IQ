@@ -25,6 +25,7 @@ export function renderLicenses(el) {
           row('Lichess puzzle database', 'CC0 1.0', 'https://database.lichess.org/#puzzles', 'The bundled chess puzzles'),
           row('Inter', 'SIL OFL 1.1', 'https://github.com/rsms/inter', 'Text'),
           row('Sofia Sans Extra Condensed', 'SIL OFL 1.1', 'https://github.com/lettersoup/Sofia-Sans', 'Titles and big figures'),
+          row('Nunito', 'SIL OFL 1.1', 'https://github.com/googlefonts/nunito', 'The “Rounded” type'),
           row('Lucide', 'ISC', 'https://lucide.dev/', 'Icons'),
           row('anime.js', 'MIT', 'https://animejs.com/', 'Motion'),
           row('qrcode-generator', 'MIT', 'https://github.com/kazuhikoarase/qrcode-generator', 'The code you scan to set up phone backup'),

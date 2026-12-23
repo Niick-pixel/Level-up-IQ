@@ -168,6 +168,9 @@ function registerGymIpc({
   });
   handle('stats:days', (n) => stats.recentDays(num(n, 7, 365, 30)));
   handle('stats:extra', () => ({ gameCounts: stats.gameCounts(), watched: media.list().filter((v) => v.watchedAt).length, recalled: media.list().filter((v) => v.recall?.main).length, queued: media.list().filter((v) => !v.watchedAt).length }));
+  handle('stats:home', () => ({ // the last rounds and a year of days, for Gym's Home, score and calendar
+    days: stats.recentDays(365), rounds: stats.history().filter((r) => Date.now() - r.at < 28 * 86400000).map((r) => ({ at: r.at, gameId: r.gameId, accuracy: r.accuracy, skills: r.skills })),
+  }));
   handle('stats:streak', () => stats.streak(store.get().restDaysPerWeek));
   handle('stats:curiosity', () => curiosityMap({ bank, explored: stats.data.keywords, now: Date.now() }));
 

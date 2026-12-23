@@ -1,6 +1,7 @@
 // The Gym space: its pages, its navigation and its search.
 import { h } from '../ui/dom.js';
 import { searchGames } from './games/registry.js';
+import { renderHome } from './views/home.js';
 import { renderTrain } from './views/train.js';
 import { renderMix } from './views/mix.js';
 import { renderGames } from './views/games.js';
@@ -16,6 +17,7 @@ import { renderCheckin } from './views/checkin.js';
 import { renderAcademy, renderLesson } from './views/academy.js';
 
 export const nav = [
+  { id: 'home', label: 'Home', href: '#/gym/home' },
   { id: 'train', label: 'Train', href: '#/gym/train' },
   { id: 'games', label: 'Games', href: '#/gym/games' },
   { id: 'chess', label: 'Chess', href: '#/gym/chess' },
@@ -32,6 +34,7 @@ const learn = (tab, render) => (view, params) => {
 };
 
 export const routes = [
+  [/^\/gym\/home$/, 'home', renderHome],
   [/^\/gym\/train$/, 'train', renderTrain],
   [/^\/gym\/train\/mix$/, 'train', renderMix],
   [/^\/gym\/train\/checkin$/, 'train', renderCheckin],

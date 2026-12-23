@@ -10,28 +10,45 @@
 
 @property --light { syntax: "<angle>"; inherits: true; initial-value: 320deg; }
 
+/* ripples behind everything: fine lines that the glass can bend */
+#rings { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; opacity: var(--ring-ink); }
+#rings circle { fill: none; stroke: var(--ribbon); }
+html:not([data-backdrop="rings"]) #rings, html[data-glass="off"] #rings { display: none; }
+html[data-backdrop="plain"] :is(#aurora, #grain) { display: none; }
+
 /* ---- materials ---- */
-.lens, .frost { position: relative; border-radius: 22px; background: var(--lens-dim); box-shadow: 0 14px 34px -14px var(--shadow), 0 2px 6px -2px var(--shadow); }
-.lens { backdrop-filter: blur(16px) saturate(1.45); --lx: 50%; --ly: 0px; }
-.frost { backdrop-filter: blur(26px) saturate(1.5); }
+.lens, .frost { position: relative; border-radius: calc(24px * var(--r)); background: var(--lens-dim); }
+/* A slab with thickness: light gathers inside the top edge, the lower edge lets some through. */
+.lens {
+  backdrop-filter: blur(14px) saturate(1.5); --lx: 50%; --ly: 0px;
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--edge-hi) 90%, transparent), inset 0 12px 14px -12px var(--edge-hi), inset 0 -10px 16px -12px color-mix(in srgb, var(--edge-hi) 75%, transparent),
+    inset 9px 0 14px -12px color-mix(in srgb, var(--edge-hi) 80%, transparent), inset -9px 0 14px -12px color-mix(in srgb, var(--edge-hi) 80%, transparent),
+    0 18px 38px -16px var(--shadow), 0 3px 8px -2px var(--shadow);
+}
+.frost { backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--edge-hi) 60%, transparent), 0 16px 36px -18px var(--shadow); }
 /* the lit edge: brightest towards the pointer, with a second glint on the far side */
 .lens::before, .frost::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; pointer-events: none;
-  background: conic-gradient(from var(--light), var(--edge-hi), var(--edge-lo) 22%, var(--edge-lo) 40%, color-mix(in srgb, var(--edge-hi) 55%, transparent) 52%, var(--edge-lo) 64%, var(--edge-lo) 82%, var(--edge-hi));
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.8px; pointer-events: none;
+  background: conic-gradient(from var(--light), var(--edge-hi), color-mix(in srgb, var(--edge-hi) 60%, transparent) 9%, var(--edge-lo) 24%, var(--edge-lo) 38%, color-mix(in srgb, var(--edge-hi) 85%, transparent) 51%, var(--edge-lo) 66%, var(--edge-lo) 80%, color-mix(in srgb, var(--edge-hi) 60%, transparent) 91%, var(--edge-hi));
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   transition: --light 400ms ease-out;
 }
 /* a soft pool of light under the pointer */
 .lens::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--settle);
-  background: radial-gradient(130px circle at var(--lx) var(--ly), color-mix(in srgb, var(--edge-hi) 38%, transparent), transparent 75%);
+  background: radial-gradient(120px circle at var(--lx) var(--ly), color-mix(in srgb, var(--edge-hi) 42%, transparent), transparent 75%);
 }
 .lens:hover::after { opacity: 1; }
+/* what you press becomes a drop of glass over the control */
+.press-lens { position: fixed; z-index: 90; pointer-events: none; background: transparent; animation: swell 260ms var(--spring); transition: opacity 190ms, scale 190ms; }
+.press-lens.lens { position: fixed; border-radius: inherit; background: color-mix(in srgb, var(--edge-hi) 7%, transparent); }
+.press-lens.leaving { opacity: 0; scale: 0.93; }
+@keyframes swell { from { opacity: 0; scale: 0.86; } }
 
 .tint, .card {
-  position: relative; border: 0; border-radius: 20px;
+  position: relative; border: 0; border-radius: calc(24px * var(--r)); padding: calc(18px * (var(--gap-n) / 14)) calc(20px * (var(--gap-n) / 14));
   background: linear-gradient(158deg, var(--tint-a), var(--tint-b));
-  box-shadow: inset 0 0 0 1px var(--edge-lo), inset 0 1px 0 0 color-mix(in srgb, var(--edge-hi) 34%, transparent), 0 12px 28px -18px var(--shadow);
+  box-shadow: inset 0 0 0 1px var(--edge-lo), inset 0 1.5px 1px -0.5px color-mix(in srgb, var(--edge-hi) 62%, transparent), inset 0 16px 22px -22px var(--edge-hi), inset 0 -1px 1px -0.5px color-mix(in srgb, var(--edge-hi) 28%, transparent), 0 16px 34px -20px var(--shadow);
 }
 a.card:hover, button.card:hover { background: linear-gradient(158deg, color-mix(in srgb, var(--accent) 12%, var(--tint-a)), var(--tint-b)); }
 .card.due { box-shadow: inset 0 0 0 1.5px var(--accent), 0 12px 28px -18px var(--shadow); }
@@ -55,6 +72,7 @@ h3 { font-size: 16px; font-weight: 650; }
 .small { font-size: 13px; }
 
 /* ---- buttons ---- */
+.btn, .chip { border-radius: var(--pill); }
 .btn { font-size: 14px; font-weight: 550; background: color-mix(in srgb, var(--text) 7%, transparent); border-color: color-mix(in srgb, var(--text) 12%, transparent); transition: background var(--fast), scale var(--settle) var(--spring); }
 .btn:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
 .btn:active, .icon-btn:active, .segmented button:active { transform: none; scale: 0.94 0.9; transition-duration: 70ms; }
@@ -63,7 +81,7 @@ h3 { font-size: 16px; font-weight: 650; }
   background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--accent)), var(--accent) 46%, color-mix(in srgb, #000 5%, var(--accent)));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -6px 12px -8px rgba(255, 255, 255, 0.5), 0 8px 20px -10px var(--accent);
 }
-[data-theme="sand"] .btn.primary { background: linear-gradient(180deg, color-mix(in srgb, #fff 7%, var(--accent)), var(--accent) 50%); }
+:is([data-theme="sand"], [data-theme="day"]) .btn.primary { background: linear-gradient(180deg, color-mix(in srgb, #fff 7%, var(--accent)), var(--accent) 50%); }
 .btn.primary:hover { filter: brightness(1.05); }
 .btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 .btn.big { padding: 13px 26px; font-size: 16px; }
@@ -81,13 +99,13 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .slider:active::-webkit-slider-thumb { scale: 1.2 1.08; }
 
 /* segmented control: a glass thumb slides to the choice */
-.segmented { display: inline-flex; padding: 4px; isolation: isolate; border-radius: 999px; }
+.segmented { display: inline-flex; padding: 4px; isolation: isolate; border-radius: var(--pill); }
 .segmented:not(.lens) { position: relative; background: color-mix(in srgb, var(--bg) 40%, transparent); box-shadow: inset 0 0 0 1px var(--edge-lo); }
-.segmented button { position: relative; z-index: 1; border: 0; background: none; padding: 0 16px; height: 32px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); transition: color var(--fast), scale var(--settle) var(--spring); }
+.segmented button { position: relative; z-index: 1; border: 0; background: none; padding: 0 16px; height: 32px; border-radius: var(--pill); font-weight: 600; font-size: 14px; color: var(--muted); transition: color var(--fast), scale var(--settle) var(--spring); }
 .segmented button:hover { color: var(--text); }
 .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: var(--accent-ink); }
-.segmented .thumb { position: absolute; z-index: 0; top: 4px; left: 0; height: 32px; width: 10px; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--accent)), var(--accent) 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 12px -4px var(--accent); transition: translate var(--settle) var(--spring), width var(--settle) var(--spring); }
-[data-theme="sand"] .segmented .thumb { background: var(--accent); }
+.segmented .thumb { position: absolute; z-index: 0; top: 4px; left: 0; height: 32px; width: 10px; border-radius: var(--pill); background: linear-gradient(180deg, color-mix(in srgb, #fff 24%, var(--accent)), var(--accent) 60%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 12px -4px var(--accent); transition: translate var(--settle) var(--spring), width var(--settle) var(--spring); }
+:is([data-theme="sand"], [data-theme="day"]) .segmented .thumb { background: var(--accent); }
 
 /* check circle: pops when ticked */
 .check { appearance: none; width: 26px; height: 26px; margin: 0; flex: none; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 38%, transparent); cursor: pointer; display: grid; place-items: center; transition: background var(--fast), border-color var(--fast); }
@@ -112,9 +130,9 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .stepper-2 { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---- floating things ---- */
-dialog.sheet { background: color-mix(in srgb, var(--solid) 84%, transparent); color: var(--text); border: 0; padding: 26px 28px; width: min(520px, calc(100vw - 40px)); margin: auto; border-radius: 30px; overflow: visible; }
+dialog.sheet { background: color-mix(in srgb, var(--solid) 76%, transparent); color: var(--text); border: 0; padding: 26px 28px; width: min(520px, calc(100vw - 40px)); margin: auto; border-radius: calc(32px * var(--r)); overflow: visible; }
 dialog.sheet[open] { animation: arrive var(--settle) var(--spring); }
-dialog::backdrop { background: color-mix(in srgb, var(--bg) 62%, transparent); }
+dialog::backdrop { background: color-mix(in srgb, var(--bg) 34%, transparent); }
 @keyframes arrive { from { opacity: 0; scale: 0.92; translate: 0 14px; } }
 .sheet .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .toast { background: var(--solid); border: 0; border-radius: 16px; padding: 12px 20px; box-shadow: inset 0 0 0 1px var(--edge-lo), 0 16px 36px -12px var(--shadow); animation: rise var(--settle) var(--spring); }
@@ -142,7 +160,7 @@ kbd { font-family: var(--font-label); }
 /* Windows high contrast. Its colours become the theme's, on body: code that mixes colours itself reads :root. */
 @media (forced-colors: active) {
   body { --text: CanvasText; --muted: CanvasText; --line: CanvasText; --accent: Highlight; --accent-ink: HighlightText; --ok: CanvasText; --bad: CanvasText; --warn: CanvasText; --bg: Canvas; --bg-2: Canvas; }
-  #aurora, #grain { display: none; }
+  #aurora, #grain, #rings { display: none; }
   .lens, .frost, .tint, .card, .btn, .segmented, .vessel, .med, .chip, .wk-block, dialog.sheet { border: 1px solid CanvasText !important; }
   .segmented .thumb, .dock .thumb, .check, .switch, .slider, .ring, .figure, .life svg { forced-color-adjust: none; }
   .segmented .thumb { background: Highlight; }

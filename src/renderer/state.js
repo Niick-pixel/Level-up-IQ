@@ -1,6 +1,7 @@
 // Shared renderer state (settings mirror, loaded once and kept in sync by shell.js).
 export const state = {
   settings: null,
+  cameFrom: null, // the page Settings was opened from
 };
 
 // The last thing you were doing in Gym, for "Continue where you left off". Losing it costs a click.

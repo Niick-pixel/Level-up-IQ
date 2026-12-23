@@ -31,6 +31,6 @@ export async function renderMix(el, params) {
     steps,
     autostart: params?.get('go') === '1',
     estimateSec: plan.estimatedSec,
-    extraButtons: h('a', { class: 'btn', href: '#/settings' }, 'Change length'),
+    extraButtons: h('a', { class: 'btn', href: '#/settings/training' }, 'Change length'),
   });
 }

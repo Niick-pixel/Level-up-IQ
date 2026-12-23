@@ -3,6 +3,9 @@ import { h, add } from './dom.js';
 import { icon } from './icons.js';
 import { glass } from './glass/lens.js';
 
+/** The glass of everything in the top bar: the whole height is one curved edge. */
+export const BAR = { rim: 24, depth: 14, blur: 1.6 };
+
 /** Moves a .thumb under the active child. Call again when the choice or the size changes. */
 export function slideThumb(box, thumb, active) {
   if (!active) { thumb.style.opacity = '0'; return; }
@@ -38,13 +41,16 @@ export function segmented({ label, options, value, onChange, lens = false }) {
     buttons[i].focus();
   });
   box.append(thumb, ...buttons);
-  if (lens) glass(box, { rim: 16, depth: 7, blur: 1.6 });
+  if (lens) glass(box, BAR);
   new ResizeObserver(() => pick(value, false)).observe(box);
   box.set = (v) => pick(v, false);
   return box;
 }
 
 export const iconButton = (name, label, onclick, attrs = {}) => h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, title: label, onclick, ...attrs }, icon(name));
+
+/** An on/off switch with a word on it. */
+export const pill = (label, onclick, { cls = '', ic = null, ...attrs } = {}) => h('button', { class: `btn small ${cls}`.trim(), type: 'button', onclick, ...attrs }, ic ? icon(ic) : null, label);
 
 export const checkCircle = (label, checked, onchange) => h('input', { type: 'checkbox', class: 'check', 'aria-label': label, checked: Boolean(checked), onchange: (e) => onchange?.(e.target.checked) });
 
@@ -91,7 +97,7 @@ export function sheet(build, { cls = '', label } = {}) {
     el.addEventListener('close', () => { el.remove(); done(result); });
     el.addEventListener('pointerdown', (e) => { if (e.target === el) { const r = el.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(); } });
     document.body.append(el);
-    glass(el, { rim: 38, depth: 18, blur: 14 });
+    glass(el, { rim: 64, depth: 34, blur: 9 });
     el.showModal();
   });
 }

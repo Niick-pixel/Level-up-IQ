@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.2.0: Clear glass, and a page of your own
+
+- **Real liquid glass.** Clear, with thick edges that bend what's behind them and light that moves with the pointer. A button becomes a lens while you press it, and you can drag along the bar. *Clear glass* in Settings sets how clear it is, with a live preview.
+- **A new layout.** Everything is centred. The bar is a row of icons, and only the page you're on shows its name. A new light theme, **Day**.
+- **Home, for each side.** Life: today, sleep, water, habits, medicine, a big chart, this week, goals. Gym: time, streak, accuracy, reviews, and the skills to work on. Forty opens here now; Today is one click away.
+- **Make it yours.** Drag, resize, hide and add cards on both Homes, Today, Calendar, Year and Stats. Choose a colour for each side, the background, type, size, corners and spacing, and the order of the bar. Save it all under a name.
+- **Settings, sorted.** Fifteen short pages in four groups, with a search over all of them.
+- **Calendar.** Each day coloured by what you did, your habits, sleep or mood, with totals per week.
+- **What affects what.** Your days side by side: mood after short and long nights, for example. With too few days it says so.
+- **Forty score.** One number per side, what's behind it, the lowest part, and one thing to do about it. Medicine is never part of it.
+- **Now.** A tab at the edge of every page in Life: what's next, your next dose, and a line to add something.
+- **Focus.** Pick a task, start a timer, and see how long it really took. After five you learn how good your guesses are.
+- **Goals with a path.** Split a goal into months and weeks and send a step to today. Ticking it there moves the goal.
+
+**Fixed**
+- The note about a new version only showed in Gym. Now it shows on both sides.
+
+Your medicine, alarms, history and settings come along unchanged. Tiles you arranged on Today keep their order and get a similar size.
+
 ## 2.1.0: Mind Gym is now Forty
 
 When your mind says you're done, you're at 40 %. This app is for the rest.

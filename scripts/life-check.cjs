@@ -1,6 +1,7 @@
 // Used by life-check.mjs: a made-up day in a throwaway folder, driven through the real app.
 // PART=1 is Today, Week and quick capture; PART=2 is Year, Maps, Notes, search and Me;
 // PART=3 is Gym's own pages, and phone backup against a small server that stands in for ntfy.
+// PART=4 is what 2.2 added: Home, arranging cards, Calendar, Focus, goal paths, the Now panel, settings and looks.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const OUT = process.env.LIFE_OUT || path.join(__dirname, '..', 'smoke', 'life'); fs.mkdirSync(OUT, { recursive: true });
@@ -26,7 +27,7 @@ async function go(win) {
     await l.addItem('Fix the shelf'); await l.addItem('Comprar flores'); await l.top(t, 1, { text: 'Finish the report' }); await l.metric(t, 'water', 3);
     for (let i = 0; i < 7; i++) await l.metric(day(-i), 'sleep_min', 390 + ((i * 47) % 120)); await l.addMetric(t, 'move_min', 15); await l.metric(t, 'mood', 4); await l.addCounter('No scrolling in bed'); await l.addBook({ title: 'A long book', pages: 400 }); await l.line(day(-1), 'Rain all day, and it was fine.'); await l.word(new Date().getFullYear(), 'Steady'); await l.saveGoal(new Date().getFullYear(), { title: 'Learn the piano', nextAction: 'Book a first lesson' });
     await api.meds.save({ active: true, name: 'Sample', strength: '10 mg', schedule: { kind: 'daily', times: ['23:58'], amount: '1 tablet', instructions: 'with food', valid_from: t } }); return 1; })()`);
-  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone }[PART] || dayAndWeek)();
+  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks }[PART] || dayAndWeek)();
   console.log(`done: ${good} good, ${bad} bad`);
 
   async function gymAndPhone() {
@@ -78,9 +79,9 @@ async function go(win) {
   await js('document.querySelector("dialog .btn.primary").click()'); await wait(700);
   ok('all saved', await js('api.life.today().then((d) => d.list.some((x) => /milk/.test(x.text)) && d.habits.length === 4)'));
   await js('[...document.querySelectorAll("[data-tile=plan] .name")][0].click()'); await wait(600); await shot('plan-form'); await js('document.querySelector("dialog").close()'); await wait(200);
-  await js('[...document.querySelectorAll(".foot .btn")][1].click()'); await wait(600); await shot('options'); await js('document.querySelector("dialog").close()'); await wait(200);
-  await js('[...document.querySelectorAll(".foot .btn")][2].click()'); await wait(600); await shot('close-out'); await js('document.querySelector("dialog").close()'); await wait(200);
-  await js('[...document.querySelectorAll(".foot .btn")][0].click()'); await wait(500); await shot('arrange');
+  await js('[...document.querySelectorAll(".today-pills .btn")][1].click()'); await wait(600); await shot('options'); await js('document.querySelector("dialog").close()'); await wait(200);
+  await js('[...document.querySelectorAll(".today-pills .btn")][0].click()'); await wait(600); await shot('close-out'); await js('document.querySelector("dialog").close()'); await wait(200);
+  await js('[...document.querySelectorAll(".today-pills .btn")][2].click()'); await wait(500); await shot('arrange');
   await js('api.life.today().then((d) => api.life.layout(d.tiles.map((id) => ({ id, size: ["plan"].includes(id) ? "L" : "S" }))))'); await wait(300); await js('[...document.querySelectorAll(".ask-card .btn.primary")].at(-1).click()'); await wait(600);
   ok('all fourteen tiles', await js('document.querySelectorAll(".slab").length === 14')); await shot('all'); await js('document.getElementById("view").scrollTop = 620; 0'); await wait(400); await shot('all-2');
   ok('no two tiles overlap', await js(`(() => { const r = [...document.querySelectorAll('.slab')].map((e) => e.getBoundingClientRect()); return r.every((a, i) => a.width > 150 && r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()`));
@@ -126,7 +127,7 @@ async function go(win) {
   ok('the wheel and the bars agree', await js("api.life.year(new Date().getFullYear()).then((y) => { const w = Object.values(y.wheels).at(-1); return w.body === 8 && w.work === 8 && document.querySelectorAll('.wheel-bars input')[2].value === '8'; })"));
   await shot('year'); ok('one square per day', await js("document.querySelectorAll('.heat button').length >= 365"));
   await js("document.querySelector('.heat .today').click()"); await wait(500); await shot('year-day'); ok('a square opens its day', await js("Boolean(document.querySelector('dialog h2'))")); await js("document.querySelector('dialog').close()"); await wait(150);
-  await js("[...document.querySelectorAll('.year-head .btn')].at(-1).click()"); await wait(500); await shot('copy'); ok('the text is shown first, without medicine', await js("(() => { const t = document.querySelector('dialog textarea').value; return /piano/.test(t) && !/Sample|mood/i.test(t); })()")); await js("document.querySelector('dialog').close()"); await wait(150);
+  await js("[...document.querySelectorAll('.year-head .btn')].find((b) => /Copy/.test(b.textContent)).click()"); await wait(500); await shot('copy'); ok('the text is shown first, without medicine', await js("(() => { const t = document.querySelector('dialog textarea').value; return /piano/.test(t) && !/Sample|mood/i.test(t); })()")); await js("document.querySelector('dialog').close()"); await wait(150);
   // --- maps
   await js("location.hash='#/life/maps'; 0"); await wait(700); const nodesNow = () => js("api.life.map(new Date().getFullYear()).then((m) => m.nodes.map((n) => [n.text, n.parent, n.linkKind]))");
   const type = async (t) => { await win.webContents.insertText(t); await wait(50); };
@@ -150,5 +151,45 @@ async function go(win) {
   await js("(async () => { const t = (await api.life.today()).date; const day = (n) => { const d = new Date(t + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }; for (let i = 0; i < 40; i++) { if (i % 9 === 5) continue; const s = 380 + ((i * 47) % 130); await api.life.metric(day(-i), 'sleep_min', s); await api.life.metric(day(-i), 'mood', s > 440 ? 4 + (i % 2) : 2 + (i % 2)); await api.life.metric(day(-i), 'energy', 1 + ((i * 7) % 5)); } })()");
   await js("location.hash='#/life/me'; 0"); await wait(900); await shot('me'); ok('says "goes with", never "causes"', await js("(() => { const t = document.querySelector('.me').innerText; return /More sleep goes with a better mood/.test(t) && !/cause/i.test(t); })()"));
   await js("location.hash='#/life/me?at=data'; 0"); await wait(900); await shot('me-data'); ok('your data is here', await js("/Back up now/.test(document.querySelector('#data').innerText)"));
+  }
+  async function homeAndLooks() {
+    const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(800)); const middle = (sel) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width, r.height]; })()`);
+    const press = (text, where = '#view') => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' :is(button, a)')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)})); b?.click(); return Boolean(b); })()`);
+    const drag = async (x, y, x2, y2) => { mouse('mouseMove', x, y); mouse('mouseDown', x, y); for (let i = 1; i <= 8; i++) { mouse('mouseMove', x + ((x2 - x) * i) / 8, y + ((y2 - y) * i) / 8); await wait(45); } mouse('mouseUp', x2, y2); await wait(500); };
+    const apart = () => js(`(() => { const r = [...document.querySelectorAll('.slab')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); return r.every((a, i) => a.width > 150 && r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()`);
+    const fits = () => js(`[...document.querySelectorAll('.slab .kpi')].every((e) => e.scrollHeight <= e.clientHeight + 1 && e.parentNode.scrollHeight <= e.parentNode.clientHeight + 1)`);
+    // --- Home
+    await at('#/life/home'); await shot('home'); ok('Life opens on Home', await js('document.querySelectorAll(".slab").length === 11 && /Walk/.test(document.getElementById("view").innerText)'));
+    ok('the key numbers fit their cards', await fits()); ok('no two cards overlap', await apart()); ok('at most six glass surfaces', await js('document.querySelectorAll(".lens, .frost").length <= 6'));
+    await js('document.querySelector("[data-tile=water] [aria-label=\\"One more glass\\"]").click()'); await wait(500); ok('a number changes at once', await js('/^4/.test(document.querySelector("[data-tile=water] .figure").textContent)'));
+    await press('Customize'); await wait(500); await shot('home-edit'); const ids = () => js('api.getSettings().then((s) => (s.boards["life-home"] || []).map((c) => [c.id, c.w, c.h]))');
+    const a = await middle('[data-tile=done] .handles b'); const b = await middle('[data-tile=water]'); await drag(a[0], a[1], b[0] + 30, b[1]); const moved = (await ids()).map((x) => x[0]); ok(`dragging moves a card (${moved.slice(0, 4)})`, moved.indexOf('done') === 2);
+    const z = await middle('[data-tile=sleep] .sizer'); await drag(z[0], z[1], z[0] + 170, z[1] + 84); const sized = (await ids()).find((x) => x[0] === 'sleep'); const narrow = await js('getComputedStyle(document.querySelector(".slab")).getPropertyValue("--narrow").trim() === "1"'); ok(`its corner resizes it (${sized}${narrow ? ', a narrow window only changes the height' : ''})`, (narrow || sized[1] > 5) && sized[2] > 4); ok('and still nothing overlaps', await apart());
+    await js('document.querySelector("[data-tile=streaks] .sizer").focus()'); win.focus(); await key('Right'); await wait(300); ok('the arrow keys resize it too', (await ids()).find((x) => x[0] === 'streaks')[1] === 6 && await js('/Habit by habit/.test(document.activeElement.getAttribute("aria-label"))'));
+    await js('document.querySelector("[aria-label=\\"Hide Goals\\"]").click()'); await wait(300); ok('hidden', !(await ids()).some((x) => x[0] === 'goals') && await press('What affects what', '.board-panel')); await wait(400); ok('and another one added', (await ids()).at(-1)[0] === 'affects'); await press('Done', '.board-panel');
+    await at('#/life/week'); await at('#/life/home'); ok('the page stays the way you left it', await js('document.querySelectorAll("[data-tile=goals]").length === 0 && document.querySelectorAll("[data-tile=affects]").length === 1')); await shot('home-mine');
+    // --- Calendar
+    await at('#/life/calendar'); await shot('calendar'); ok('the month, with weekly totals', await js('document.querySelectorAll(".cal-day").length >= 28 && document.querySelectorAll(".cal-week").length >= 4 && document.querySelectorAll(".cal-day.today").length === 1'));
+    await js('document.querySelector(".cal-day.today").click()'); await wait(500); ok('a day opens', await js('Boolean(document.querySelector("dialog h2"))')); await js('document.querySelector("dialog").close()'); await wait(200);
+    ok('it says when there are too few days', await js('/Too few days to say/.test(document.querySelector("[data-tile=affects]").innerText)')); await js('document.querySelector("[aria-label=\\"Previous month\\"]").click()'); await wait(700); ok('and the month before', await js('/\\?m=\\d{4}-\\d\\d$/.test(location.hash) && !document.querySelector(".cal-day.today")'));
+    // --- Focus and the Now panel
+    await at('#/life/focus'); await press('Lunch with Sam'); await press('Start'); await wait(700); await shot('focus'); ok('a session runs', await js('/^\\d+:\\d\\d$/.test(document.querySelector(".focus-time").textContent) && /Lunch with Sam/.test(document.querySelector(".focus-title").textContent)'));
+    await press('Pause'); await wait(400); ok('and pauses', await js('api.life.focus().then((f) => !f.current.runningSince && /paused/.test(document.querySelector(".focus-now").innerText))'));
+    await js('document.querySelector(".now-tab").click()'); await wait(700); await shot('now'); ok('the Now panel shows it, with the medicine', await js('/Lunch with Sam[\\s\\S]*Medicine[\\s\\S]*Sample/.test(document.querySelector(".now-panel").innerText)'));
+    await js('(() => { const i = document.querySelector(".now-panel form input"); i.value = "water the plants"; i.form.requestSubmit(); })()'); await wait(500); ok('and adds things', await js('api.life.today().then((d) => d.list.some((x) => /water the plants/i.test(x.text)))'));
+    await key('Escape'); await wait(500); ok('Escape closes it', await js('document.querySelector(".now-panel").inert && document.activeElement.classList.contains("now-tab")')); await press('Done, tick it'); await wait(500);
+    ok('finishing ticks the plan', await js('api.life.today().then((d) => !d.focus && Boolean(d.plans.find((p) => /Lunch/.test(p.title)).doneAt))'));
+    await at('#/gym/home'); ok('there’s no Now tab in Gym', await js('document.querySelector(".now-tab").hidden && !/Sample|Lunch|Stretch/.test(document.body.innerText)')); ok('Gym’s numbers fit too', await fits()); await shot('gym-home');
+    // --- a goal's path
+    await at('#/life/year'); await js('document.querySelector(".path-link").click()'); await wait(800); await js('(() => { const f = document.querySelector(".goal-page .ask-card"); f.querySelector("input[type=number]").value = 24; f.querySelector("input[type=text]").value = "lessons"; f.requestSubmit(); })()'); await wait(700);
+    const steps = await js('api.life.year(new Date().getFullYear()).then((y) => api.life.path(y.goals[0].id)).then((p) => p.steps.length)'); ok(`a number becomes steps by month (${steps})`, steps === 12 - new Date().getMonth());
+    await js('document.querySelector(".month.now [aria-label^=Plan]").click()'); await wait(500); ok('a step lands on today’s plan', await js('api.life.today().then(async (d) => { const p = d.plans.find((x) => /lessons/.test(x.title)); await api.life.donePlan(p.id, p.date, true); return Boolean(p); })')); await wait(500); await shot('goal'); ok('and ticking it there moves the goal', await js(`/^${Math.round(100 / steps)}$/.test(document.querySelector(".goal-page .ring .figure").textContent)`));
+    // --- settings
+    await at('#/settings'); await shot('settings'); ok('settings are sorted', await js('document.querySelectorAll(".set-nav a").length === 15 && [...document.querySelectorAll(".set-part")].filter((x) => !x.hidden).length === 1'));
+    await js('(() => { const i = document.querySelector(".set-nav input"); i.value = "tray icon"; i.dispatchEvent(new Event("input")); })()'); await wait(200); await shot('settings-search'); ok('search finds one in any category', await js('[...document.querySelectorAll(".set-part .field")].filter((x) => x.offsetParent).some((x) => /^Tray icon/.test(x.innerText))'));
+    await press('Personalization'); await wait(300); await js('document.querySelector("[aria-label=\\"Colour #4cc9e0\\"]").click()'); await wait(400); ok('your own colour', await js('api.getSettings().then((s) => s.look.accentLife === "#4cc9e0" && document.documentElement.style.getPropertyValue("--accent") !== "")'));
+    await js('(() => { const i = document.querySelector("[aria-label=\\"Name this setup\\"]"); i.value = "Mine"; i.form.requestSubmit(); })()'); await wait(400); await press('Reset the look'); await wait(400); ok('back to the theme’s', await js('document.documentElement.style.getPropertyValue("--accent") === ""')); await press('Use it'); await wait(500); ok('a saved setup comes back', await js('api.getSettings().then((s) => s.look.accentLife === "#4cc9e0")')); await shot('settings-personal');
+    await press('Bar and pages'); await wait(200); await js('document.querySelector("[aria-label=\\"Show Maps\\"]").click()'); await wait(400); ok('a page leaves the bar', await js('![...document.querySelectorAll("#view, .bar a")].some((x) => x.dataset?.nav === "maps")')); ok('Home, Today and Meds can’t be hidden', await js('!document.querySelector("[aria-label=\\"Show Meds\\"], [aria-label=\\"Show Today\\"]")')); await js('document.querySelector("[aria-label=\\"Show Maps\\"]").click()'); await wait(200);
+    await press('Appearance'); await wait(200); await js('(() => { const i = document.querySelector("[aria-label=\\"Clear glass\\"]"); i.value = 10; i.dispatchEvent(new Event("input")); })()'); ok('the glass changes while you drag', await js('Number(document.documentElement.style.getPropertyValue("--lens-dim").match(/[\\d.]+(?=\\))/)[0]) > 0.5')); await press('Done'); await wait(700); ok('Done goes back, and a change you didn’t keep is undone', await js('/goal/.test(location.hash) && Number(document.documentElement.style.getPropertyValue("--lens-dim").match(/[\\d.]+(?=\\))/)[0]) < 0.5'));
   }
 }

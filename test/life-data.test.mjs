@@ -195,5 +195,6 @@ test('"Never stop" uses the medicine alarm: it rings until done, from either sid
 test('Today’s tiles: seven at first, medicine can’t be hidden, odd layouts are cleaned', (t) => {
   const s = space(t);
   assert.equal(s.layout().length, 7);
-  assert.deepEqual(s.setLayout([{ id: 'water', size: 'XL' }, { id: 'water' }, { id: 'nope' }, { id: 'list', size: 'S' }]), [{ id: 'water', size: 'M' }, { id: 'meds', size: 'M' }, { id: 'list', size: 'S' }]);
+  assert.deepEqual(s.setLayout([{ id: 'water', size: 'XL' }, { id: 'water' }, { id: 'nope' }, { id: 'list', size: 'S' }]), [{ id: 'water', w: 5, h: 7 }, { id: 'meds', w: 20, h: 0 }, { id: 'list', w: 5, h: 7 }]);
+  assert.deepEqual(s.setLayout([{ id: 'meds' }, { id: 'plan', w: 99, h: 1 }]).find((x) => x.id === 'plan').w, 20);
 });

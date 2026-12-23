@@ -53,6 +53,7 @@ const THEMES = {
   dusk:   { bg: '#1c1426', fg: '#e4c9e0' },
   forest: { bg: '#0f1a17', fg: '#bfdccd' },
   sand:   { bg: '#f3eee6', fg: '#5a4f45' },
+  day:    { bg: '#e6e9ee', fg: '#3a4354' },
 };
 const TITLEBAR_HEIGHT = 40;
 // The bar behind the window buttons is see-through, so the aurora runs under them.
@@ -174,6 +175,7 @@ function createWindow() {
   });
 
   win.loadURL(appUrl('/index.html'));
+  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(store.get().look.size / 100));
   win.once('ready-to-show', () => {
     if (!START_HIDDEN) win.show();
     else if (closeAction() !== 'tray') win.minimize(); // shows it minimized on the taskbar, without focus
@@ -388,6 +390,7 @@ function applyLoginItem(enabled) {
 
 function onSettingsChanged(next) {
   applyTheme(next.theme);
+  win?.webContents.setZoomFactor(next.look.size / 100);
   applyTray(next.trayIcon);
   applyLoginItem(next.launchAtLogin);
   if (!next.allowFullscreen && win && win.isFullScreen()) win.setFullScreen(false);
@@ -401,7 +404,10 @@ function onSettingsChanged(next) {
 function startAlarms(dir, { ipcMain: ipc, secrets }) {
   meds = new Meds({ getLife: () => life, dir });
   const isWindows = process.platform === 'win32';
-  space = life ? new LifeSpace({ life, meds, changed: () => broadcast('life:changed') }) : null;
+  space = life ? new LifeSpace({ life, meds, changed: () => broadcast('life:changed'), onFocusTime: (s) => {
+    notify({ title: 'Time’s up', body: `${s.title}: ${s.plannedMin} minutes done. Finish it, or take a few more.`, silent: true }, () => { showWindow(); broadcast('navigate', '#/life/focus'); });
+    const set = store.get(); broadcast('life:nag', { sound: set.reminderSound === 'none' ? 'chime' : set.reminderSound, volume: set.reminderVolume });
+  } }) : null;
   const run = runner({ scripts: path.join(ASSETS, 'windows').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`) });
   const volumeFile = path.join(dir, 'volume-before.json');
   helpers = {
@@ -492,6 +498,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
   // Windows can change its time zone while we run; Node keeps the old one until told to look again.
   if (!process.env.TZ) setInterval(() => { delete process.env.TZ; }, 15 * 1000);
   setInterval(() => phone.sync(), 10 * 60 * 1000); // the next 48 hours move along
+  powerMonitor.on('suspend', () => space?.focus.pause());
   powerMonitor.on('resume', () => { alarms.check(); phone.soon(5000); helpers.onResume?.(); });
   powerMonitor.on('unlock-screen', () => alarms.check());
 
@@ -625,6 +632,7 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  space?.focus.stop();
   quitting = true;
   updater?.beforeQuit();
   clearInterval(reminderTimer);

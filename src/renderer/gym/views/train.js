@@ -7,9 +7,9 @@ import { SKILLS, SKILL_LABELS } from '../../../shared/game-contract.js';
 import { checkinCard } from './checkin.js';
 
 export async function renderTrain(el) {
-  const [kotd, summary, cards, streak, srs, settings, update, reminders, info] = await Promise.all([
+  const [kotd, summary, cards, streak, srs, settings, reminders] = await Promise.all([
     window.api.keywordOfTheDay(), window.api.statsSummary(), window.api.cardCount(), window.api.streak(), window.api.srsStats(),
-    window.api.getSettings(), window.api.updaterState().catch(() => null), window.api.reminderStatus().catch(() => null), window.api.info(),
+    window.api.getSettings(), window.api.reminderStatus().catch(() => null),
   ]);
   const { ms } = summary.today; const goal = settings.dailyGoalMinutes;
   const due = srs.dueNow + srs.newAvailable;
@@ -31,7 +31,6 @@ export async function renderTrain(el) {
   }).catch(() => {});
 
   el.append(h('div', { class: 'page train' },
-    note(settings, update, info),
     h('div', { class: 'train-top' },
       h('p', { class: 'muted' }, summary.today.games ? `Today: ${plural(summary.today.games, 'round')}, ${fmtMinutes(ms)}${done ? '. Goal reached.' : ` of your ${goal} minutes.`}` : 'Nothing trained yet today.'),
       settings.showStreaks && streak.current ? h('p', { class: 'muted', title: 'Days trained in a row. Rest days are allowed and don’t break it.' }, `${streak.current}-day streak${streak.trainedToday ? '' : ', train today to keep it'}`) : null),
@@ -52,20 +51,6 @@ export async function renderTrain(el) {
       way('learn', 'Rabbit hole', 'One topic that leads to the next', rabbit)),
     h('div', { class: 'skill-row' }, h('span', { class: 'muted small' }, 'Three rounds of one skill:'), SKILLS.map((s) => h('a', { class: 'btn small ghost', href: `#/gym/train/skill/${s}` }, SKILL_LABELS[s])))),
     past));
-}
-
-/** One note at most: an update that's ready, what's new, or that the app keeps running. */
-function note(s, update, info) {
-  if (update?.status === 'ready') return h('div', { class: 'update-banner', role: 'status' }, h('span', {}, `Forty ${update.version} is ready. It installs when you quit, or now.`),
-    h('button', { class: 'btn small primary', type: 'button', onclick: () => window.api.installUpdate().catch((err) => toast(String(err.message).replace(/^.*Error: /, ''), 6000)) }, 'Restart to update'));
-  if (s.lastSeenVersion !== info.version) return h('a', { class: 'update-banner', href: '#/whats-new' }, h('span', {}, s.lastSeenVersion ? `Updated to Forty ${info.version}.` : `Welcome to Forty ${info.version}.`), h('span', { class: 'btn small' }, 'See what’s new'));
-  if (s.persistNotice) {
-    const el = h('div', { class: 'update-banner', role: 'status' }, h('span', {}, 'Forty starts with Windows and stays on the taskbar when you close it, so it can remind you.'),
-      h('span', { class: 'row' }, h('a', { class: 'btn small', href: '#/settings', onclick: () => window.api.setSettings({ persistNotice: false }) }, 'Change'),
-        h('button', { class: 'btn small', type: 'button', onclick: async () => { await window.api.setSettings({ persistNotice: false }); el.remove(); } }, 'Got it')));
-    return el;
-  }
-  return null;
 }
 
 /** Asked once: Life has reminders of its own now, so are several training check-ins still right? */

@@ -2,7 +2,7 @@
 // domain, lines where the bank says two explored topics are related, and the frontier: topics one
 // step from what you already know.
 import { h, fill, plural } from '../../ui/dom.js';
-import { svg } from './charts.js';
+import { svg } from '../../ui/charts.js';
 
 export async function renderMap(el) {
   const map = await window.api.curiosity();
