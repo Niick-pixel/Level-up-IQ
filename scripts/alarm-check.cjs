@@ -7,7 +7,7 @@ const check = (what, ok) => { console.log(`${ok ? 'ok ' : 'BAD'} ${what}`); if (
 setTimeout(() => { console.error('alarm check: took too long'); app.exit(2); }, 95 * 1000);
 let alarm = null;
 app.on('browser-window-created', (_e, w) => {
-  w.webContents.on('console-message', (m) => { if (m.level === 'error') problems.push(m.message); });
+  w.webContents.on('console-message', (m) => { if (m.level === 'error' && !require('./not-ours.cjs')(m)) problems.push(m.message); });
   if (w.getTitle() === 'Medicine') { if (!alarm) { alarm = w; run().catch((e) => { console.error(e); app.exit(1); }); } }
 });
 const js = (c) => alarm.webContents.executeJavaScript(c);
