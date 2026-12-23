@@ -194,6 +194,10 @@ async function main() {
   view.addEventListener('scroll', () => document.body.classList.toggle('scrolled', view.scrollTop > 8), { passive: true });
   window.addEventListener('hashchange', route);
   if (!settings.welcomed && !location.hash) location.hash = '#/welcome'; else route();
+  if (settings.welcomed && !settings.knowsName) {
+    toast('Mind Gym is now called Forty. Everything is where you left it.', 9000);
+    window.api.setSettings({ knowsName: true });
+  }
   window.api.onStorageIssues(tellIssues);
   window.api.dataStatus().then((d) => tellIssues(d.issues));
 }

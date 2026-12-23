@@ -21,7 +21,7 @@ const DEFAULTS = {
   colorblind: false, // Stroop uses the spatial variant instead of colors
   sound: false,
 
-  // Staying around (on by default since 1.2: Mind Gym is meant to be a daily habit)
+  // Staying around (on by default since 1.2: Forty is meant to be a daily habit)
   trayIcon: true,
   dailyReminder: true, // reminders on/off (several times a day since 1.1)
   dailyReminderTime: '19:00', // kept for older settings files; reminderTimes replaces it
@@ -50,6 +50,7 @@ const DEFAULTS = {
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert
 
   welcomed: false, // the short tour of 2.0 was finished or skipped
+  knowsName: false, // was told once that Mind Gym is now called Forty
   lastSeenVersion: '', // for "What's new" after an update
   chessProgress: {}, // Chess Academy: { lessonId: { done: true, stars: 0–3 } }
 
@@ -182,7 +183,7 @@ class Store {
     if (!raw.reminderTimes && raw.dailyReminder && saved.dailyReminderTime) saved.reminderTimes = [saved.dailyReminderTime];
     const migrate = Object.keys(raw).length > 0 && (Number(raw.habitDefaults) || 0) < HABIT_DEFAULTS;
     if (migrate) {
-      // 1.0 and 1.1 shipped with all of this off, so closing the window quit Mind Gym and no
+      // 1.0 and 1.1 shipped with all of this off, so closing the window quit Forty and no
       // reminder could ever fire. Turn it on once; you can switch any of it off again.
       Object.assign(saved, { trayIcon: true, launchAtLogin: true, dailyReminder: true, persistNotice: true });
       delete saved.closeAction;

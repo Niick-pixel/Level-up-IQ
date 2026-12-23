@@ -1,10 +1,10 @@
-// Keeps Mind Gym from looking "fullscreen" to Focus Point.
+// Keeps Forty from looking "fullscreen" to Focus Point.
 //
 // Focus Point holds its breaks while the foreground window covers the whole monitor. A normal
 // maximized window stops at the taskbar, so it's fine. But with an auto-hidden taskbar (or on a
 // monitor without one) a maximized window covers everything and Focus Point would wait. In that
 // case we "maximize" to the work area minus one pixel instead: it looks the same, and breaks
-// still happen. Mind Gym is screen time, not rest.
+// still happen. Forty is screen time, not rest.
 
 /** Pure check, exported for tests: would a maximized window on this display cover the monitor? */
 function coversMonitor(display) {

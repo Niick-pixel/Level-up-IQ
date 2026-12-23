@@ -96,7 +96,7 @@ function draw(force = false) {
       sameMed ? h('p', { class: 'note' }, 'There’s more than one dose of the same medicine here. Don’t double up unless your doctor or the leaflet says so.') : null,
       doses.map(doseCard)),
     problem ? h('p', { class: 'note', role: 'alert' }, problem) : '',
-    state.unsaved ? h('p', { class: 'note' }, 'This couldn’t be saved to the disk yet. Mind Gym keeps trying. Check that the disk isn’t full.') : '',
+    state.unsaved ? h('p', { class: 'note' }, 'This couldn’t be saved to the disk yet. Forty keeps trying. Check that the disk isn’t full.') : '',
     doses.length && !state.test ? h('div', { class: 'all' },
       state.canSnooze ? [
         h('button', { type: 'button', onclick: () => send('snooze', 5) }, 'Snooze 5 min'), h('button', { type: 'button', onclick: () => send('snooze', 10) }, 'Snooze 10 min'),

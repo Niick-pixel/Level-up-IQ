@@ -125,7 +125,7 @@ function medicineCard(m, page, redraw) {
 
 function unconfirmedCard(list, redraw) {
   return h('section', { class: 'card due' }, h('h2', {}, `${plural(list.length, 'dose')} to fill in`),
-    h('p', { class: 'muted' }, 'These came due while Mind Gym or the PC was off. Only you know what happened, so nothing was filled in for you.'),
+    h('p', { class: 'muted' }, 'These came due while Forty or the PC was off. Only you know what happened, so nothing was filled in for you.'),
     h('div', { class: 'fill-in' }, list.slice(0, 30).map((d) => h('div', { class: 'row' }, h('span', { style: { flex: '1 1 220px' } }, h('b', {}, d.name), h('span', { class: 'muted' }, ` ${dayAnd(d.at)}`)),
       h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await logTaken((o) => api.taken(d.key, { ...o, at: d.at }), d.name); redraw(); }) }, 'Taken on time'),
       h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await askDose(d); redraw(); }) }, 'Something else…')))),
@@ -147,15 +147,15 @@ async function healthPanel(box, page, redraw) {
   const set = (patch) => act(async () => { await api.settings(patch); await redraw(); });
   const s = page.settings;
   fill(box, h('h2', {}, 'Will it ring?'),
-    row(x.alive, 'Alarm engine', x.failed ? `It reported a problem: ${x.failed}` : x.alive ? 'Running, and checking at least every 15 seconds.' : 'It hasn’t checked in. Restart Mind Gym.'),
+    row(x.alive, 'Alarm engine', x.failed ? `It reported a problem: ${x.failed}` : x.alive ? 'Running, and checking at least every 15 seconds.' : 'It hasn’t checked in. Restart Forty.'),
     x.unsaved ? row(false, 'Saving', `${plural(x.unsaved, 'entry', 'entries')} couldn’t be saved yet. Check that the disk isn’t full.`) : null,
     row(x.soundTestedAt ? true : null, 'Sound', x.soundTestedAt ? `You heard it on ${new Date(x.soundTestedAt).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Not tested on this PC yet. The test goes from gentle to harsh in 10 seconds.',
       h('button', { class: 'btn small', type: 'button', onclick: act(async () => {
         await soundTest();
         await redraw();
       }) }, 'Ring a test alarm')),
-    x.startsWithWindows === null ? null : row(x.startsWithWindows, 'Starts with Windows', x.startsWithWindows ? 'Yes. After a restart it rings once you sign in.' : x.packaged ? 'No. After a restart nothing rings until you open Mind Gym. You can turn it on in Settings.' : 'This is the Preview, which doesn’t start with Windows.'),
-    page.isWindows ? row(s.volumeAssist ? true : null, 'If Windows is muted or low', s.volumeAssist ? `After 3 minutes the volume rises slowly to ${s.volumeCap} %, then goes back. Never on headphones.` : 'Mind Gym can’t be heard. You get a warning 5 minutes before a dose. It can also raise the volume for you after 3 minutes.',
+    x.startsWithWindows === null ? null : row(x.startsWithWindows, 'Starts with Windows', x.startsWithWindows ? 'Yes. After a restart it rings once you sign in.' : x.packaged ? 'No. After a restart nothing rings until you open Forty. You can turn it on in Settings.' : 'This is the Preview, which doesn’t start with Windows.'),
+    page.isWindows ? row(s.volumeAssist ? true : null, 'If Windows is muted or low', s.volumeAssist ? `After 3 minutes the volume rises slowly to ${s.volumeCap} %, then goes back. Never on headphones.` : 'Forty can’t be heard. You get a warning 5 minutes before a dose. It can also raise the volume for you after 3 minutes.',
       s.volumeAssist ? h('select', { 'aria-label': 'Highest volume', onchange: (e) => set({ volumeCap: Number(e.target.value) })() }, [40, 50, 60, 70, 80, 100].map((v) => h('option', { value: v, selected: v === s.volumeCap }, `Up to ${v} %`))) : null,
       h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Raise the volume', checked: s.volumeAssist, onchange: (e) => set({ volumeAssist: e.target.checked })() })) : null,
     page.isWindows ? row(x.wakeTest?.ok ?? null, 'If the PC sleeps', x.wakeTest?.text ? `${x.wakeTest.text} Tested ${dayAnd(x.wakeTest.at)}.` : s.wake ? 'Windows is asked to wake up before each dose. Not tested yet.' : 'Nothing can ring while the PC sleeps. Windows can be asked to wake it, but many newer laptops ignore that, so test it.',
@@ -225,6 +225,6 @@ export async function renderMeds(view) {
     h('div', { class: 'page-head' }, h('div', {}, h('h1', { style: { marginBottom: 0 } }, 'Meds'), next), pauseBtn),
     typed, todo, h('section', { class: 'card' }, h('h2', {}, 'Today'), strip), list, health,
     h('section', { class: 'card' }, h('h2', {}, 'History'), hist),
-    h('p', { class: 'small muted' }, 'Mind Gym reminds you. It doesn’t give medical advice, and never works out or changes a dose.')));
+    h('p', { class: 'small muted' }, 'Forty reminds you. It doesn’t give medical advice, and never works out or changes a dose.')));
   return stop;
 }

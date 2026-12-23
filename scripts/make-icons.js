@@ -1,5 +1,5 @@
 // Generates the app and tray icons as PNGs with no external dependencies. Run: npm run icons
-// The mark: three connected nodes (a tiny "curiosity graph") inside a soft violet orb.
+// The mark: a ring that is 40 % lit. When your mind says you're done, you're at 40 %.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -35,47 +35,41 @@ function encodePNG(size, rgba) {
   ]);
 }
 
-const NODES = [[-0.34, 0.2], [0.02, -0.36], [0.36, 0.24]];
-const EDGES = [[0, 1], [1, 2], [0, 2]];
-function segDist(px, py, [ax, ay], [bx, by]) {
-  const dx = bx - ax, dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+const RING = { r: 0.6, half: 0.13, share: 0.4 }; // in a square from -1 to 1
+const TRAY = { r: 0.74, half: 0.22, share: 0.4 }; // thicker, because it is 16 pixels wide
+const LIT = [255, 122, 61], DIM = [91, 93, 109], TOP = [51, 52, 63], BOTTOM = [16, 17, 23], CORNER = 0.48;
+
+/** 2 on the lit part (round ends included), 1 on the rest of the ring, 0 elsewhere. */
+function ringAt(u, v, { r, half, share }) {
+  const turn = (Math.atan2(u, -v) / (2 * Math.PI) + 1) % 1; // clockwise from the top
+  const on = Math.abs(Math.hypot(u, v) - r) <= half;
+  const end = share * 2 * Math.PI;
+  const cap = Math.hypot(u, v + r) <= half || Math.hypot(u - Math.sin(end) * r, v + Math.cos(end) * r) <= half;
+  return cap || (on && turn <= share) ? 2 : on ? 1 : 0;
 }
+const inTile = (u, v) => Math.hypot(Math.max(0, Math.abs(u) - 1 + CORNER), Math.max(0, Math.abs(v) - 1 + CORNER)) <= CORNER;
 
 function render(size, { mono = false } = {}) {
   const px = Buffer.alloc(size * size * 4);
-  const ss = 4;
+  const ss = 6;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let r = 0, g = 0, b = 0, a = 0;
+      const sum = [0, 0, 0, 0];
       for (let sy = 0; sy < ss; sy++) {
         for (let sx = 0; sx < ss; sx++) {
-          const u = ((x + (sx + 0.5) / ss) / size) * 2 - 1;
-          const v = ((y + (sy + 0.5) / ss) / size) * 2 - 1;
-          const d = Math.hypot(u, v);
-          const onNode = NODES.some(([nx, ny]) => Math.hypot(u - nx, v - ny) < 0.13);
-          const onEdge = EDGES.some(([i, j]) => segDist(u, v, NODES[i], NODES[j]) < 0.04);
-          if (mono) {
-            if (onNode || onEdge) { r += 255; g += 255; b += 255; a += 255; }
-            continue;
-          }
-          if (d > 0.96) continue;
-          let cr, cg, cb;
-          if (onNode || onEdge) { cr = 255; cg = 250; cb = 240; }
-          else {
-            const t = Math.min(1, d / 0.96);
-            cr = 182 * (1 - t) + 58 * t; cg = 166 * (1 - t) + 44 * t; cb = 255 * (1 - t) + 125 * t;
-          }
-          r += cr; g += cg; b += cb; a += 255;
+          const u = ((x + (sx + 0.5) / ss) / size) * 2 - 1, v = ((y + (sy + 0.5) / ss) / size) * 2 - 1;
+          const part = ringAt(u, v, mono ? TRAY : RING);
+          let c, a = 1;
+          if (mono) { c = [255, 255, 255]; a = [0, 0.4, 1][part]; }
+          else if (!inTile(u, v)) continue;
+          else c = part === 2 ? LIT : part ? DIM : TOP.map((t, i) => t + (BOTTOM[i] - t) * ((v + 1) / 2));
+          for (let i = 0; i < 3; i++) sum[i] += c[i] * a;
+          sum[3] += a;
         }
       }
-      const n = ss * ss, i = (y * size + x) * 4;
-      const alpha = a / n;
-      px[i] = alpha ? (r / n) * (255 / alpha) : 0;
-      px[i + 1] = alpha ? (g / n) * (255 / alpha) : 0;
-      px[i + 2] = alpha ? (b / n) * (255 / alpha) : 0;
-      px[i + 3] = alpha;
+      const i = (y * size + x) * 4;
+      for (let k = 0; k < 3; k++) px[i + k] = sum[3] ? sum[k] / sum[3] : 0;
+      px[i + 3] = (sum[3] / (ss * ss)) * 255;
     }
   }
   return encodePNG(size, px);

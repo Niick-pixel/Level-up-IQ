@@ -21,13 +21,13 @@ function buildExport(dir, { exportLife, version, now = new Date() }) {
 /** Checks a file and says what's in it. Throws a readable reason if it can't be used. */
 function readExport(text) {
   let x;
-  try { x = JSON.parse(text); } catch { throw new Error('This isn’t a Mind Gym export: it can’t be read as JSON.'); }
-  if (x?.format !== FORMAT) throw new Error('This isn’t a Mind Gym export.');
-  if (x.formatVersion !== 1) throw new Error('This export comes from a newer version of Mind Gym. Update the app first.');
+  try { x = JSON.parse(text); } catch { throw new Error('This isn’t a Forty export: it can’t be read as JSON.'); }
+  if (x?.format !== FORMAT) throw new Error('This isn’t a Forty export.');
+  if (x.formatVersion !== 1) throw new Error('This export comes from a newer version of Forty. Update the app first.');
   const gym = x.gym && typeof x.gym === 'object' ? x.gym : {};
   for (const [name, value] of Object.entries(gym)) {
     // names become file names, so only plain ones that the app itself writes
-    if (!isData(name) || SKIP.has(name) || (name.endsWith('.jsonl') && !Array.isArray(value))) throw new Error(`This export has a part that Mind Gym doesn’t accept: ${String(name).slice(0, 40)}.`);
+    if (!isData(name) || SKIP.has(name) || (name.endsWith('.jsonl') && !Array.isArray(value))) throw new Error(`This export has a part that Forty doesn’t accept: ${String(name).slice(0, 40)}.`);
   }
   const count = (t) => x.life?.tables?.[t]?.length || 0;
   return {

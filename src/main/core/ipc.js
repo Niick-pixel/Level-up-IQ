@@ -43,7 +43,7 @@ function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, 
     if (!life.get()) throw new Error('life.db isn’t open, so an export would be incomplete.');
     const d = new Date();
     const name = `Mind-Gym-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
-    const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), { title: 'Export everything', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'Mind Gym export', extensions: ['json'] }] });
+    const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), { title: 'Export everything', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: 'Forty export', extensions: ['json'] }] });
     if (canceled || !filePath) return null;
     fs.writeFileSync(filePath, JSON.stringify(buildExport(dir, { exportLife: life.exportLife, version: app.getVersion() })));
     return path.basename(filePath);
@@ -51,9 +51,9 @@ function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, 
   let picked = null; // the file you chose, waiting for your OK
   handle('data:pickImport', async () => {
     picked = null;
-    const { canceled, filePaths } = await dialog.showOpenDialog(getWindow(), { title: 'Import a Mind Gym export', properties: ['openFile'], filters: [{ name: 'Mind Gym export', extensions: ['json'] }] });
+    const { canceled, filePaths } = await dialog.showOpenDialog(getWindow(), { title: 'Import a Forty export', properties: ['openFile'], filters: [{ name: 'Forty export', extensions: ['json'] }] });
     if (canceled || !filePaths[0]) return null;
-    if (fs.statSync(filePaths[0]).size > 500 * 1024 * 1024) throw new Error('This file is too large to be a Mind Gym export.');
+    if (fs.statSync(filePaths[0]).size > 500 * 1024 * 1024) throw new Error('This file is too large to be a Forty export.');
     const { data, summary } = readExport(fs.readFileSync(filePaths[0], 'utf8'));
     picked = data;
     return { file: path.basename(filePaths[0]), ...summary };

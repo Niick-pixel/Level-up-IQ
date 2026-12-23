@@ -85,7 +85,7 @@ export async function renderYear(view, params) {
   };
   async function copyFor(d, month) {
     const months = Object.keys(d.wheels).filter((m) => m <= month); const wheel = d.wheels[months.at(-1)]; const box = h('textarea', { 'aria-label': 'The text', style: { minHeight: '300px' } }, claudePrompt({ year: y, word: d.word, wheel, before: d.wheels[months.at(-2)], goals: d.goals }));
-    await sheet((close) => [h('h2', {}, 'Copy for Claude'), h('p', { class: 'muted' }, 'This is everything that would be copied. Change it if you like. Mind Gym doesn’t send it anywhere, and it never includes medicine or mood.'), box, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), h('button', { class: 'btn primary', type: 'button', onclick: () => { box.focus(); box.select(); if (document.execCommand('copy')) { close(); toast('Copied. Paste it wherever you want.'); } else toast('Press Ctrl+C to copy the selected text.', 5000); } }, 'Copy'))], { cls: 'wide', label: 'Copy for Claude' });
+    await sheet((close) => [h('h2', {}, 'Copy for Claude'), h('p', { class: 'muted' }, 'This is everything that would be copied. Change it if you like. Forty doesn’t send it anywhere, and it never includes medicine or mood.'), box, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), h('button', { class: 'btn primary', type: 'button', onclick: () => { box.focus(); box.select(); if (document.execCommand('copy')) { close(); toast('Copied. Paste it wherever you want.'); } else toast('Press Ctrl+C to copy the selected text.', 5000); } }, 'Copy'))], { cls: 'wide', label: 'Copy for Claude' });
   }
   async function draw() {
     const d = await life.year(y); if (gone) return;

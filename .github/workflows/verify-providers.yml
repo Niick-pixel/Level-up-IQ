@@ -1,6 +1,6 @@
 name: Verify online sources
 
-# Checks that every online source Mind Gym uses still answers the way the app expects,
+# Checks that every online source Forty uses still answers the way the app expects,
 # that every keyword's Wikipedia title resolves to a Wikidata item, and that the offline
 # country capitals match Wikidata. The report appears in the run's summary.
 #

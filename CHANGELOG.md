@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0: Mind Gym is now Forty
+
+When your mind says you're done, you're at 40 %. This app is for the rest.
+
+- A new name and a new icon: a ring, 40 % lit.
+- Everything stays where it was: your data, settings, reminders and alarms. The training side is still called Gym.
+- Windows may show the old icon for a while, until you sign in again.
+
 ## 2.0.0: Life and Gym
 
 Mind Gym now has two sides. **Life** runs your day. **Gym** is everything you had: all 93 games, chess, keywords, reviews and stats. Your streak, ratings, cards, chess progress, playlists and settings come along unchanged.

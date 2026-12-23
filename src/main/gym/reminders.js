@@ -1,4 +1,4 @@
-// Reminders and check-ins: a few times a day, Mind Gym reminds you to train, with its own sound.
+// Reminders and check-ins: a few times a day, Forty reminds you to train, with its own sound.
 //
 // Each reminder time is a "slot". When a slot comes due, it fires (a notification plus a sound
 // played by the window). A slot counts as done once you've trained for the check-in length

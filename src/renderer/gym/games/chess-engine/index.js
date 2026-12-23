@@ -71,7 +71,7 @@ export function start(root, ctx) {
     const btn = h('button', { class: 'btn primary', type: 'button', onclick: install }, `Download Stockfish (${(st.bytes / 1e6).toFixed(1)} MB)`);
     fill(card, 
       h('h3', {}, 'One-time download'),
-      h('p', {}, `To play, Mind Gym needs the Stockfish chess engine. It's free software under the GNU GPL v3, so it isn't bundled with the app; it's downloaded once, unmodified, from its official release, and checked against a fingerprint before use.`),
+      h('p', {}, `To play, Forty needs the Stockfish chess engine. It's free software under the GNU GPL v3, so it isn't bundled with the app; it's downloaded once, unmodified, from its official release, and checked against a fingerprint before use.`),
       h('p', { class: 'muted small' }, st.credit, ' Source code: ', extLink(st.sourceUrl, 'stockfish.js v19.0.0'), ' · ', extLink(st.upstreamUrl, 'Stockfish'), '.'),
       h('div', { class: 'row' }, btn), bar, msg);
     function install() {

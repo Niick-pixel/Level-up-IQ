@@ -1,7 +1,7 @@
 // After the Tatham puzzles are built into assets/tatham/, this opens each one headless through
-// Mind Gym's own host page, walks its preset menu, and records the exact parameter string of
+// Forty's own host page, walks its preset menu, and records the exact parameter string of
 // every preset (read back from the puzzle's own permalink) plus how long a puzzle takes to
-// generate. Output: assets/tatham/presets.json, used to map Mind Gym levels 1–10 to presets.
+// generate. Output: assets/tatham/presets.json, used to map Forty levels 1–10 to presets.
 //
 //   node scripts/tatham-presets.cjs      (needs `playwright` with Chromium installed)
 const fs = require('fs');

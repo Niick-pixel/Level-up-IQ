@@ -1,4 +1,4 @@
-// The JSON files Mind Gym keeps in its app-data folder.
+// The JSON files Forty keeps in its app-data folder.
 //
 // Rules: a write is atomic and on disk before the old file goes away. A damaged file is never
 // overwritten: it is kept as "name.corrupt-<date>", the newest good backup takes its place, and

@@ -1,4 +1,4 @@
-// Builds "Mind Gym Preview": a separate app that installs beside the real one, keeps its own data,
+// Builds "Forty Preview": a separate app that installs beside the real one, keeps its own data,
 // never updates itself and is never published. Run: npm run dist:preview
 import fs from 'node:fs';
 import os from 'node:os';
@@ -14,11 +14,12 @@ export function previewConfig(build) {
   return {
     ...rest,
     appId: 'com.mindgym.preview',
-    productName: 'Mind Gym Preview',
+    productName: 'Forty Preview',
+    win: { ...rest.win, executableName: 'Mind Gym Preview' },
     publish: null,
     directories: { ...rest.directories, output: 'dist-preview' },
-    extraMetadata: { name: 'mind-gym-preview', productName: 'Mind Gym Preview', mindGymChannel: 'preview' },
-    nsis: { ...rest.nsis, shortcutName: 'Mind Gym Preview', artifactName: 'Mind-Gym-Preview-Setup-${version}.${ext}' },
+    extraMetadata: { name: 'mind-gym-preview', productName: 'Forty Preview', mindGymChannel: 'preview' },
+    nsis: { ...rest.nsis, shortcutName: 'Forty Preview', artifactName: 'Forty-Preview-Setup-${version}.${ext}' },
   };
 }
 

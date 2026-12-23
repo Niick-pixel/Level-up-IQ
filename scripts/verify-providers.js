@@ -1,4 +1,4 @@
-// Live checks of every online source, run from CI (the Mind Gym cloud dev environment can't
+// Live checks of every online source, run from CI (the Forty cloud dev environment can't
 // reach these hosts). Writes a Markdown report to the GitHub job summary and verify-report.json.
 //
 //   node scripts/verify-providers.js            check only
@@ -181,7 +181,7 @@ async function checkCountries() {
 }
 
 function markdown() {
-  const lines = ['# Mind Gym provider check', '', `Run at ${report.at}.`, '', '| Check | OK | Time | Detail |', '| --- | --- | --- | --- |'];
+  const lines = ['# Forty provider check', '', `Run at ${report.at}.`, '', '| Check | OK | Time | Detail |', '| --- | --- | --- | --- |'];
   for (const p of report.providers) lines.push(`| ${p.name} | ${p.ok ? '✅' : '❌'} | ${p.ms} ms | ${String(p.detail).replace(/\|/g, '\\|').slice(0, 160)} |`);
   const k = report.keywords;
   lines.push('', `## Keywords`, '', k.error ? `❌ ${k.error}` : `${k.resolved} of ${k.total} keywords resolved to a Wikidata item.`);

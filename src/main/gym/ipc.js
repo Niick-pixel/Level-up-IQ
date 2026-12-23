@@ -208,7 +208,7 @@ function registerGymIpc({
   handle('stats:export', async (format) => {
     const csv = format === 'csv';
     const { canceled, filePath } = await dialog.showSaveDialog(getWindow(), {
-      title: 'Export Mind Gym stats',
+      title: 'Export Forty stats',
       defaultPath: `mind-gym-${dateKey()}.${csv ? 'csv' : 'json'}`,
       filters: [csv ? { name: 'CSV', extensions: ['csv'] } : { name: 'JSON', extensions: ['json'] }],
     });

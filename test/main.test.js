@@ -21,7 +21,7 @@ test('store: defaults, sanitizing and persistence', () => {
   const { habitDefaults, ...rest } = s.get();
   assert.deepEqual(rest, DEFAULTS);
   assert.equal(habitDefaults, 2);
-  // since 1.2 Mind Gym stays running by default so reminders can fire (the user asked for it);
+  // since 1.2 Forty stays running by default so reminders can fire (the user asked for it);
   // true fullscreen, which would hold Focus Point's breaks, stays opt-in
   assert.equal(DEFAULTS.trayIcon, true);
   assert.equal(DEFAULTS.launchAtLogin, true);

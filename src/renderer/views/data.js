@@ -17,7 +17,7 @@ export function describeIssue(i) {
   const kept = i.keptAs ? ` The damaged file is kept as ${i.keptAs}.` : '';
   switch (i.kind) {
     case 'corrupt': return i.lost ? `${i.file} had ${plural(i.lost, 'damaged line')}. ${i.restoredFrom ? `Missing entries were put back from the backup of ${niceDate(i.restoredFrom)}.` : 'Everything else in it was kept.'}${kept}` : `${i.file} was damaged. ${from}${kept}`;
-    case 'unreadable': return `${i.file} couldn’t be opened (${i.detail}); another program may be using it. It was left alone, and changes to it aren’t saved until you restart Mind Gym.`;
+    case 'unreadable': return `${i.file} couldn’t be opened (${i.detail}); another program may be using it. It was left alone, and changes to it aren’t saved until you restart Forty.`;
     case 'write-failed': return `${i.file} couldn’t be saved (${i.detail}). Check that the disk isn’t full.`;
     case 'life-closed': return `The Life database couldn’t be opened: ${i.detail}`;
     case 'backup-failed': return `The ${i.file} didn’t work: ${i.detail}`;
@@ -53,20 +53,20 @@ export async function dataSection(field) {
   async function chooseBackup(backups) {
     const id = await sheet((close) => [
       h('h2', {}, 'Restore a backup'),
-      h('p', { class: 'muted' }, 'Mind Gym saves a copy of today first, then restarts. Doses you already logged are never removed.'),
+      h('p', { class: 'muted' }, 'Forty saves a copy of today first, then restarts. Doses you already logged are never removed.'),
       h('div', { class: 'menu', style: { maxHeight: '46vh', overflow: 'auto' } }, backups.map((b) => h('button', { type: 'button', onclick: () => close(b.id) }, h('span', { style: { flex: 1 } }, `${niceDate(b.date)}, ${b.time}`), h('span', { class: 'label' }, KIND[b.kind])))),
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel')),
     ], { label: 'Restore a backup' });
     if (!id) return;
     const b = backups.find((x) => x.id === id);
-    if (await ask('Go back to this backup?', `Everything returns to how it was on ${niceDate(b.date)} at ${b.time}. Mind Gym restarts.`, 'Restore and restart')) await window.api.restoreBackup(id);
+    if (await ask('Go back to this backup?', `Everything returns to how it was on ${niceDate(b.date)} at ${b.time}. Forty restarts.`, 'Restore and restart')) await window.api.restoreBackup(id);
   }
 
   async function importFile() {
     const s = await window.api.pickImport();
     if (!s) return;
     const parts = [[s.rounds, 'round'], [s.cards, 'review card'], [s.medicines, 'medicine'], [s.doses, 'dose event'], [s.plans, 'plan'], [s.habits, 'habit'], [s.notes, 'note']].filter(([n]) => n).map(([n, w]) => plural(n, w));
-    if (await ask('Replace your data with this file?', [`${s.file}${s.exportedAt ? `, exported ${niceDate(s.exportedAt.slice(0, 10))}` : ''}: ${parts.join(', ') || 'no entries'}.`, 'A copy of what you have now is saved first. Mind Gym restarts.'], 'Import and restart')) await window.api.importPicked();
+    if (await ask('Replace your data with this file?', [`${s.file}${s.exportedAt ? `, exported ${niceDate(s.exportedAt.slice(0, 10))}` : ''}: ${parts.join(', ') || 'no entries'}.`, 'A copy of what you have now is saved first. Forty restarts.'], 'Import and restart')) await window.api.importPicked();
   }
 
   async function draw() {

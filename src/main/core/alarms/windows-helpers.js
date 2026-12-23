@@ -15,7 +15,7 @@ function runner({ platform = process.platform, scripts, exec = execFile }) {
   });
 }
 
-/** Raises the volume for an alarm and puts it back afterwards, also if Mind Gym was closed meanwhile. */
+/** Raises the volume for an alarm and puts it back afterwards, also if Forty was closed meanwhile. */
 class Volume {
   constructor({ run, load, save }) { Object.assign(this, { run, load, save }); this.queue = Promise.resolve(); }
 

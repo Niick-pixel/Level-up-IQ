@@ -271,7 +271,7 @@ test('import: wrong, newer, odd or broken files are refused and change nothing',
   write('{"mine":1}', dir, 'settings.json');
   const ok = { format: transfer.FORMAT, formatVersion: 1, gym: {}, life: null };
   assert.throws(() => transfer.readExport('hello'), /JSON/);
-  assert.throws(() => transfer.readExport('{"a":1}'), /isn’t a Mind Gym export/);
+  assert.throws(() => transfer.readExport('{"a":1}'), /isn’t a Forty export/);
   assert.throws(() => transfer.readExport(JSON.stringify({ ...ok, formatVersion: 2 })), /newer/);
   for (const name of ['../evil.json', 'a/b.json', 'secrets.bin', 'run.exe', 'doses.jsonl']) assert.throws(() => transfer.readExport(JSON.stringify({ ...ok, gym: { [name]: {} } })), /doesn’t accept/, name);
   const life = (tables, schema = 1) => ({ gym: {}, life: { schema, tables } });

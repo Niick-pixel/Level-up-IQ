@@ -1,4 +1,4 @@
-// Mind Gym's own sounds, synthesized with the Web Audio API (no audio files, works offline).
+// Forty's own sounds, synthesized with the Web Audio API (no audio files, works offline).
 // Reminder sounds: chime, bell, marimba, soft. Game tones: tone(i) for Simon and friends.
 
 let ctx = null;

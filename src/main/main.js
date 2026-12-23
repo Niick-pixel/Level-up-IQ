@@ -100,7 +100,7 @@ let capture = null;
 const dateKey = (ms = Date.now()) => localDateKey(ms);
 
 /** What the window's X does. "tray" needs the tray icon; without it we minimize instead, so
- * Mind Gym never becomes an invisible process you can't get back to. */
+ * Forty never becomes an invisible process you can't get back to. */
 function closeAction(s = store.get()) {
   if (s.closeAction === 'quit') return 'quit';
   return s.closeAction === 'tray' && s.trayIcon ? 'tray' : 'minimize';
@@ -194,7 +194,7 @@ function createWindow() {
   win.on('focus', () => broadcast('window:focus'));
 
   win.on('close', (e) => {
-    // Closing keeps Mind Gym running so reminders still work: minimized on the taskbar (default)
+    // Closing keeps Forty running so reminders still work: minimized on the taskbar (default)
     // or hidden in the tray. Only "Quit" (or the "quit" setting) really ends it.
     if (quitting) return;
     const action = closeAction();
@@ -207,7 +207,7 @@ function createWindow() {
       win.hide();
       if (!store.get().trayNoticeShown) {
         store.set({ trayNoticeShown: true });
-        notify({ title: 'Mind Gym is still running', body: 'It’s in the tray (click ^ on the taskbar if you don’t see it), so your reminders keep working.', silent: true }, showWindow);
+        notify({ title: 'Forty is still running', body: 'It’s in the tray (click ^ on the taskbar if you don’t see it), so your reminders keep working.', silent: true }, showWindow);
       }
     }
   });
@@ -237,7 +237,7 @@ function applyTheme(themeName) {
 function trayMenu() {
   const st = reminders?.status();
   return Menu.buildFromTemplate([
-    { label: 'Open Mind Gym', click: showWindow },
+    { label: 'Open Forty', click: showWindow },
     { label: st?.due ? `Start the ${st.due.time} check-in` : 'Quick check-in', click: () => { showWindow(); broadcast('navigate', '#/checkin'); } },
     { label: 'Daily Mix', click: () => { showWindow(); broadcast('navigate', '#/mix'); } },
     { label: 'Review cards', click: () => { showWindow(); broadcast('navigate', '#/review'); } },
@@ -254,9 +254,9 @@ async function confirmQuit() {
   const next = alarms?.status().next;
   if (open.length || next) {
     const lines = [
-      open.length ? `${[...new Set(open.map((d) => meds.describe(d).name))].join(', ')} still needs an answer. It rings again when you open Mind Gym.` : null,
+      open.length ? `${[...new Set(open.map((d) => meds.describe(d).name))].join(', ')} still needs an answer. It rings again when you open Forty.` : null,
       next ? `${next.item ? 'Next alarm' : 'Next dose'}: ${next.name}, ${doseTime(next)}.` : null,
-      'The medicine alarm can’t ring while Mind Gym is closed.',
+      'The medicine alarm can’t ring while Forty is closed.',
     ].filter(Boolean);
     const { response } = await dialog.showMessageBox({
       type: 'warning', buttons: ['Quit anyway', 'Keep running'], defaultId: 1, cancelId: 1, noLink: true,
@@ -325,18 +325,18 @@ function refreshPresence() {
   if (tray) {
     const mins = Math.floor(todayMs / 60000);
     const extra = st.due ? ` · ${st.due.time} check-in due` : st.next ? ` · next check-in ${st.next.time}` : '';
-    tray.setToolTip(`Mind Gym · ${mins} of ${s.dailyGoalMinutes} min today${extra}`);
+    tray.setToolTip(`Forty · ${mins} of ${s.dailyGoalMinutes} min today${extra}`);
     tray.setContextMenu(trayMenu());
   }
 }
 
-/** Fires a reminder: a notification, Mind Gym's own sound, and in mandatory mode the check-in. */
+/** Fires a reminder: a notification, Forty's own sound, and in mandatory mode the check-in. */
 function fireReminder(f, { test = false } = {}) {
   const s = store.get();
   const body = f.mandatory
     ? `Time for your ${f.time} check-in: ${s.checkinMinutes} minutes.${f.repeat ? ' It’s still waiting.' : ''}`
     : `Ten minutes for your brain? Your ${f.time} check-in is ready (${s.checkinMinutes} min).`;
-  notify({ title: test ? 'Mind Gym (test)' : f.mandatory ? 'Check-in time' : 'Mind Gym', body, silent: true },
+  notify({ title: test ? 'Forty (test)' : f.mandatory ? 'Check-in time' : 'Forty', body, silent: true },
     () => { showWindow(); broadcast('navigate', '#/checkin'); });
   broadcast('reminder:fire', { ...f, sound: s.reminderSound, volume: s.reminderVolume, minutes: s.checkinMinutes, open: false });
   if (f.mandatory && !test) {
@@ -345,8 +345,8 @@ function fireReminder(f, { test = false } = {}) {
   }
 }
 
-/** Mind Gym rarely quits now, so a downloaded update installs while you're away from the computer
- * (and Mind Gym isn't in front), then comes back minimized. Otherwise it would wait forever. */
+/** Forty rarely quits now, so a downloaded update installs while you're away from the computer
+ * (and Forty isn't in front), then comes back minimized. Otherwise it would wait forever. */
 function maybeInstallUpdate() {
   if (updater?.state().status !== 'ready') return;
   const inUse = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused();
@@ -406,7 +406,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
   const volumeFile = path.join(dir, 'volume-before.json');
   helpers = {
     volume: new Volume({ run, load: () => readJson(volumeFile, null), save: (v) => writeJson(volumeFile, v) }),
-    wake: new Wake({ run, name: `${ME.name} wake`, exe: process.execPath }),
+    wake: new Wake({ run, name: `${ME.folder} wake`, exe: process.execPath }),
     /** Keeps the Windows task in step with the next doses. */
     planWake: async (changed = false) => {
       if (!isWindows || helpers.testingWake) return;
@@ -481,7 +481,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     if (!ext || typeof data !== 'string' || data.length > 80e6) throw new Error('That can’t be saved.');
     const bytes = ext === 'png' ? Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64') : Buffer.from(data, 'utf8');
     if (ext === 'png' && bytes.readUInt32BE(0) !== 0x89504e47) throw new Error('That can’t be saved.');
-    const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'Mind Gym'}.${ext}`), filters: [{ name: label, extensions: [ext] }] });
+    const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'Forty'}.${ext}`), filters: [{ name: label, extensions: [ext] }] });
     if (canceled || !filePath) return null;
     fs.writeFileSync(filePath, bytes);
     return path.basename(filePath);
@@ -589,7 +589,7 @@ app.whenReady().then(() => {
       // one quiet notification per downloaded version; it installs when you quit
       if (s.status === 'ready' && updateNotified !== s.version) {
         updateNotified = s.version;
-        notify({ title: `Mind Gym ${s.version} is ready`, body: 'It installs when you quit, or click to restart now.', silent: true }, () => { if (!updater.install()) notify({ title: 'The update waits', body: 'A medicine dose is close. It installs after that.', silent: true }); });
+        notify({ title: `Forty ${s.version} is ready`, body: 'It installs when you quit, or click to restart now.', silent: true }, () => { if (!updater.install()) notify({ title: 'The update waits', body: 'A medicine dose is close. It installs after that.', silent: true }); });
       }
     },
   });
@@ -631,7 +631,7 @@ app.on('before-quit', () => {
 });
 
 app.on('window-all-closed', () => {
-  // the window only really closes when quitting or with "Close quits Mind Gym"
+  // the window only really closes when quitting or with "Close quits Forty"
   if (!store || quitting || closeAction() === 'quit') app.quit();
 });
 
