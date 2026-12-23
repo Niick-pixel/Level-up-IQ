@@ -1,10 +1,7 @@
 // Small glass components shared by both spaces. Each returns a plain element.
 import { h, add } from './dom.js';
 import { icon } from './icons.js';
-import { glass } from './glass/lens.js';
-
-/** The glass of everything in the top bar: the whole height is one curved edge. */
-export const BAR = { rim: 24, depth: 14, blur: 1.6 };
+import { floatGlass, SHEET } from './liquid/use.js';
 
 /** Moves a .thumb under the active child. Call again when the choice or the size changes. */
 export function slideThumb(box, thumb, active) {
@@ -18,7 +15,7 @@ export function slideThumb(box, thumb, active) {
 }
 
 /** A choice of a few options. Arrow keys move it. options: [[value, label]] */
-export function segmented({ label, options, value, onChange, lens = false }) {
+export function segmented({ label, options, value, onChange }) {
   const thumb = h('span', { class: 'thumb', 'aria-hidden': 'true' });
   const box = h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': label });
   const buttons = options.map(([v, text]) => h('button', { type: 'button', role: 'radio', onclick: () => pick(v, true) }, text));
@@ -41,7 +38,6 @@ export function segmented({ label, options, value, onChange, lens = false }) {
     buttons[i].focus();
   });
   box.append(thumb, ...buttons);
-  if (lens) glass(box, BAR);
   new ResizeObserver(() => pick(value, false)).observe(box);
   box.set = (v) => pick(v, false);
   return box;
@@ -90,14 +86,14 @@ export function slider({ label, min, max, step = 1, value, onInput }) {
 /** A glass dialog. build(close) returns its content. Resolves with whatever close() was given. */
 export function sheet(build, { cls = '', label } = {}) {
   return new Promise((done) => {
-    const el = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-label': label });
+    const el = h('dialog', { class: `sheet lg-sheet ${cls}`.trim(), 'aria-label': label });
     const close = (value) => { result = value; el.close(); };
     let result;
     add(el, build(close));
-    el.addEventListener('close', () => { el.remove(); done(result); });
+    el.addEventListener('close', () => { g.destroy(); el.remove(); done(result); });
     el.addEventListener('pointerdown', (e) => { if (e.target === el) { const r = el.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(); } });
     document.body.append(el);
-    glass(el, { rim: 64, depth: 34, blur: 9 });
     el.showModal();
+    const g = floatGlass(el, SHEET); g.appear();
   });
 }

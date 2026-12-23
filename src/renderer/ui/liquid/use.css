@@ -1,0 +1,33 @@
+/* Forty's sizes and colours for the glass kit. The look itself is glass.css, which stays as it is. */
+.lg, .lg[data-on] { --lg-fill: color-mix(in srgb, var(--solid) calc(30% - 20% * var(--clear, 0.6)), transparent); color: var(--text); }
+.lg-sheet, .lg-sheet[data-on] { --lg-fill: color-mix(in srgb, var(--solid) 65%, transparent); color: var(--text); }
+.lg-tint, .lg-tint[data-on] { --tint: var(--accent); --lg-fill: color-mix(in srgb, var(--accent) 86%, transparent); color: var(--accent-ink); }
+
+/* cards aren't glass: calm and almost solid, so that the glass stands out */
+html:not([data-glass="off"]) :is(.card, .tint) { background: color-mix(in srgb, var(--solid) 88%, transparent); }
+
+.lg-tabs { display: inline-flex; flex: none; }
+.lg-switch { height: 48px; padding: 5px; color: var(--text); }
+.lg-switch button { min-height: 0; height: 38px; min-width: 42px; padding: 0 11px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.lg-switch .lg-thumb { top: 5px; bottom: 5px; }
+.space-switch .lg-switch button { min-width: 62px; }
+/* only the page you're on shows its name. One width for all names, so the bar never changes size and the lens can glide */
+.dock .lg-switch { width: calc(var(--n) * 42px + 88px); } .dock .lg-switch button { flex: 0 0 42px; } .dock .lg-switch button[aria-checked="true"] { flex: 0 0 120px; padding: 0 8px; }
+.dock .lg-switch button:not([aria-checked="true"]) span, .dock .lg-switch.none button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lg-switch button[aria-checked="true"] .icon { color: var(--accent); }
+.lg-switch.none .lg-thumb { opacity: 0; } .lg-switch.none button[aria-checked="true"] .icon { color: inherit; }
+.lg-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+.bar-right { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.tools { display: flex; align-items: center; gap: 2px; height: 48px; padding: 5px; border-radius: 99px; }
+.bar .new.lg { min-height: 0; height: 48px; padding: 0 20px 0 15px; display: inline-flex; align-items: center; gap: 7px; }
+dialog.sheet { position: fixed; } dialog.sheet[open] { animation: none; } /* it forms by bending light */
+
+@media (max-width: 1240px) { .dock .lg-switch { width: calc(var(--n) * 36px + 84px); } .dock .lg-switch button { flex-basis: 36px; min-width: 36px; padding: 0 6px; } .bar .new.lg { padding: 0 15px; } }
+@media (max-width: 1040px) { .dock .lg-switch { width: calc(var(--n) * 34px + 10px); } .dock .lg-switch button, .dock .lg-switch button[aria-checked="true"] { flex-basis: 34px; min-width: 34px; } .dock .lg-switch button[aria-checked="true"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .space-switch .lg-switch button { min-width: 50px; } }
+
+/* Settings, Appearance: less glass, or none, for slower PCs and for high contrast */
+html[data-glass="balanced"] .lg.lg:not(.lg-thumb) { backdrop-filter: blur(16px) saturate(1.4) !important; }
+html[data-glass="off"] .lg.lg { backdrop-filter: none !important; } html[data-glass="off"] .lg.lg:not(.lg-thumb, .lg-tint) { --lg-fill: var(--solid); }
+html:is([data-backdrop="plain"], [data-glass="off"]) .lg-backdrop { display: none; }
+@media (forced-colors: active) { .lg { border: 1px solid CanvasText !important; } .lg-switch button[aria-checked="true"] { background: Canvas; color: CanvasText; outline: 2px solid Highlight; outline-offset: -4px; } }

@@ -5,7 +5,7 @@ import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/rout
 import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { startAurora, readPalette, still } from './ui/glass/aurora.js';
 import { glass } from './ui/glass/lens.js';
-import { segmented, iconButton, sheet, slideThumb, BAR } from './ui/kit.js';
+import { iconButton, sheet } from './ui/kit.js';
 import { icon, logo } from './ui/icons.js';
 import { motion } from './ui/motion.js';
 import { playSound } from './ui/sounds.js';
@@ -18,7 +18,7 @@ import { renderWhatsNew } from './views/whats-new.js';
 import { renderWelcome } from './views/welcome.js';
 import { note } from './ui/notice.js';
 import { applyLook } from './ui/look.js';
-import { startPress } from './ui/press.js';
+import { glassTabs, floatGlass, startGlass, paintBackdrop } from './ui/liquid/use.js';
 import { openAdd } from './life/add.js';
 import { nowPanel } from './life/now.js';
 import { fit, pager, startPager } from './ui/pages.js';
@@ -48,11 +48,8 @@ const go = (path) => { location.hash = `#${path}`; };
 
 // ---- the bar
 const brand = h('a', { class: 'brand', href: '#/life/home', title: 'Home' }, logo(), h('span', {}, 'Forty'));
-const sw = segmented({ label: 'Space', lens: true, options: [['life', 'Life'], ['gym', 'Gym']], value: 'life', onChange: (s) => go(last.get(s)) });
-sw.classList.add('space-switch');
-const dockThumb = h('span', { class: 'thumb', 'aria-hidden': 'true' });
-const dock = h('nav', { class: 'dock', 'aria-label': 'Pages' });
-const placeDock = () => slideThumb(dock, dockThumb, dock.querySelector('[aria-current="page"]'));
+const sw = glassTabs({ label: 'Space', cls: 'space-switch', onPick: (s) => { if (s !== space || page.startsWith('/settings')) go(last.get(s)); } });
+const dock = glassTabs({ label: 'Pages', cls: 'dock', onPick: (id) => go(spaces[space].nav.find((p) => p.id === id).href.slice(1)) });
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
 // Life: anything on your mind, in one line. Gym: today's training.
@@ -60,22 +57,20 @@ const newBtn = h('button', { class: 'btn primary small new', type: 'button', onc
 
 function fillDock() {
   const order = state.settings.nav[space].filter((n) => !n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean);
-  fill(dock, dockThumb, order.map((n) => h('a', { href: n.href, 'data-nav': n.id, title: n.label }, icon(n.id), h('span', {}, n.label))));
-  delete dockThumb.dataset.placed;
+  dock.fill(order.map((n) => ({ value: n.id, label: n.label, title: n.label, icon: icon(n.id) })));
 }
 
 function buildBar() {
-  const tools = h('div', { class: 'tools' }, newBtn, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
+  const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
   const bar = document.querySelector('.bar');
-  bar.append(brand, h('span', { class: 'bar-left' }, sw), dock, tools);
-  bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lens')) window.api.toggleMaximize(); });
-  glass(dock, BAR);
-  glass(tools, BAR);
-  new ResizeObserver(placeDock).observe(dock);
+  sw.fill([{ value: 'life', label: 'Life' }, { value: 'gym', label: 'Gym' }]);
+  bar.append(brand, h('span', { class: 'bar-left' }, sw.el), dock.el, h('span', { class: 'bar-right' }, newBtn, tools));
+  bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lg, .lg-switch')) window.api.toggleMaximize(); });
+  floatGlass(tools); newBtn.classList.add('lg-tint'); floatGlass(newBtn);
 }
 
 function showSpace(s, navId) {
-  if (space !== s || !dock.childElementCount) {
+  if (space !== s || !dock.el.childElementCount) {
     document.querySelectorAll('.toast').forEach((t) => t.remove()); // a note from one space never shows in the other
     space = s;
     root.dataset.space = s;
@@ -86,9 +81,8 @@ function showSpace(s, navId) {
     newBtn.setAttribute('aria-label', s === 'gym' ? 'Train: start today’s training' : 'New: add something');
     applyLook();
   }
-  dock.querySelectorAll('a').forEach((a) => (a.dataset.nav === navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  dock.set(navId);
   if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
-  placeDock();
   tab.show(space === 'life' && navId !== 'settings' && state.settings.welcomed);
 }
 const tab = nowPanel();
@@ -156,7 +150,7 @@ async function route() {
     console.error(err);
     view.append(h('div', { class: 'page' }, h('p', { class: 'g-msg bad' }, `Something went wrong: ${err.message}`)));
   }
-  view.focus({ preventScroll: true });
+  if (!dock.el.contains(document.activeElement) && !sw.el.contains(document.activeElement)) view.focus({ preventScroll: true });
 }
 
 // ---- search: Ctrl+K looks in this space, Ctrl+Shift+K in both
@@ -228,7 +222,7 @@ async function main() {
   startQuality(info);
   startAurora();
   applyLook();
-  startPress();
+  startGlass();
   buildBar();
   still('battery', info.onBattery);
   window.api.onBattery((on) => still('battery', on));
@@ -239,8 +233,8 @@ async function main() {
     state.settings = s;
     root.dataset.theme = s.theme;
     applyLook();
-    if (themed) readPalette();
-    if (barred) { const now = dock.querySelector('[aria-current]')?.dataset.nav; fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : now); }
+    if (themed) { readPalette(); paintBackdrop(); }
+    if (barred) { const now = dock.now(); fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : now); }
     applyQuality();
     showNote();
   });

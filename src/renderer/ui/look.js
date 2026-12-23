@@ -28,6 +28,6 @@ export function applyLook(look = state.settings?.look) {
   for (const [k, x] of Object.entries(set)) root.style.setProperty(k, x);
   root.dataset.type = l.type;
   root.dataset.backdrop = l.backdrop;
-  setClarity(c);
+  setClarity(c); root.style.setProperty('--clear', c);
   refresh();
 }
