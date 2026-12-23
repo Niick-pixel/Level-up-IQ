@@ -1,6 +1,6 @@
 import { meta, initial, legal, play, flips, count, isOver, aiMove, scoreGame } from './logic.js';
 import { h } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
 
 export { meta };
 
@@ -13,7 +13,7 @@ export function start(root, ctx) {
   let paused = false;
   let lastMove = -1;
   let cursor = 19;
-  const timers = [];
+  const wait = waits();
 
   const cells = Array.from({ length: 64 }, (_, i) => h('button', { type: 'button', class: 'rv-cell', tabindex: '-1', onclick: () => human(i) }));
   const board = h('div', { class: 'rv-board', role: 'grid', 'aria-label': 'Reversi board' }, cells);
@@ -46,14 +46,14 @@ export function start(root, ctx) {
     if (!legal(s).length) {
       msg.textContent = s.p === 1 ? 'You have no legal move: you pass.' : 'The computer has no move and passes. Your turn again.';
       s = play(s, -1);
-      timers.push(setTimeout(next, 900));
+      wait.after(900, next);
       return;
     }
     if (s.p === 2) {
       busy = true;
       msg.textContent = 'Thinking…';
       draw();
-      timers.push(setTimeout(() => {
+      wait.after(350, () => {
         if (done) return;
         const m = aiMove(s, d, ctx.rng);
         s = play(s, m);
@@ -61,7 +61,7 @@ export function start(root, ctx) {
         busy = false;
         msg.textContent = '';
         next();
-      }, 350));
+      });
     }
   }
 
@@ -73,7 +73,7 @@ export function start(root, ctx) {
     const r = scoreGame({ you, them, d });
     msg.textContent = r.outcome === 'win' ? `You win, ${you}–${them}!` : r.outcome === 'loss' ? `The computer wins, ${them}–${you}.` : `A draw, ${you}–${them}.`;
     msg.className = `g-msg ${r.outcome === 'win' ? 'ok' : r.outcome === 'loss' ? 'bad' : ''}`;
-    timers.push(setTimeout(() => ctx.onFinish({ score: r.score, accuracy: r.accuracy, performance: r.performance, timeMs: time.ms(), difficulty: d }), 1600));
+    wait.after(1600, () => ctx.onFinish({ score: r.score, accuracy: r.accuracy, performance: r.performance, timeMs: time.ms(), difficulty: d }));
   }
 
   function onKey(e) {
@@ -86,8 +86,8 @@ export function start(root, ctx) {
   draw();
 
   return {
-    pause() { paused = true; time.pause(); board.style.visibility = 'hidden'; },
-    resume() { paused = false; time.resume(); board.style.visibility = ''; },
-    destroy() { done = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', onKey); },
+    pause() { paused = true; time.pause(); wait.pause(); board.style.visibility = 'hidden'; },
+    resume() { paused = false; time.resume(); wait.resume(); board.style.visibility = ''; },
+    destroy() { done = true; wait.clear(); document.removeEventListener('keydown', onKey); },
   };
 }

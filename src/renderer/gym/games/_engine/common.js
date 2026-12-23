@@ -12,6 +12,18 @@ export function clock() {
   };
 }
 
+/** Timeouts that stand still while the round is paused. */
+export function waits() {
+  let list = []; let on = true;
+  const arm = (x) => { x.at = performance.now(); x.id = setTimeout(() => { list = list.filter((y) => y !== x); x.fn(); }, x.left); };
+  return {
+    after(ms, fn) { const x = { left: ms, fn }; list.push(x); if (on) arm(x); },
+    pause() { if (!on) return; on = false; for (const x of list) { clearTimeout(x.id); x.left = Math.max(0, x.left - (performance.now() - x.at)); } },
+    resume() { if (on) return; on = true; for (const x of list.slice()) arm(x); },
+    clear() { for (const x of list) clearTimeout(x.id); list = []; },
+  };
+}
+
 /** Lower-case, strip accents and punctuation: for comparing typed answers. */
 export function norm(s) {
   return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')

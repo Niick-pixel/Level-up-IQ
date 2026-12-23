@@ -1,10 +1,11 @@
 // Multiple-choice rounds. A game supplies meta and a question maker:
+//   renderOption(q, k) → node            draws an answer (options then hold its name, for the feedback line)
 //   makeQuestions(rng, difficulty, data) → [{ prompt, detail?, options: string[], answer: index, explain? }]
 // Optional: load() → data (async), secondsPerQuestion(difficulty), layout: 'list' | 'grid'.
 import { h, fill } from '../../../ui/dom.js';
 import { clock, clamp01 } from './common.js';
 
-export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render }) {
+export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render, renderOption }) {
   return {
     meta,
     start(root, ctx) {
@@ -39,7 +40,7 @@ export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render
         const explain = h('p', { class: 'muted small', hidden: true });
         const next = h('button', { class: 'btn primary', type: 'button', hidden: true, onclick: advance }, i + 1 < qs.length ? 'Next (Enter)' : 'Finish (Enter)');
         const buttons = q.options.map((opt, k) => h('button', { class: 'btn option', type: 'button', onclick: () => choose(k) },
-          q.options.length <= 9 ? h('kbd', {}, String(k + 1)) : null, ' ', opt));
+          q.options.length <= 9 ? h('kbd', {}, String(k + 1)) : null, ' ', renderOption ? renderOption(q, k) : opt));
         const bar = limit ? h('div', { class: 'g-timebar' }, h('div', { class: 'g-timefill' })) : null;
         fill(card, 
           h('div', { class: 'muted small' }, `${i + 1} / ${qs.length}`),
@@ -47,7 +48,7 @@ export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render
           render ? render(q) : null,
           h('h3', { class: 'quiz-prompt' }, q.prompt),
           q.detail ? h('blockquote', {}, q.detail) : null,
-          h('div', { class: `options${q.options.length > 4 ? ' many' : ''}` }, buttons),
+          h('div', { class: `options${q.options.length > 4 ? ' many' : ''}${renderOption ? ' drawn' : ''}` }, buttons),
           feedback, explain, next);
 
         function choose(k) {
@@ -74,11 +75,11 @@ export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render
 
         if (limit) {
           deadline = performance.now() + limit;
-          const fill = bar.firstChild;
+          const line = bar.firstChild;
           timer = setInterval(() => {
             if (paused) return;
             const left = deadline - performance.now();
-            fill.style.transform = `scaleX(${Math.max(0, left / limit)})`;
+            line.style.transform = `scaleX(${Math.max(0, left / limit)})`;
             if (left <= 0) choose(-1);
           }, 100);
         }

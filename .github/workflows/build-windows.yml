@@ -33,6 +33,9 @@ jobs:
       - name: A normal screen size
         shell: pwsh
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Starts every time
+        run: npm run start:check
+        timeout-minutes: 6
       - name: Walk through the app
         run: npm run smoke
         timeout-minutes: 4
@@ -61,6 +64,9 @@ jobs:
           MAX_START: '6000' # a shared build machine without a graphics card; the goal on a PC is 2000
       - name: Nothing scrolls
         run: npm run fit:check
+        timeout-minutes: 15
+      - name: Every game, played with random clicks
+        run: npm run play:check
         timeout-minutes: 12
       - name: Upgrade a real 1.3.0 data folder
         shell: bash

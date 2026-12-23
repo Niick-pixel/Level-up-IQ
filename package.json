@@ -1,7 +1,7 @@
 {
   "name": "mind-gym",
   "productName": "Forty",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Life and Gym: your day, a medicine alarm that waits for an answer, and brain training. Offline-first, private, no telemetry.",
   "main": "src/main/main.js",
   "author": "Nicolas",
@@ -23,6 +23,8 @@
     "alarm:demo": "electron . --alarm-demo",
     "life:check": "node scripts/life-check.mjs",
     "fit:check": "node scripts/fit-check.mjs",
+    "start:check": "node scripts/start-check.mjs",
+    "play:check": "node scripts/play-check.mjs",
     "alarm:check": "electron -r ./scripts/alarm-check.cjs . --alarm-demo",
     "a11y:check": "electron -r ./scripts/a11y-check.cjs .",
     "perf:check": "electron -r ./scripts/perf-check.cjs ."

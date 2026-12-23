@@ -1,0 +1,8 @@
+import { meta, shape, initial, moves, play, winner, boxes, ai } from './logic.js';
+import { versusGame } from '../_engine/versus.js';
+import { h } from '../../../ui/dom.js';
+
+export { meta };
+export const game = versusGame({ meta, initial, moves, play, winner, ai, cls: 'dbx', delay: 420, share: (s) => (boxes(s, 1) / s.own.length) * 2, note: (s, ui) => `You ${boxes(s, 1)} · Computer ${boxes(s, 2)}${ui.mine ? ' · your turn' : ''}`,
+  draw: (s, ui) => { const { n } = s; const { flat, lines } = shape(n); const U = n === 5 ? 74 : 88; return h('div', { class: 'db', style: { width: `${n * U + 20}px`, height: `${n * U + 20}px` } }, s.own.map((o, i) => (o ? h('b', { class: `db-box p${o}`, style: { left: `${10 + (i % n) * U}px`, top: `${10 + Math.floor(i / n) * U}px`, width: `${U}px`, height: `${U}px` } }, o === 1 ? 'You' : 'PC') : null)), Array.from({ length: lines }, (_, i) => { const across = i < flat; const k = across ? i : i - flat; const x = across ? k % n : k % (n + 1); const y = across ? Math.floor(k / n) : Math.floor(k / (n + 1)); return h('button', { type: 'button', 'data-k': i, class: `db-l ${across ? 'a' : 'u'}${s.e[i] ? ` p${s.e[i]}` : ''}${ui.last === i ? ' last' : ''}`, disabled: !ui.mine || Boolean(s.e[i]), style: { left: `${10 + x * U + (across ? 9 : -10)}px`, top: `${10 + y * U + (across ? -10 : 9)}px`, [across ? 'width' : 'height']: `${U - 18}px` }, 'aria-label': `${across ? 'Flat' : 'Upright'} line, row ${y + 1}, column ${x + 1}${s.e[i] ? ', drawn' : ''}`, onclick: () => ui.act(i) }); }), Array.from({ length: (n + 1) ** 2 }, (_, i) => h('i', { style: { left: `${10 + (i % (n + 1)) * U}px`, top: `${10 + Math.floor(i / (n + 1)) * U}px` } }))); } });
+export const start = game.start;

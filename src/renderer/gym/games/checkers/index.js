@@ -1,6 +1,6 @@
 import { meta, initial, legal, play, owner, isKing, aiMove, scoreGame, GAME } from './logic.js';
 import { h } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
 
 export { meta };
 
@@ -14,7 +14,7 @@ export function start(root, ctx) {
   let sel = -1;
   let last = [];
   let cursor = 42;
-  const timers = [];
+  const wait = waits();
 
   const cells = Array.from({ length: 64 }, (_, i) => h('button', {
     type: 'button', tabindex: '-1', class: `ck-sq ${(Math.floor(i / 8) + (i % 8)) % 2 ? 'dark' : 'light'}`, onclick: () => click(i),
@@ -74,7 +74,7 @@ export function start(root, ctx) {
       busy = true;
       msg.textContent = 'Thinking…';
       draw();
-      timers.push(setTimeout(() => {
+      wait.after(350, () => {
         if (done) return;
         const m = aiMove(s, d, ctx.rng);
         s = play(s, m);
@@ -82,7 +82,7 @@ export function start(root, ctx) {
         busy = false;
         msg.textContent = m.caps.length ? `The computer captured ${m.caps.length === 1 ? 'a piece' : `${m.caps.length} pieces`}.` : '';
         next();
-      }, 350));
+      });
     }
   }
 
@@ -93,7 +93,7 @@ export function start(root, ctx) {
     const r = scoreGame({ outcome, d, material });
     msg.textContent = outcome === 'win' ? 'You win!' : outcome === 'loss' ? 'The computer wins.' : 'A draw (40 moves with no progress).';
     msg.className = `g-msg ${outcome === 'win' ? 'ok' : outcome === 'loss' ? 'bad' : ''}`;
-    timers.push(setTimeout(() => ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d }), 1600));
+    wait.after(1600, () => ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: d }));
   }
 
   function onKey(e) {
@@ -107,8 +107,8 @@ export function start(root, ctx) {
   draw();
 
   return {
-    pause() { paused = true; time.pause(); board.style.visibility = 'hidden'; },
-    resume() { paused = false; time.resume(); board.style.visibility = ''; },
-    destroy() { done = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', onKey); },
+    pause() { paused = true; time.pause(); wait.pause(); board.style.visibility = 'hidden'; },
+    resume() { paused = false; time.resume(); wait.resume(); board.style.visibility = ''; },
+    destroy() { done = true; wait.clear(); document.removeEventListener('keydown', onKey); },
   };
 }

@@ -1,0 +1,22 @@
+// Builds src/renderer/gym/games/_data/stars.js from d3-celestial (BSD 3-Clause, Olaf Frohn).
+//   node scripts/build-stars.mjs <folder with constellations.lines.json, constellations.json and stars.6.json>
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dir = process.argv[2]; const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).features;
+const EASY = 'UMa Ori Cas Cyg Leo Sco Cru Gem Tau Lyr'; const MID = 'UMi CMa Peg And Boo CrB Aql Per Aur Vir Lib Sgr Ari Dra'; const HARD = 'Del Cep Her Aqr Psc Cap Cnc Oph Cet Eri Hya Crv CMi Cen Lep Tri Car Gru Lup PsA';
+const PICTURE = { UMa: 'the Great Bear', Ori: 'the Hunter', Cas: 'the Queen', Cyg: 'the Swan', Leo: 'the Lion', Sco: 'the Scorpion', Cru: 'the Southern Cross', Gem: 'the Twins', Tau: 'the Bull', Lyr: 'the Harp', UMi: 'the Little Bear', CMa: 'the Great Dog', Peg: 'the Winged Horse', And: 'the Princess', Boo: 'the Herdsman', CrB: 'the Northern Crown', Aql: 'the Eagle', Per: 'the Hero', Aur: 'the Charioteer', Vir: 'the Maiden', Lib: 'the Scales', Sgr: 'the Archer', Ari: 'the Ram', Dra: 'the Dragon', Del: 'the Dolphin', Cep: 'the King', Her: 'the Strong Man', Aqr: 'the Water Bearer', Psc: 'the Fishes', Cap: 'the Sea Goat', Cnc: 'the Crab', Oph: 'the Serpent Bearer', Cet: 'the Sea Monster', Eri: 'the River', Hya: 'the Water Snake', Crv: 'the Crow', CMi: 'the Little Dog', Cen: 'the Centaur', Lep: 'the Hare', Tri: 'the Triangle', Car: 'the Keel', Gru: 'the Crane', Lup: 'the Wolf', PsA: 'the Southern Fish' };
+const lines = read('constellations.lines.json'); const names = read('constellations.json'); const stars = read('stars.6.json').map((f) => ({ p: f.geometry.coordinates, m: f.properties.mag })); const rad = Math.PI / 180;
+const out = [];
+for (const [level, ids] of [[1, EASY], [2, MID], [3, HARD]]) for (const id of ids.split(' ')) {
+  const segs = lines.filter((f) => f.id === id).flatMap((f) => f.geometry.coordinates); const pts = segs.flat(); let v = [0, 0, 0]; for (const [a, d] of pts) v = [v[0] + Math.cos(d * rad) * Math.cos(a * rad), v[1] + Math.cos(d * rad) * Math.sin(a * rad), v[2] + Math.sin(d * rad)]; const a0 = Math.atan2(v[1], v[0]); const d0 = Math.atan2(v[2], Math.hypot(v[0], v[1]));
+  // stereographic, seen from inside the sky: east is on the left
+  const flat = ([a, d]) => { const da = a * rad - a0; const q = d * rad; const c = Math.sin(d0) * Math.sin(q) + Math.cos(d0) * Math.cos(q) * Math.cos(da); const k = 2 / (1 + c); return [-k * Math.cos(q) * Math.sin(da), -k * (Math.cos(d0) * Math.sin(q) - Math.sin(d0) * Math.cos(q) * Math.cos(da)), c]; };
+  const xy = pts.map(flat); const box = [0, 1].map((i) => [Math.min(...xy.map((p) => p[i])), Math.max(...xy.map((p) => p[i]))]); const size = Math.max(box[0][1] - box[0][0], box[1][1] - box[1][0]); const mid = box.map(([a, b]) => (a + b) / 2); const put = (p) => { const [x, y] = flat(p); return [50 + ((x - mid[0]) / size) * 76, 50 + ((y - mid[1]) / size) * 76].map((n) => Math.round(n * 10) / 10); };
+  const key = (p) => p.map((n) => n.toFixed(2)).join(); const own = []; const at = new Map(); const mag = (p) => { let best = [9, 4.5]; for (const s of stars) { const dd = Math.hypot((s.p[0] - p[0]) * Math.cos(p[1] * rad), s.p[1] - p[1]); if (dd < best[0]) best = [dd, s.m]; } return best[0] < 0.3 ? best[1] : 4.5; };
+  const idx = (p) => { if (!at.has(key(p))) { at.set(key(p), own.length); own.push([...put(p), Math.round(mag(p) * 10) / 10]); } return at.get(key(p)); }; const joins = segs.flatMap((s) => s.slice(1).map((p, i) => [idx(s[i]), idx(p)]));
+  const rest = stars.filter((s) => s.m < 5 && flat(s.p)[2] > 0.3).map((s) => [...put(s.p), Math.round(s.m * 10) / 10]).filter(([x, y]) => x > 1 && x < 99 && y > 1 && y < 99 && own.every((o) => Math.hypot(o[0] - x, o[1] - y) > 1.2)).sort((a, b) => a[2] - b[2]).slice(0, 26);
+  out.push({ id, name: names.find((f) => f.id === id).properties.name, picture: PICTURE[id], level, stars: own, joins, rest });
+}
+fs.writeFileSync(new URL('../src/renderer/gym/games/_data/stars.js', import.meta.url), `// Made by scripts/build-stars.mjs from d3-celestial. Don't edit by hand.\n// The licence of that data:\n${fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8').trim().split('\n').map((l) => `//   ${l}`.trimEnd()).join('\n')}\n// stars and rest: [x, y, brightness] in a 100 × 100 frame; joins: the lines between stars.\nexport const SKY = ${JSON.stringify(out).replace(/\},\{"id"/g, '},\n{"id"')};\n`);
+console.log(out.length, 'constellations');
