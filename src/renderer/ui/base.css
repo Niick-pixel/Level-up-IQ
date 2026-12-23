@@ -171,7 +171,7 @@ blockquote { margin: 8px 0; padding: 10px 14px; border-left: 3px solid var(--lin
 .bubble p { margin: 2px 0 0; }
 .session .dialogue + .row textarea { flex: 1; min-height: 64px; }
 .riddle { padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); max-width: 70ch; }
-.update-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; margin-bottom: 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--accent); }
+.update-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 12px 10px 20px; max-width: 1040px; margin: 0 auto 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--accent); }
 .cards-list { padding-left: 18px; }
 .cards-list li { margin-bottom: 8px; }
 .attrib { margin-top: 12px; }

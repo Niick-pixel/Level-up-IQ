@@ -16,6 +16,7 @@ import { renderLicenses } from './views/misc.js';
 import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
 import { renderWelcome } from './views/welcome.js';
+import { note } from './ui/notice.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
@@ -70,6 +71,18 @@ function showSpace(s, navId) {
   placeDock();
 }
 
+// ---- updates and other notes about the app, in both spaces
+let update = null;
+let info = null;
+let noteEl = null;
+function showNote() {
+  noteEl?.remove();
+  noteEl = null;
+  if (!info || !spaceOf(page) || isTraining(page) || !state.settings.welcomed) return;
+  noteEl = note(state.settings, update, info);
+  if (noteEl) view.prepend(noteEl);
+}
+
 // ---- routing
 async function route() {
   const full = canonical(location.hash);
@@ -100,6 +113,7 @@ async function route() {
       return;
     }
     cleanup = c;
+    showNote();
     if (s === 'gym') continueAt.set(path, view.querySelector('h1')?.textContent);
   } catch (err) {
     console.error(err);
@@ -164,7 +178,9 @@ function onReminder(r) {
 }
 
 async function main() {
-  const [settings, info] = await Promise.all([window.api.getSettings(), window.api.info()]);
+  const [settings, about, updater] = await Promise.all([window.api.getSettings(), window.api.info(), window.api.updaterState().catch(() => null)]);
+  info = about;
+  update = updater;
   state.settings = settings;
   root.dataset.theme = settings.theme;
   document.title = info.name;
@@ -186,7 +202,9 @@ async function main() {
     root.dataset.theme = s.theme;
     if (themed) readPalette();
     applyQuality();
+    showNote();
   });
+  window.api.onUpdater((u) => { const was = update?.status; update = u; if (u.status !== was) showNote(); });
   window.api.onNavigate((hash) => { location.hash = hash; });
   window.api.onReminder(onReminder);
   window.api.onNag((n) => playSound(n.sound, n.volume)); // only the sound: Life's things never show in Gym
