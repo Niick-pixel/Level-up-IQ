@@ -17,6 +17,10 @@ fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({
   habitDefaults: 2, offlineMode: true, persistNotice: false, dailyReminder: false, trayIcon: false, closeAction: 'quit', glass: 'full', lastSeenVersion: app.getVersion(),
   windowBounds: { x: 0, y: 0, width: W, height: H }, ...JSON.parse(process.env.SMOKE_SETTINGS || '{}'),
 }));
+if (process.env.SMOKE_DAMAGE) { // see what you'd see after a disk problem
+  fs.writeFileSync(path.join(dir, 'ratings.json'), '{"stroop":');
+  fs.writeFileSync(path.join(dir, 'life.db'), 'this is not a database at all, only text');
+}
 const pages = process.argv.slice(2).filter((a) => a.startsWith('/'));
 const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/week', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/licenses', '/whats-new'];
 const problems = [];
@@ -93,6 +97,7 @@ async function driveShell(win) {
   win.webContents.send('reminder:fire', reminder);
   await wait(300);
   await expect('a training reminder shows a note in Gym', 'document.querySelectorAll(".toast").length', 1);
+  await expect('life.db is open and today is backed up', 'window.api.dataStatus().then((d) => d.lifeOpen && !d.issues.length)', true);
   await go('#/dev/glass');
   await expect('never more than six glass surfaces on screen', '[...document.querySelectorAll(".lens, .frost")].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).length <= 6', true);
 }

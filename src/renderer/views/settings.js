@@ -3,6 +3,7 @@ import { state } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
 import { segmented } from '../ui/kit.js';
 import { applyQuality, resolve } from '../ui/glass/quality.js';
+import { dataSection } from './data.js';
 import { MODE_LABELS } from '../../shared/difficulty.js';
 
 export async function renderSettings(el) {
@@ -98,7 +99,10 @@ export async function renderSettings(el) {
 
     h('h2', { style: { marginTop: '22px' } }, 'Habit: reminders and check-ins'),
     habitSection(save, field, toggle, number),
-    h('h2', { style: { marginTop: '22px' } }, 'Data'),
+    h('h2', { style: { marginTop: '22px' } }, 'Your data'),
+    await dataSection(field),
+
+    h('h2', { style: { marginTop: '22px' } }, 'App'),
     h('div', { class: 'card' },
       field('Updates', updaterLine, h('div', { class: 'row' },
         toggle('autoUpdate'),

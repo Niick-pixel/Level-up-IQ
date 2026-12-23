@@ -18,7 +18,8 @@
     "map:build": "node scripts/build-map.mjs",
     "rushhour:build": "node scripts/build-rush-hour.mjs",
     "smoke": "electron -r ./scripts/smoke.cjs .",
-    "dist:preview": "node scripts/dist-preview.mjs --win"
+    "dist:preview": "node scripts/dist-preview.mjs --win",
+    "upgrade:check": "node scripts/upgrade/check.mjs"
   },
   "build": {
     "appId": "com.mindgym.app",

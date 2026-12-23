@@ -104,6 +104,16 @@ contextBridge.exposeInMainWorld('api', {
   exportStats: call('stats:export'),
   resetStats: call('stats:reset'),
 
+  // your data
+  dataStatus: call('data:status'),
+  backupNow: call('data:backup'),
+  restoreBackup: call('data:restore'),
+  exportAll: call('data:export'),
+  pickImport: call('data:pickImport'),
+  importPicked: call('data:import'),
+  openDataFolder: call('data:openFolder'),
+  onStorageIssues: on('storage:issues'),
+
   // app
   info: call('app:info'),
   openExternal: call('app:openExternal'),

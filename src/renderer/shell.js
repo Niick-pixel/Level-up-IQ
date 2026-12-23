@@ -13,6 +13,7 @@ import { life } from './life/index.js';
 import * as gym from './gym/index.js';
 import { renderSettings } from './views/settings.js';
 import { renderLicenses } from './views/misc.js';
+import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
 
 const view = document.getElementById('view');
@@ -189,6 +190,8 @@ async function main() {
   view.addEventListener('scroll', () => document.body.classList.toggle('scrolled', view.scrollTop > 8), { passive: true });
   window.addEventListener('hashchange', route);
   route();
+  window.api.onStorageIssues(tellIssues);
+  window.api.dataStatus().then((d) => tellIssues(d.issues));
 }
 
 main();

@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const {
   app, BrowserWindow, Tray, Menu, screen, ipcMain, protocol, shell, dialog, session, net, Notification, nativeImage, safeStorage, powerMonitor,
@@ -24,6 +25,10 @@ const { Media } = require('./gym/media');
 const { Srs } = require('./gym/srs');
 const { Ai } = require('./gym/ai');
 const { Reminders } = require('./gym/reminders');
+const { Backups, DB: LIFE_DB } = require('./core/backup');
+const { configureRecovery, report, storageIssues } = require('./core/json-file');
+const { LifeDb } = require('./life/db');
+const { exportLife, importLife } = require('./life/transfer');
 const { localDateKey } = require('../shared/rng.js');
 
 const ASSETS = path.join(__dirname, '..', '..', 'assets');
@@ -54,6 +59,9 @@ if (!app.requestSingleInstanceLock()) {
 registerSchemes(protocol);
 
 let store;
+let life = null; // life.db; null if it couldn't be opened (the rest of the app still works)
+let lifeError = null;
+let backups;
 let stats;
 let ratings;
 let bank;
@@ -343,6 +351,22 @@ app.on('second-instance', showWindow);
 
 app.whenReady().then(() => {
   const dir = app.getPath('userData'); // %APPDATA%/Mind Gym
+  // Order matters: finish a restore, save a copy of what's there, and only then open anything.
+  backups = new Backups(dir);
+  configureRecovery({ findBackup: (name, ok) => backups.find(name, ok), onIssue: () => broadcast('storage:issues', storageIssues()) });
+  const attempt = (what, fn) => { try { return fn(); } catch (err) { console.error(`${what}:`, err); report({ kind: 'backup-failed', file: what, detail: err.message }); return null; } };
+  attempt('restore', () => backups.applyPending());
+  attempt('first backup', () => { if (!fs.existsSync(path.join(dir, LIFE_DB)) && !backups.list().length) backups.create('first'); });
+  attempt('daily backup', () => backups.daily());
+  try {
+    life = new LifeDb(dir, { findDb: () => backups.findDb(), backupFirst: () => backups.create('before'), report });
+  } catch (err) {
+    console.error('life.db:', err);
+    lifeError = err.message;
+    report({ kind: 'life-closed', file: LIFE_DB, detail: err.message });
+  }
+  setInterval(() => attempt('daily backup', () => backups.daily()), 30 * 60 * 1000); // a PC that never restarts
+
   store = new Store(dir, { firstRun: ME.preview ? PREVIEW_DEFAULTS : {} });
   if (store.get().relaunchHidden) { // restarted by an idle-time update
     START_HIDDEN = true;
@@ -425,7 +449,11 @@ app.whenReady().then(() => {
     testReminder: () => fireReminder({ time: new Date().toTimeString().slice(0, 5), mandatory: false, repeat: false }, { test: true }),
     appInfo: () => ({ name: ME.name, preview: ME.preview, dev: DEV, onBattery: powerMonitor.isOnBatteryPower(), softwareRendering: !/^enabled/.test(app.getGPUFeatureStatus().gpu_compositing || '') }),
   };
-  registerCoreIpc(deps);
+  registerCoreIpc({
+    ...deps, dir, backups, storageIssues,
+    life: { get: () => life, error: () => lifeError, exportLife: () => exportLife(life.db), importLife },
+    relaunch: () => { quitting = true; app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--hidden') }); app.quit(); },
+  });
   registerGymIpc(deps);
   powerMonitor.on('on-battery', () => broadcast('power:battery', true));
   powerMonitor.on('on-ac', () => broadcast('power:battery', false));
@@ -448,3 +476,5 @@ app.on('window-all-closed', () => {
   // the window only really closes when quitting or with "Close quits Mind Gym"
   if (!store || quitting || closeAction() === 'quit') app.quit();
 });
+
+app.on('will-quit', () => life?.close());

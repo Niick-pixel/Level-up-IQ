@@ -1,8 +1,8 @@
 // Optional API keys (YouTube Data API, NASA, Anthropic), encrypted with Electron's safeStorage (DPAPI on
 // Windows) in <userData>/secrets.bin. Never written to settings.json, never sent to the page:
 // the UI only learns whether a key is set.
-const fs = require('fs');
 const path = require('path');
+const { readJson, writeAtomic } = require('./json-file');
 
 const NAMES = {
   youtube: { label: 'YouTube Data API key', test: /^[A-Za-z0-9_-]{30,60}$/ },
@@ -33,23 +33,23 @@ class Secrets {
   #load() {
     if (this.values) return this.values;
     this.values = {};
+    this.sealed = {}; // keys this Windows account can't open right now: kept, never thrown away
     let stored = this.mem;
     if (this.file) {
-      try { stored = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch { stored = {}; }
+      stored = readJson(this.file, {});
     }
     for (const [name, b64] of Object.entries(stored)) {
       if (!NAMES[name]) continue;
-      try { this.values[name] = this.safe.decryptString(Buffer.from(b64, 'base64')); } catch { /* unreadable: treat as unset */ }
+      try { this.values[name] = this.safe.decryptString(Buffer.from(b64, 'base64')); } catch { this.sealed[name] = b64; }
     }
     return this.values;
   }
 
   #save() {
-    const out = {};
+    const out = { ...this.sealed };
     for (const [name, value] of Object.entries(this.values)) out[name] = this.safe.encryptString(value).toString('base64');
     if (this.file) {
-      fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      fs.writeFileSync(this.file, JSON.stringify(out), { mode: 0o600 });
+      writeAtomic(this.file, JSON.stringify(out));
     } else this.mem = out;
   }
 
@@ -63,6 +63,7 @@ class Secrets {
     if (!this.available()) throw new Error('This system can’t encrypt secrets, so keys can’t be stored.');
     const v = String(value || '').trim();
     this.#load();
+    delete this.sealed[name];
     if (!v) delete this.values[name];
     else {
       if (!NAMES[name].test.test(v)) throw new Error(`That doesn’t look like a ${NAMES[name].label}.`);

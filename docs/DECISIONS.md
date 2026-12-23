@@ -16,3 +16,14 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Mind Gym Preview** starts quiet: no reminders, no start with Windows, no tray icon, no updates.
 - **Fonts:** Inter (text, named in the updated brief), Sofia Sans Extra Condensed (figures and titles) and Spline Sans Mono (labels), all under the SIL Open Font License. Icons are Lucide (ISC).
 - **The supplied glass kit is still missing.** The updated brief says `glass.js` and `glass.css` are attached, but only the brief arrived. Our own lens stays until they do. The parts that don't depend on the kit are in: suggested blur values, quieter glass when the window loses focus, Inter, open icons, anime.js behind `ui/motion.js`.
+
+## Phase 2: storage
+
+- **Damaged files are kept, never overwritten**, as `name.corrupt-<date>`. The newest good backup takes their place and the app says so in plain words. A single line torn by a crash is cleaned up without a warning.
+- **A file that can't be opened** (another program holds it) is left alone, and nothing is saved over it until the next start.
+- **Backups:** one a day, 14 kept. Extra copies before a restore, import or database upgrade, 10 kept. The 1.3 files are copied before 2.0 touches anything, and that copy is never deleted.
+- **Restore and import apply at the next start**, before anything is open, after a safety copy. So a restore can be undone, and a crash halfway finishes by itself.
+- **Doses are written twice**, in `life.db` and in `doses.jsonl`. A restore never removes a dose.
+- **Exports leave out saved API keys**: Windows only opens them on the account that saved them. The export isn't encrypted, and the app says so.
+- **"Your data" sits in Settings** for now. It also appears on Me in Phase 6, as the brief asks.
+- **A newer `life.db` is refused, not opened**, so an older app can't damage it.

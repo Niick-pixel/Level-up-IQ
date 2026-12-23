@@ -40,6 +40,11 @@ jobs:
         with:
           name: screenshots
           path: smoke/
+      - name: Upgrade a real 1.3.0 data folder
+        run: |
+          git fetch --depth 1 origin tag v1.3.0
+          npm run upgrade:check
+        timeout-minutes: 5
       - run: npm run dist:preview
       - uses: actions/upload-artifact@v5
         with:
