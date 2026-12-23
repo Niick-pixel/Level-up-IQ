@@ -67,3 +67,15 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The heatmap doesn't count medicine**: taking it isn't a score.
 - **"Copy for Claude" is built by a function that only takes the wheel, the word and the goals.** Medicine and mood can't slip in, because they are never passed to it. A test checks this.
 - **The next year** is offered in December. Your open goals come along only if you say so.
+
+## Phase 6: Maps, Notes, Me
+
+- **One map a year.** Ideas are bubbles; opening one shows its own mind map. It's one tree underneath, so an export has everything.
+- **Undo in a map is a copy of the map**, up to 100 steps, and lasts until you close the app. What an idea became (a task, habit or goal) is not undone from the map.
+- **Tab means "one deeper" on the map**, so Shift+Tab is how you leave it. The page says so.
+- **Tags are what you write as `#word`** in a note. There's no separate field to keep in step.
+- **An empty note isn't kept**, and neither is a daily note you opened and didn't write in.
+- **Markdown never becomes HTML.** It's read into data and drawn as elements, and links only open if they start with `https://`.
+- **Patterns** need 21 days where both things were noted and a clear link (a rank correlation with a strict limit, because six pairs are checked at once). Random numbers trigger it less than 3 % of the time per pair; a test checks that. Medicine is left out completely.
+- **Backup, restore and export moved to Me.** Settings has a link. Me still opens when the Life database doesn't, because that's when you need it.
+- **Search in Life includes medicine names**, so they can also appear when you search both spaces with `Ctrl+Shift+K`.

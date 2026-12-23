@@ -165,7 +165,7 @@ async function main() {
   state.settings = settings;
   root.dataset.theme = settings.theme;
   document.title = info.name;
-  spaces.life = life({ dev: info.dev });
+  spaces.life = life();
   spaces.gym = gym;
   routes = [...spaces.life.routes, ...gym.routes, ...routes];
   if (info.dev) routes.push([/^\/dev\/glass$/, 'dev', async (v, p) => (await import('./dev/glass.js')).renderGallery(v, p)]);

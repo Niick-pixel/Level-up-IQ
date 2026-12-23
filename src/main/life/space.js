@@ -1,6 +1,8 @@
 // Life, put together: what Today shows, what quick capture saves, what reminds you and how hard.
 const { Plans, LEVELS, TIME } = require('./plans');
 const { Day } = require('./day');
+const { Notes } = require('./notes');
+const { Maps } = require('./maps');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
@@ -18,6 +20,8 @@ class LifeSpace {
     Object.assign(this, { life, meds, now, changed });
     this.plans = new Plans(life, { now });
     this.day = new Day(life, { now });
+    this.notes = new Notes(life, { now });
+    this.maps = new Maps(life, { now });
     this.version = 0;
   }
 
@@ -113,6 +117,50 @@ class LifeSpace {
   dayView(d) {
     const metric = (k) => this.day.metric(d, k);
     return { date: d, plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
+  }
+
+  // --- Me and search
+
+  /** Every noted number by day, plus the share of habits done. Medicine is left out on purpose. */
+  trends(days = 90) {
+    const to = this.day.today(); const n = Math.min(400, Math.max(7, Math.round(Number(days)) || 90)); const from = addDays(to, 1 - n);
+    const out = {}; const at = (d) => (out[d] ||= {});
+    for (const r of this.day.metrics(from, to)) at(r.date)[r.kind] = r.value;
+    const habits = this.life.db.prepare('SELECT * FROM habits WHERE archived_at IS NULL').all().map((h) => ({ rule: JSON.parse(h.rule_json), start: keyOf(new Date(h.created_at)), done: new Set(this.life.db.prepare('SELECT date FROM habit_log WHERE habit_id = ? AND date BETWEEN ? AND ?').all(h.id, from, to).map((r) => r.date)) })).filter((h) => h.rule.freq !== 'times');
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      const due = habits.filter((h) => h.done.has(d) || (d >= h.start && occursOn(h.rule, h.start, d)));
+      if (due.length && (d < to || due.every((h) => h.done.has(d)))) at(d).habits = due.filter((h) => h.done.has(d)).length / due.length; // today isn't over
+    }
+    return { from, to, days: out, goals: this.day.goals() };
+  }
+
+  /** Searches everything in Life. Accents and capitals don't matter. */
+  find(q) {
+    const fold = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const words = fold(str(q, 200)).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const has = (s) => { const f = fold(s); return words.every((w) => f.includes(w)); };
+    const all = (sql) => this.life.db.prepare(sql).all(); const out = []; const today = this.day.today();
+    const add = (rows, make, max = 6) => out.push(...rows.slice(0, max).map(make));
+    add(all('SELECT id, title, start_date AS date, rule_json FROM plans WHERE deleted_at IS NULL ORDER BY start_date DESC').filter((r) => has(r.title)), (r) => {
+      const next = r.rule_json ? this.plans.between(today, addDays(today, 40)).find((p) => p.id === r.id)?.on : null; // the next time, not the first one ever
+      return { label: r.title, kind: `Plan, ${next || r.date}`, href: `#/life/week?from=${next || r.date}` };
+    });
+    add(all('SELECT text, done_at FROM list_items ORDER BY created_at DESC').filter((r) => !r.done_at && has(r.text)), (r) => ({ label: r.text, kind: 'The List', href: '#/life/today' }));
+    add(all('SELECT name FROM habits WHERE archived_at IS NULL').filter((r) => has(r.name)), (r) => ({ label: r.name, kind: 'Habit', href: '#/life/today' }));
+    add(all('SELECT title, next_action, year FROM goals ORDER BY year DESC').filter((r) => has(`${r.title} ${r.next_action || ''}`)), (r) => ({ label: r.title, kind: `Goal, ${r.year}`, href: `#/life/year?y=${r.year}` }));
+    add(this.notes.list({ q }), (n) => ({ label: n.title || n.preview || 'Untitled', kind: 'Note', href: `#/life/notes?id=${n.id}` }), 8);
+    add(all('SELECT n.id, n.text, m.year FROM map_nodes n JOIN maps m ON m.id = n.map_id WHERE n.parent_id IS NOT NULL').filter((r) => has(r.text)), (r) => ({ label: r.text, kind: `Map, ${r.year}`, href: `#/life/maps?y=${r.year}&node=${r.id}` }));
+    if (this.meds) add(this.meds.list().filter((m) => has(m.name)), (m) => ({ label: m.name, kind: 'Medicine', href: '#/life/meds' }));
+    return out;
+  }
+
+  /** What a note can be linked to. */
+  linkable(q) {
+    const today = this.day.today(); const f = str(q, 100).toLowerCase(); const seen = new Set();
+    const goals = this.day.year(Number(today.slice(0, 4))).goals.map((g) => ({ kind: 'goal', id: g.id, title: g.title, when: 'Goal' }));
+    const plans = this.plans.between(addDays(today, -14), addDays(today, 60)).filter((p) => !seen.has(p.id) && seen.add(p.id)).map((p) => ({ kind: 'plan', id: p.id, title: p.title, when: p.on }));
+    return [...goals, ...plans].filter((x) => x.title.toLowerCase().includes(f)).slice(0, 40);
   }
 
   // --- capture

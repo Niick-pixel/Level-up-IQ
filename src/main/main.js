@@ -459,7 +459,18 @@ function startAlarms(dir, { ipcMain: ipc }) {
   });
 
   capture = createCapture({ BrowserWindow, screen, globalShortcut, ipcMain: ipc, appUrl, icon: path.join(ASSETS, 'icon.png'), theme: () => store.get().theme, themeBg: () => (THEMES[store.get().theme] || THEMES.night).bg, isQuitting: () => quitting, space, saved: () => alarms.check() });
-  registerSpaceIpc({ ipcMain: ipc, space, alarms, capture });
+  /** A map or a note, saved where you say. */
+  const saveFile = async (name, kind, data) => {
+    const [ext, label] = { png: ['png', 'Picture'], md: ['md', 'Markdown'] }[kind] || [];
+    if (!ext || typeof data !== 'string' || data.length > 80e6) throw new Error('That can’t be saved.');
+    const bytes = ext === 'png' ? Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64') : Buffer.from(data, 'utf8');
+    if (ext === 'png' && bytes.readUInt32BE(0) !== 0x89504e47) throw new Error('That can’t be saved.');
+    const { canceled, filePath } = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').trim() || 'Mind Gym'}.${ext}`), filters: [{ name: label, extensions: [ext] }] });
+    if (canceled || !filePath) return null;
+    fs.writeFileSync(filePath, bytes);
+    return path.basename(filePath);
+  };
+  registerSpaceIpc({ ipcMain: ipc, space, alarms, capture, saveFile });
   if (space && !DEMO) capture.setKey(space.me().captureKey);
 
   // Windows can change its time zone while we run; Node keeps the old one until told to look again.

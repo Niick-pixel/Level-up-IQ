@@ -51,6 +51,13 @@ export const askScope = (verb) => sheet((close) => [h('h2', {}, `${verb} which o
 
 export const undoToast = (text, undo) => toast([text, ' ', h('button', { class: 'btn small', type: 'button', style: { marginLeft: '10px' }, onclick: (e) => { e.currentTarget.closest('.toast').remove(); act(undo)(); } }, 'Undo')], 7000);
 
+/** The notes linked to a plan or goal, and a button to write one. */
+export function aboutRow(kind, id, title, close = () => {}) {
+  const life = window.api.life; const box = h('div', { class: 'chips', style: { margin: '10px 0' } }); const go = (n) => { close(); location.hash = `#/life/notes?id=${n}`; };
+  life.notesAbout(kind, id).then((xs) => fill(box, xs.map((n) => h('button', { class: 'chip', type: 'button', onclick: () => go(n.id) }, icon('notes'), ' ', n.title || n.preview || 'Untitled')), h('button', { class: 'chip', type: 'button', onclick: act(async () => go(await life.addNote({ title, link: { kind, id } }))) }, icon('plus'), ' Write a note'))).catch(() => {});
+  return box;
+}
+
 /** Adds a plan (p = { date, time?, title? }) or changes one (p.id set). */
 export function planForm(p) {
   const life = window.api.life; const isNew = !p.id;
@@ -87,7 +94,7 @@ export function planForm(p) {
     });
     return h('form', { class: 'med-form', onsubmit: save }, h('h2', {}, isNew ? 'New plan' : 'Change this plan'), field('What', title),
       h('div', { class: 'two three' }, field('Day', date), field('Time', time), field('How long', long)), h('div', { class: 'two' }, repeat, field('Until (optional)', until)), level,
-      h('details', { open: Boolean(p.notes) }, h('summary', {}, 'Notes'), notes), msg,
+      h('details', { open: Boolean(p.notes) }, h('summary', {}, 'Details'), notes), isNew ? null : aboutRow('plan', p.id, p.title, close), msg,
       h('div', { class: 'actions' }, isNew ? null : h('button', { class: 'btn danger', type: 'button', style: { marginRight: 'auto' }, onclick: remove }, 'Delete'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit' }, isNew ? 'Add' : 'Save')));
   }, { cls: 'wide', label: isNew ? 'New plan' : 'Change this plan' });
 }

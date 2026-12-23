@@ -8,9 +8,9 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const answerOpts = (o) => ({ ...(Number.isFinite(obj(o).at) && { at: o.at }), confirmed: obj(o).confirmed === true });
 
 /** Today, plans, habits and the rest. `space` is null when life.db couldn't be opened. */
-function registerSpaceIpc({ ipcMain, space, alarms, capture }) {
+function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile }) {
   const on = (name, fn, { quiet = false } = {}) => ipcMain.handle(`life:${name}`, async (_e, ...a) => {
-    if (!space) throw new Error('Your Life data couldn’t be opened. Settings → Your data has your backups.');
+    if (!space) throw new Error('Your Life data couldn’t be opened. Me → Your data has your backups.');
     const r = await fn(...a);
     if (!quiet) { space.touch(); alarms.check(); }
     return r;
@@ -33,6 +33,24 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture }) {
   read('day', (d) => space.dayView(d));
   on('wheel', (m, scores) => day.setWheel(str(m, 7), obj(scores)));
   on('startYear', (y, o) => day.startYear(Math.round(Number(y)), { carry: obj(o).carry === true }));
+  read('trends', (n) => space.trends(n));
+  read('find', (q) => space.find(q));
+  read('map', (y) => space.maps.forYear(Math.min(2200, Math.max(1900, Math.round(Number(y)) || new Date().getFullYear()))));
+  read('saveMap', (i, nodes) => space.maps.save(id(i), nodes)); // only the Maps page shows it, so nothing else redraws
+  const { notes } = space || {};
+  read('notes', (o) => ({ notes: notes.list({ q: str(obj(o).q), tag: str(obj(o).tag, 60) }), tags: notes.tags() }));
+  read('note', (i) => notes.get(id(i)));
+  read('addNote', (x) => notes.create(obj(x)));
+  read('saveNote', (i, x) => notes.save(id(i), obj(x)));
+  read('pinNote', (i, yes) => notes.pin(id(i), yes === true));
+  read('dailyNote', (d, t) => notes.daily(d, str(t)));
+  read('removeNote', (i) => notes.remove(id(i)));
+  read('restoreNote', (n) => notes.restore(obj(n)));
+  read('linkNote', (i, k, r) => notes.link(id(i), str(k, 10), id(r)));
+  read('unlinkNote', (i, k, r) => notes.unlink(id(i), str(k, 10), id(r)));
+  read('notesAbout', (k, r) => notes.about(str(k, 10), id(r)));
+  read('linkable', (q) => space.linkable(q));
+  read('saveFile', (name, kind, data) => saveFile(str(name, 80), kind, data));
   on('addPlan', (x) => space.addPlan(obj(x)));
   on('editPlan', (i, d, patch, scope) => space.editPlan(id(i), d, obj(patch), scope));
   on('removePlan', (i, d, scope) => space.removePlan(id(i), d, scope));
