@@ -2,13 +2,15 @@
 import { h } from '../ui/dom.js';
 import { renderToday } from './today.js';
 import { renderMeds } from './meds.js';
+import { renderWeek } from './week.js';
+import { renderYear } from './year.js';
 
 // A page joins the menu when it works. The Preview also lists the ones still to come, so the whole
 // menu can be judged, and says so plainly when you open one.
 const PAGES = [
   { id: 'today', label: 'Today', render: renderToday },
-  { id: 'week', label: 'Week', phase: 5 },
-  { id: 'year', label: 'Year', phase: 5 },
+  { id: 'week', label: 'Week', render: renderWeek },
+  { id: 'year', label: 'Year', render: renderYear },
   { id: 'maps', label: 'Maps', phase: 6 },
   { id: 'notes', label: 'Notes', phase: 6 },
   { id: 'meds', label: 'Meds', render: renderMeds },

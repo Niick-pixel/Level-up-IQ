@@ -28,6 +28,11 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture }) {
   on('goals', (p) => day.setGoals(obj(p)));
 
   read('plans', (from, to) => plans.between(from, to));
+  read('week', (start) => space.week(start));
+  read('year', (y) => space.yearPage(Math.round(Number(y))));
+  read('day', (d) => space.dayView(d));
+  on('wheel', (m, scores) => day.setWheel(str(m, 7), obj(scores)));
+  on('startYear', (y, o) => day.startYear(Math.round(Number(y)), { carry: obj(o).carry === true }));
   on('addPlan', (x) => space.addPlan(obj(x)));
   on('editPlan', (i, d, patch, scope) => space.editPlan(id(i), d, obj(patch), scope));
   on('removePlan', (i, d, scope) => space.removePlan(id(i), d, scope));

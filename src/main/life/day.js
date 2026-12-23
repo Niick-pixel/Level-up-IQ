@@ -8,6 +8,7 @@ const DAY = 86400000;
 const LIMITS = { water: [0, 40], sleep_min: [0, 1440], move_min: [0, 1440], mood: [1, 5], energy: [1, 5] };
 const MILESTONES = [1, 3, 7, 14, 21, 30, 60, 90, 120, 180, 270, 365, 500, 730, 1000, 1500, 2000];
 const GOALS = { water: 8, sleepMin: 480, moveMin: 30, pages: 20 };
+const AREAS = ['body', 'mind', 'work', 'money', 'love', 'family', 'fun', 'growth'];
 const text = (v, max, ask) => { const s = String(v ?? '').trim().slice(0, max); if (!s && ask) throw new Error(ask); return s; };
 const date = (v) => { if (!isDate(v)) throw new Error('That isn’t a date.'); return v; };
 
@@ -201,6 +202,42 @@ class Day {
   restoreGoal(g) { this.#q('INSERT OR IGNORE INTO goals VALUES (?, ?, ?, ?, ?, ?)').run(String(g.id).slice(0, 60), Number(g.year), text(g.title, 200, 'Empty.'), text(g.next_action, 200) || null, g.done_at ? Number(g.done_at) : null, Number(g.position) || 0); }
 
   setMainGoal(y, id) { this.#q('INSERT INTO years (year, main_goal_id) VALUES (?, ?) ON CONFLICT(year) DO UPDATE SET main_goal_id = excluded.main_goal_id').run(Number(y), id || null); }
+
+  // --- the wheel and the heatmap
+
+  /** One snapshot a month: { '2026-12': { body: 6, ... } }, oldest first. */
+  wheels() { const out = {}; for (const r of this.#q('SELECT * FROM wheel ORDER BY month').all()) (out[r.month] ||= {})[r.area] = r.score; return out; }
+
+  setWheel(month, scores) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('That isn’t a month.');
+    this.life.tx(() => {
+      for (const area of AREAS) if (scores[area] != null) {
+        const v = Math.round(Number(scores[area]) * 2) / 2;
+        if (!(v >= 0 && v <= 10)) throw new Error('Scores go from 0 to 10.');
+        this.#q('INSERT INTO wheel VALUES (?, ?, ?) ON CONFLICT(month, area) DO UPDATE SET score = excluded.score').run(month, area, v);
+      }
+    });
+  }
+
+  /** How much was done on each day of a year. Medicine isn't counted: it isn't an achievement. */
+  heat(y) {
+    const a = `${y}-01-01`; const b = `${y}-12-31`; const out = {};
+    const add = (d) => { if (d >= a && d <= b) out[d] = (out[d] || 0) + 1; };
+    for (const r of this.#q('SELECT date FROM plan_done WHERE date BETWEEN ? AND ?').all(a, b)) add(r.date);
+    for (const r of this.#q('SELECT date FROM habit_log WHERE date BETWEEN ? AND ?').all(a, b)) add(r.date);
+    for (const r of this.#q('SELECT date FROM top_three WHERE done_at IS NOT NULL AND date BETWEEN ? AND ?').all(a, b)) add(r.date);
+    for (const r of this.#q('SELECT done_at FROM list_items WHERE done_at IS NOT NULL').all()) add(keyOf(new Date(r.done_at)));
+    return out;
+  }
+
+  /** Starts the next year; unfinished goals can come along. */
+  startYear(y, { carry = false } = {}) {
+    const n = this.#q('SELECT count(*) n FROM goals WHERE year = ?').get(y).n;
+    this.life.tx(() => {
+      this.#q('INSERT OR IGNORE INTO years (year) VALUES (?)').run(y);
+      if (carry && !n) for (const g of this.year(y - 1).goals.filter((x) => !x.done_at)) this.saveGoal(y, { title: g.title, nextAction: g.next_action });
+    });
+  }
 
   year(y) {
     const r = this.#q('SELECT * FROM years WHERE year = ?').get(y);

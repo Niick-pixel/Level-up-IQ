@@ -83,6 +83,38 @@ class LifeSpace {
     };
   }
 
+  // --- week and year
+
+  week(start) {
+    const days = [...Array(7)].map((_, i) => addDays(start, i)); const end = days[6]; const today = this.day.today();
+    const plans = this.plans.between(start, end);
+    const doses = this.meds ? days.flatMap((d) => this.meds.day(d).map((x) => ({ date: d, time: x.local?.slice(11) || null, name: x.name, state: x.answer?.type || (x.at <= this.now() ? 'open' : 'later'), late: x.answer?.type === 'taken' && !x.asNeeded ? Math.max(0, Math.round((x.answer.takenAt - x.at) / 60000)) : null, asNeeded: Boolean(x.asNeeded), due: x.at <= this.now() }))) : [];
+    const nums = this.day.metrics(start, end); const of = (k) => nums.filter((n) => n.kind === k).map((n) => n.value); const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+    const past = days.filter((d) => d <= today);
+    let due = 0; let did = 0;
+    for (const h of this.life.db.prepare('SELECT * FROM habits WHERE archived_at IS NULL').all()) {
+      const rule = JSON.parse(h.rule_json); const from = keyOf(new Date(h.created_at));
+      const done = new Set(this.life.db.prepare('SELECT date FROM habit_log WHERE habit_id = ? AND date BETWEEN ? AND ?').all(h.id, start, end).map((r) => r.date));
+      if (rule.freq === 'times') { if (past.length && from <= end) { due += rule.times; did += Math.min(rule.times, done.size); } } else { const on = past.filter((d) => occursOn(rule, from < start ? from : start, d) && (d >= from || done.has(d))); due += on.length; did += on.filter((d) => done.has(d)).length; }
+    }
+    const must = doses.filter((d) => !d.asNeeded && d.due);
+    return {
+      days, today, plans, doses, me: this.me(),
+      numbers: {
+        plans: [plans.filter((p) => p.doneAt).length, plans.filter((p) => p.on <= today).length], habits: [did, due], sleep: of('sleep_min').length ? sum(of('sleep_min')) / of('sleep_min').length : null, move: sum(of('move_min')), water: of('water').length ? sum(of('water')) / of('water').length : null,
+        pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date BETWEEN ? AND ?').get(start, end).n, doses: [must.filter((d) => d.state === 'taken' && d.late <= 30).length, must.length],
+      },
+    };
+  }
+
+  yearPage(y) { return { ...this.day.year(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
+
+  /** One day in short, for the heatmap. */
+  dayView(d) {
+    const metric = (k) => this.day.metric(d, k);
+    return { date: d, plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
+  }
+
   // --- capture
 
   parse(text) { return parseLine(str(text, 500), { now: new Date(this.now()) }); }

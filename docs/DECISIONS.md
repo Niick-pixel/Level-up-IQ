@@ -58,3 +58,12 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Quick capture is solid, not glass**: a see-through window over the desktop can't blur what's behind it in a way that works on every Windows version. Unsure lines need Enter twice.
 - **If another program owns the shortcut** the app says so and keeps the one that worked.
 - **The microphone button explains `Win+H`.** I left out the Whisper download: Windows already does this for free, in both languages.
+
+## Phase 5: Week and Year
+
+- **Seven days, Monday first.** Plans without a time sit above the day; doses are thin lines you can't drag, because a medicine time shouldn't move by accident.
+- **Moving a repeating plan to another day** asks which ones, like every other change.
+- **"Doses on time"** means answered as taken within 30 minutes. Skipped, open and late ones count against it; as-needed medicine isn't counted.
+- **The heatmap doesn't count medicine**: taking it isn't a score.
+- **"Copy for Claude" is built by a function that only takes the wheel, the word and the goals.** Medicine and mood can't slip in, because they are never passed to it. A test checks this.
+- **The next year** is offered in December. Your open goals come along only if you say so.
