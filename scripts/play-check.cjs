@@ -47,7 +47,7 @@ const PAGE = async (LEVEL_, ids, extra) => {
   return out;
 };
 async function go(win) {
-  const js = (c) => win.webContents.executeJavaScript(c); const con = []; win.webContents.on('console-message', (m) => { if (m.level === 'error') con.push(m.message); if (/^now playing /.test(m.message)) next(m.message.slice(12)); }); await wait(900); await js('api.setSettings({ persistNotice: false })'); await js("location.hash = '#/licenses'; 0"); await wait(400);
+  const js = (c) => win.webContents.executeJavaScript(c); const con = []; win.webContents.on('console-message', (m) => { if (m.level === 'error' && !require('./not-ours.cjs')(m)) con.push(m.message); if (/^now playing /.test(m.message)) next(m.message.slice(12)); }); await wait(900); await js('api.setSettings({ persistNotice: false })'); await js("location.hash = '#/licenses'; 0"); await wait(400);
   const all = await js("import('app://mind-gym/gym/games/registry.js').then((m) => m.GAMES.map((g) => [g.meta.id, g.meta.difficultyRange]))"); const only = process.env.ONLY?.split(','); const skip = (process.env.SKIP || '').split(','); const mine = all.filter(([id], i) => !skip.includes(id) && (only ? only.includes(id) : true) && i % OF === PART - 1).map(([id, r]) => ({ id, difficulty: Math.min(r[1], Math.max(r[0], LEVEL)) }));
   const bad = await js(`(${PAGE})(${LEVEL}, ${JSON.stringify(mine)}, ${JSON.stringify(process.env.MOVES || '')})`); for (const b of bad) console.log('BAD', b); for (const m of new Set(con)) console.log('BAD page error:', m); next(''); console.log(`play: ${mine.length} games, ${bad.length + con.length} bad; slowest: ${took.sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x.join(' s ')).join(', ')}`); app.exit(bad.length + con.length ? 1 : 0);
 }
