@@ -10,7 +10,7 @@ const lock = app.requestSingleInstanceLock.bind(app); app.requestSingleInstanceL
 const end = (word, code) => { console.log(`${word}: ${steps.join(', ')}`); app.exit(code); };
 setTimeout(async () => {
   const c = win && !win.isDestroyed() ? win.webContents : null; const page = c ? await Promise.race([c.executeJavaScript('document.readyState + " " + document.getElementById("view")?.innerText.length', true).catch((e) => String(e)), new Promise((r) => { setTimeout(() => r('no answer'), 2000); })]) : 'no window';
-  end(`STOOD STILL after ${Date.now() - t0} ms, page: ${page}, loading: ${c?.isLoading()}, process ${c?.getOSProcessId()}, ${app.getAppMetrics().map((m) => m.serviceName || m.type).join('+')}`, 2);
+  end(`STOOD STILL after ${Date.now() - t0} ms, page: ${page}, ${c?.getURL()}, loading: ${c?.isLoading()}, process ${c?.getOSProcessId()}, ${app.getAppMetrics().map((m) => m.serviceName || m.type).join('+')}`, 2);
 }, Number(process.env.LIMIT) || 30000);
 for (const e of ['will-finish-launching', 'ready', 'before-quit', 'will-quit']) app.on(e, () => step(e));
 app.on('child-process-gone', (_e, d) => step(`${d.serviceName || d.type} gone (${d.reason})`));
@@ -21,7 +21,7 @@ app.on('browser-window-created', (_e, w) => { // the alarm and quick capture hav
   for (const e of ['dom-ready', 'did-finish-load', 'unresponsive']) c.on(e, () => step(`${name} ${e}`));
   c.on('did-fail-load', (_x, code, what) => step(`${name} FAILED ${code} ${what}`)); c.on('render-process-gone', (_x, d) => step(`${name} gone (${d.reason})`)); w.once('ready-to-show', () => step(`${name} ready-to-show`));
   c.once('did-finish-load', async () => {
-    if (!c.getURL().endsWith('mind-gym/index.html')) return;
+    if (!c.getURL().split('#')[0].endsWith('mind-gym/index.html')) return;
     while (!(await c.executeJavaScript('Boolean(document.querySelector("#view h1"))'))) await new Promise((r) => { setTimeout(r, 30); });
     step('Home'); await c.executeJavaScript('api.setSettings({ persistNotice: false }).then(() => 1)'); step('setting saved'); end('ok', 0);
   });

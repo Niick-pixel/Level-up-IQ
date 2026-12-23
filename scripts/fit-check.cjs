@@ -27,7 +27,7 @@ const measure = `(() => { const v = document.getElementById('view'); const out =
   const z = v.querySelector('.staged')?.style.zoom; const dots = document.querySelectorAll('.pager:not([hidden]) .dots-row button').length;
   return { out: [...new Set(out)], pages: dots || 1, zoom: z ? Number(z) : 1 }; })()`;
 
-app.on('browser-window-created', (_e, win) => { const c = win.webContents; c.on('did-start-loading', () => { if (!page) now('a window is loading'); }); c.on('render-process-gone', (_x, d) => console.log('BAD the page crashed:', d.reason, at)); c.on('unresponsive', () => console.log('BAD the page stopped answering:', at)); win.webContents.once('did-finish-load', () => { if (win.webContents.getURL().endsWith('mind-gym/index.html')) { page = c; now('loaded'); go(win).catch((err) => { console.log('BAD', err); app.exit(1); }); } }); });
+app.on('browser-window-created', (_e, win) => { const c = win.webContents; c.on('did-start-loading', () => { if (!page) now('a window is loading'); }); c.on('render-process-gone', (_x, d) => console.log('BAD the page crashed:', d.reason, at)); c.on('unresponsive', () => console.log('BAD the page stopped answering:', at)); win.webContents.once('did-finish-load', () => { if (win.webContents.getURL().split('#')[0].endsWith('mind-gym/index.html')) { page = c; now('loaded'); go(win).catch((err) => { console.log('BAD', err); app.exit(1); }); } }); });
 
 async function go(win) {
   const js = (c) => win.webContents.executeJavaScript(c); let bad = 0; let n = 0;
