@@ -69,6 +69,20 @@ import { meta as sudoku } from './sudoku/logic.js';
 import { meta as reversi } from './reversi/logic.js';
 import { meta as checkers } from './checkers/logic.js';
 import { meta as mancala } from './mancala/logic.js';
+import { meta as killerSudoku } from './killer-sudoku/logic.js';
+import { meta as starBattle } from './star-battle/logic.js';
+import { meta as nurikabe } from './nurikabe/logic.js';
+import { meta as hitori } from './hitori/logic.js';
+import { meta as shikaku } from './shikaku/logic.js';
+import { meta as numberlink } from './numberlink/logic.js';
+import { meta as battleships } from './battleships/logic.js';
+import { meta as yajilin } from './yajilin/logic.js';
+import { meta as heyawake } from './heyawake/logic.js';
+import { meta as sokoban } from './sokoban/logic.js';
+import { meta as lightsOut } from './lights-out/logic.js';
+import { meta as pegSolitaire } from './peg-solitaire/logic.js';
+import { meta as riverCrossing } from './river-crossing/logic.js';
+import { meta as waterJugs } from './water-jugs/logic.js';
 import { TATHAM } from './tatham/logic.js';
 
 const G = (meta, load) => ({ meta, load });
@@ -111,6 +125,20 @@ export const GAMES = [
   G(hanoi, () => import('./hanoi/index.js')),
   G(syllogism, () => import('./syllogism/index.js')),
   G(fallacy, () => import('./fallacy/index.js')),
+  G(killerSudoku, () => import('./killer-sudoku/index.js')),
+  G(starBattle, () => import('./star-battle/index.js')),
+  G(nurikabe, () => import('./nurikabe/index.js')),
+  G(hitori, () => import('./hitori/index.js')),
+  G(shikaku, () => import('./shikaku/index.js')),
+  G(numberlink, () => import('./numberlink/index.js')),
+  G(battleships, () => import('./battleships/index.js')),
+  G(yajilin, () => import('./yajilin/index.js')),
+  G(heyawake, () => import('./heyawake/index.js')),
+  G(sokoban, () => import('./sokoban/index.js')),
+  G(lightsOut, () => import('./lights-out/index.js')),
+  G(pegSolitaire, () => import('./peg-solitaire/index.js')),
+  G(riverCrossing, () => import('./river-crossing/index.js')),
+  G(waterJugs, () => import('./water-jugs/index.js')),
   // language
   G(wordLadder, () => import('./word-ladder/index.js')),
   G(countdownLetters, () => import('./countdown-letters/index.js')),
