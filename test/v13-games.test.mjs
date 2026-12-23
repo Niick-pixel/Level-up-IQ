@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRng } from '../src/shared/rng.js';
 import { validateMeta } from '../src/shared/game-contract.js';
-import * as S from '../src/renderer/games/sudoku/logic.js';
-import * as R from '../src/renderer/games/reversi/logic.js';
-import * as C from '../src/renderer/games/checkers/logic.js';
-import * as M from '../src/renderer/games/mancala/logic.js';
-import * as E from '../src/renderer/games/chess-engine/logic.js';
-import { bestMove, WIN } from '../src/renderer/games/_engine/negamax.js';
+import * as S from '../src/renderer/gym/games/sudoku/logic.js';
+import * as R from '../src/renderer/gym/games/reversi/logic.js';
+import * as C from '../src/renderer/gym/games/checkers/logic.js';
+import * as M from '../src/renderer/gym/games/mancala/logic.js';
+import * as E from '../src/renderer/gym/games/chess-engine/logic.js';
+import { bestMove, WIN } from '../src/renderer/gym/games/_engine/negamax.js';
 
 test('1.3 games: valid metas', () => {
   for (const m of [S.meta, R.meta, C.meta, M.meta]) assert.deepEqual(validateMeta(m), [], m.id);

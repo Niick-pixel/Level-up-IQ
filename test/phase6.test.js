@@ -2,10 +2,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Anthropic = require('@anthropic-ai/sdk').default;
-const { Ai, MODEL, DAILY_LIMIT, onlyQuestions, cleanGrade, cleanQuestions, cleanRiddle } = require('../src/main/ai');
-const { Secrets } = require('../src/main/secrets');
-const { Store } = require('../src/main/store');
-const { isAllowedLink } = require('../src/main/links');
+const { Ai, MODEL, DAILY_LIMIT, onlyQuestions, cleanGrade, cleanQuestions, cleanRiddle } = require('../src/main/gym/ai');
+const { Secrets } = require('../src/main/core/secrets');
+const { Store } = require('../src/main/core/store');
+const { isAllowedLink } = require('../src/main/core/links');
 const { localDateKey } = require('../src/shared/rng.js');
 
 const KEY = `sk-ant-api03-${'x'.repeat(40)}`;

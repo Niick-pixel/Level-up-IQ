@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Chess } from '../node_modules/chess.js/dist/esm/chess.js';
 import { makeRng } from '../src/shared/rng.js';
-import { UNITS, LESSONS, starFen, starPar, puzzlesFor, defenderMove, starsFor, nextLesson } from '../src/renderer/academy/lessons.js';
+import { UNITS, LESSONS, starFen, starPar, puzzlesFor, defenderMove, starsFor, nextLesson } from '../src/renderer/gym/academy/lessons.js';
 
 const pack = JSON.parse(fs.readFileSync(new URL('../assets/packs/lichess-puzzles.json', import.meta.url)));
 const all = LESSONS.flatMap((l) => l.exercises.map((ex) => ({ l, ex })));

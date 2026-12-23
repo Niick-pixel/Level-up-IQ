@@ -102,3 +102,76 @@
 /* Sand's muted text and accent are a little darker than Focus Point's so small text
    and accent buttons pass WCAG AA contrast (checked in test/contrast.test.js). */
 [data-theme="sand"] { --muted: #6c6156; --accent: #a65b33; }
+
+/* ---- 2.0 glass ----
+   --ribbon is the aurora's brightest light; --tint-* and --lens-dim are the layers text sits on.
+   test/glass.test.mjs checks text on them against every colour the aurora can make. */
+[data-theme="night"], :root {
+  --ribbon: #5a4ac4;
+  --figure: #ffe8c7;
+  --gym-accent: #8fe3b4;
+  --gym-ink: #0d2419;
+  --tint-a: rgba(42, 39, 80, 0.7);
+  --tint-b: rgba(20, 20, 38, 0.74);
+  --lens-dim: rgba(18, 18, 34, 0.56);
+  --solid: #1b1b2e;
+  --edge-hi: rgba(255, 255, 255, 0.5);
+  --edge-lo: rgba(255, 255, 255, 0.09);
+  --muted: #b6b3d1;
+  --shadow: rgba(4, 4, 14, 0.42);
+}
+[data-theme="dusk"] {
+  --ribbon: #93406a;
+  --figure: #ffe3cf;
+  --gym-accent: #ffc98a;
+  --gym-ink: #2e1c08;
+  --tint-a: rgba(60, 35, 68, 0.68);
+  --tint-b: rgba(30, 20, 40, 0.76);
+  --lens-dim: rgba(28, 18, 38, 0.6);
+  --solid: #281c36;
+  --edge-hi: rgba(255, 240, 248, 0.5);
+  --edge-lo: rgba(255, 255, 255, 0.09);
+  --muted: #cfbdcb;
+  --shadow: rgba(4, 4, 14, 0.42);
+}
+[data-theme="forest"] {
+  --ribbon: #256f56;
+  --figure: #f8efc9;
+  --gym-accent: #e6d774;
+  --gym-ink: #26220a;
+  --tint-a: rgba(24, 51, 44, 0.68);
+  --tint-b: rgba(12, 24, 21, 0.76);
+  --lens-dim: rgba(12, 24, 21, 0.58);
+  --solid: #162622;
+  --edge-hi: rgba(236, 255, 246, 0.46);
+  --edge-lo: rgba(255, 255, 255, 0.08);
+  --muted: #a9c4b9;
+  --shadow: rgba(4, 4, 14, 0.42);
+}
+[data-theme="sand"] {
+  --ribbon: #ffe2b8;
+  --figure: #33261b;
+  --gym-accent: #1f6f62;
+  --gym-ink: #f4fffb;
+  --tint-a: rgba(255, 253, 249, 0.72);
+  --tint-b: rgba(255, 250, 242, 0.56);
+  --lens-dim: rgba(255, 252, 247, 0.56);
+  --solid: #fbf7f0;
+  --edge-hi: rgba(255, 255, 255, 0.95);
+  --edge-lo: rgba(120, 90, 60, 0.18);
+  --muted: #5f554b;
+  --shadow: rgba(96, 66, 38, 0.16);
+}
+
+/* Gym has its own accent; everything else about the theme stays. */
+html[data-space="gym"] { --accent: var(--gym-accent); --accent-ink: var(--gym-ink); }
+
+:root, [data-theme] {
+  --font-text: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-figure: "Sofia Sans Extra Condensed", "Inter", "Arial Narrow", sans-serif;
+  --font-label: "Spline Sans Mono", ui-monospace, Consolas, monospace;
+  /* a damped spring: overshoots a little, then settles */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --fast: 180ms;
+  --settle: 340ms;
+}

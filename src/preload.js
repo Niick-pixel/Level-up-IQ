@@ -104,6 +104,32 @@ contextBridge.exposeInMainWorld('api', {
   exportStats: call('stats:export'),
   resetStats: call('stats:reset'),
 
+  // medicine
+  meds: {
+    page: call('meds:page'), health: call('meds:health'), save: call('meds:save'), setStatus: call('meds:setStatus'), removeDraft: call('meds:removeDraft'),
+    taken: call('meds:taken'), skip: call('meds:skip'), takeNow: call('meds:takeNow'), undo: call('meds:undo'), correct: call('meds:correct'), history: call('meds:history'),
+    pauseUntil: call('meds:pauseUntil'), settings: call('meds:settings'), parse: call('meds:parse'),
+    testAlarm: call('meds:testAlarm'), heardIt: call('meds:heardIt'), readVolume: call('meds:readVolume'), wakeTest: call('meds:wakeTest'),
+    phoneSetUp: call('meds:phoneSetUp'), phoneLink: call('meds:phoneLink'), phoneTest: call('meds:phoneTest'), phoneHeard: call('meds:phoneHeard'), phoneOn: call('meds:phoneOn'), phoneNew: call('meds:phoneNew'),
+  },
+  onMedsChanged: on('meds:changed'),
+  onAlarmActive: on('alarm:active'),
+
+  // everything else in Life
+  life: Object.fromEntries(['today', 'parse', 'dump', 'save', 'layout', 'me', 'goals', 'plans', 'week', 'year', 'day', 'wheel', 'startYear', 'trends', 'find', 'map', 'saveMap', 'notes', 'note', 'addNote', 'saveNote', 'pinNote', 'dailyNote', 'removeNote', 'restoreNote', 'linkNote', 'unlinkNote', 'notesAbout', 'linkable', 'saveFile', 'addPlan', 'editPlan', 'removePlan', 'donePlan', 'postpone', 'undo', 'metric', 'addMetric', 'addItem', 'editItem', 'removeItem', 'restoreItem', 'top', 'addHabit', 'editHabit', 'archiveHabit', 'habit', 'addBook', 'read', 'finishBook', 'addCounter', 'slip', 'unslip', 'removeCounter', 'line', 'word', 'saveGoal', 'removeGoal', 'restoreGoal', 'mainGoal', 'snoozeNag', 'inBed', 'closeOut', 'captureKey', 'setCaptureKey'].map((n) => [n, call(`life:${n}`)])),
+  onLifeChanged: on('life:changed'),
+  onNag: on('life:nag'),
+
+  // your data
+  dataStatus: call('data:status'),
+  backupNow: call('data:backup'),
+  restoreBackup: call('data:restore'),
+  exportAll: call('data:export'),
+  pickImport: call('data:pickImport'),
+  importPicked: call('data:import'),
+  openDataFolder: call('data:openFolder'),
+  onStorageIssues: on('storage:issues'),
+
   // app
   info: call('app:info'),
   openExternal: call('app:openExternal'),
@@ -116,6 +142,7 @@ contextBridge.exposeInMainWorld('api', {
   onBlur: on('window:blur'),
   onFocus: on('window:focus'),
   onNavigate: on('navigate'),
+  onBattery: on('power:battery'),
   onReminder: on('reminder:fire'),
   reminderStatus: call('reminders:status'),
   snoozeReminder: call('reminders:snooze'),

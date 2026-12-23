@@ -1,0 +1,51 @@
+/* Maps, Notes and Me. */
+.maps { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; height: calc(100vh - 100px); min-height: 480px; }
+.map-title { margin: 0; font-size: 34px; } .map-head { gap: 14px; }
+.map-card { position: relative; padding: 0; overflow: hidden; min-height: 0; }
+.map-stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; outline-offset: -3px; }
+.map-stage.panning { cursor: grabbing; }
+.map-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.map-lines { position: absolute; width: 1px; height: 1px; overflow: visible; fill: none; stroke: color-mix(in srgb, var(--accent) 55%, transparent); stroke-width: 2; }
+.map-node { position: absolute; left: 0; top: 0; display: grid; place-content: center start; justify-items: start; padding: 0 13px; border-radius: 12px; background: var(--solid); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; }
+.map-text { white-space: pre; }
+.map-node.bubble, .map-node.mid { border-radius: 50%; place-content: center; justify-items: center; text-align: center; padding: 0; }
+.map-node.bubble { background: color-mix(in srgb, var(--accent) 20%, var(--solid)); }
+.map-node.mid, .map-node.trunk { background: var(--accent); color: var(--accent-ink); } .map-node.trunk { place-content: center; justify-items: center; }
+.map-node.mid .map-text { font-family: var(--font-figure, inherit); font-size: 64px; line-height: 1; }
+.map-node.at { box-shadow: 0 0 0 3px var(--solid), 0 0 0 6px var(--text); z-index: 1; }
+.map-stage:not(:focus-within) .map-node.at { box-shadow: 0 0 0 3px var(--solid), 0 0 0 5px var(--muted); }
+.map-node.done .map-text { text-decoration: line-through; opacity: 0.7; }
+.map-mark { position: absolute; right: 9px; top: 50%; translate: 0 -50%; line-height: 0; } .map-mark .icon { width: 15px; height: 15px; }
+.map-node.bubble .map-mark { right: auto; top: 13px; translate: 0; }
+.map-fold { position: absolute; right: -13px; top: 50%; translate: 0 -50%; min-width: 24px; padding: 2px 6px; border-radius: 12px; font: 600 12px Inter, sans-serif; text-align: center; background: var(--accent); color: var(--accent-ink); } .map-fold.left { right: auto; left: -13px; }
+.map-node.editing { z-index: 3; } .map-node.editing .map-text { visibility: hidden; }
+textarea.map-edit { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100% + 12px, 210px); min-height: 0; resize: none; overflow: hidden; padding: 8px 12px; border-radius: 12px; font-size: 15px; text-align: inherit; cursor: text; user-select: text; background: var(--solid); color: var(--text); }
+.map-tools { position: absolute; left: 14px; bottom: 14px; gap: 8px; } .maps > p { margin: 0; }
+
+.notes { display: grid; grid-template-columns: 300px 1fr; gap: 14px; height: calc(100vh - 100px); min-height: 440px; }
+.notes aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.note-tags { max-height: 68px; overflow: hidden; } .note-tags:empty { display: none; }
+.note-list { overflow-y: auto; flex: 1; display: grid; gap: 4px; align-content: start; padding: 3px; }
+.note-list button { display: grid; gap: 1px; text-align: left; border: 0; background: none; border-radius: 12px; padding: 9px 12px; min-width: 0; }
+.note-list button > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .note-list .icon { width: 13px; height: 13px; margin-right: 5px; vertical-align: -1px; }
+.note-list button:hover { background: color-mix(in srgb, var(--text) 7%, transparent); } .note-list [aria-current] { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.note-pane { display: flex; flex-direction: column; min-height: 0; margin: 0; gap: 8px; }
+.note-head { display: flex; align-items: center; gap: 4px; } .note-head .small { white-space: nowrap; margin: 0 8px; }
+input[type="text"].note-title { font-size: 24px; font-weight: 700; } .note-head [aria-pressed="true"] { color: var(--accent); }
+.note-pane .chip { display: inline-flex; align-items: center; gap: 6px; } .chip .x { border: 0; background: none; padding: 0; line-height: 0; } .chip .x .icon { width: 13px; height: 13px; }
+.note-body { flex: 1; min-height: 0; overflow-y: auto; } .note-body.writing { overflow: hidden; }
+.note-body textarea { width: 100%; height: 100%; resize: none; border: 0; background: none; padding: 6px; font-size: 16px; line-height: 1.6; }
+.note-body textarea:focus-visible { outline-offset: -2px; }
+.note-empty { margin: auto; text-align: center; max-width: 380px; }
+.md { padding: 6px; font-size: 16px; line-height: 1.6; max-width: 72ch; overflow-wrap: anywhere; user-select: text; }
+.md > * { margin: 0 0 12px; } .md h2 { font-size: 26px; margin-top: 18px; } .md h3 { font-size: 21px; } .md h4, .md h5 { font-size: 17px; }
+.md-item { display: grid; grid-template-columns: 26px 1fr; align-items: start; } .md > .md-item { margin-bottom: 4px; } .md-item .mark { color: var(--accent); } .md-item .check { width: 20px; height: 20px; margin-top: 3px; } .md-item.done > div { text-decoration: line-through; color: var(--muted); }
+.md pre { padding: 12px 14px; border-radius: 10px; overflow-x: auto; background: color-mix(in srgb, var(--text) 8%, transparent); } .md code { font-family: var(--font-label); font-size: 0.9em; }
+.md blockquote { padding-left: 14px; border-left: 3px solid var(--accent); } .md .tag { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; } .md hr { border: 0; border-top: 1px solid var(--line); }
+
+.me > h2 { margin-top: 26px; } .me section.card { margin-bottom: 14px; }
+.trends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; } .me .trend { margin: 0; }
+.trend .figure { font-size: 24px; line-height: 1; } .trend svg { width: 100%; display: block; margin: 12px 0 8px; overflow: visible; }
+.t-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .t-dot, .t-here { fill: var(--accent); } .t-here { stroke: var(--solid); stroke-width: 2; }
+.t-base, .t-rule { stroke: color-mix(in srgb, var(--text) 20%, transparent); } .t-goal { stroke: var(--muted); stroke-dasharray: 4 5; } .t-key::before { content: ""; display: inline-block; width: 18px; border-top: 2px dashed var(--muted); vertical-align: middle; margin-right: 6px; }
+@media (max-width: 1130px) { .trends { grid-template-columns: repeat(2, minmax(0, 1fr)); } .notes { grid-template-columns: 240px 1fr; } }

@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRng } from '../src/shared/rng.js';
-import * as art from '../src/renderer/games/art-quiz/logic.js';
-import * as species from '../src/renderer/games/species-quiz/logic.js';
-import * as apod from '../src/renderer/games/apod-quiz/logic.js';
+import * as art from '../src/renderer/gym/games/art-quiz/logic.js';
+import * as species from '../src/renderer/gym/games/species-quiz/logic.js';
+import * as apod from '../src/renderer/gym/games/apod-quiz/logic.js';
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 const artItems = [

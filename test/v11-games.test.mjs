@@ -5,12 +5,12 @@ import { makeRng } from '../src/shared/rng.js';
 import { validateMeta } from '../src/shared/game-contract.js';
 import { levelName, applyMode } from '../src/shared/difficulty.js';
 import { planCheckin, estimateSec } from '../src/shared/mix-plan.js';
-import * as setGame from '../src/renderer/games/set-game/logic.js';
-import * as simon from '../src/renderer/games/simon/logic.js';
-import * as trail from '../src/renderer/games/trail-making/logic.js';
-import * as ts from '../src/renderer/games/task-switch/logic.js';
-import * as dots from '../src/renderer/games/dot-compare/logic.js';
-import * as rat from '../src/renderer/games/remote-associates/logic.js';
+import * as setGame from '../src/renderer/gym/games/set-game/logic.js';
+import * as simon from '../src/renderer/gym/games/simon/logic.js';
+import * as trail from '../src/renderer/gym/games/trail-making/logic.js';
+import * as ts from '../src/renderer/gym/games/task-switch/logic.js';
+import * as dots from '../src/renderer/gym/games/dot-compare/logic.js';
+import * as rat from '../src/renderer/gym/games/remote-associates/logic.js';
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 

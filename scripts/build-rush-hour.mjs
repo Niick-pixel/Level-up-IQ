@@ -3,7 +3,7 @@
 //   node scripts/build-rush-hour.mjs [seconds]
 import fs from 'node:fs';
 import { makeRng } from '../src/shared/rng.js';
-import { randomVehicles, analyse, toBoard } from '../src/renderer/games/rush-hour/logic.js';
+import { randomVehicles, analyse, toBoard } from '../src/renderer/gym/games/rush-hour/logic.js';
 
 const seconds = Number(process.argv[2]) || 120;
 const PER_DISTANCE = 30;

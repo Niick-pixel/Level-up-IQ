@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeRng } from '../src/shared/rng.js';
 import { validateMeta, normalizeResult } from '../src/shared/game-contract.js';
-import * as mm from '../src/renderer/games/mental-math/logic.js';
-import * as stroop from '../src/renderer/games/stroop/logic.js';
-import * as nback from '../src/renderer/games/nback/logic.js';
-import * as schulte from '../src/renderer/games/schulte/logic.js';
-import * as ladder from '../src/renderer/games/word-ladder/logic.js';
+import * as mm from '../src/renderer/gym/games/mental-math/logic.js';
+import * as stroop from '../src/renderer/gym/games/stroop/logic.js';
+import * as nback from '../src/renderer/gym/games/nback/logic.js';
+import * as schulte from '../src/renderer/gym/games/schulte/logic.js';
+import * as ladder from '../src/renderer/gym/games/word-ladder/logic.js';
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 const pack = JSON.parse(fs.readFileSync(new URL('../assets/packs/words-en.json', import.meta.url)));

@@ -1,0 +1,108 @@
+# Decisions made while building 2.0
+
+Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
+
+## Phase 1: glass and shell
+
+- **Primary buttons are coloured gel, not lenses.** The brief lists them under Lens. A lens is see-through, so the label's contrast would depend on what drifts behind it, and a few buttons would use up the budget of six. They keep the highlight and the squash.
+- **The bend is limited so it can't fold.** The starting recipe (scale 70, cubic falloff) folds the image once the bend is larger than half the rim. `lens-map.js` caps it and a test checks every size.
+- **Refraction is strongest where nobody reads.** Navigation bends strongly at its rim and dims its middle.
+- **Ribbon colours are a little deeper than the first draft.** Page titles and intro lines sit on the bare aurora, and grey text failed AA over the brightest ribbon. The test now covers that too.
+- **Muted greys changed slightly** in all four themes, for the same reason.
+- **Unbuilt Life pages** show in the menu only in the Preview and when running from source. The released app lists a page once it works.
+- **Training reminders in Life** play their sound and show the Windows notification, but nothing appears inside Life. A mandatory check-in still opens Gym, because that is what mandatory means today.
+- **Each space's last page** is remembered in the page's local storage. It is a convenience, not data worth backing up. A game in progress reopens as the games list.
+- **Glass quality "Auto"** starts at Full and drops a level if the median frame takes over 24 ms twice in a row. Without graphics acceleration it is Off.
+- **Mind Gym Preview** starts quiet: no reminders, no start with Windows, no tray icon, no updates.
+- **Fonts:** Inter (text, named in the updated brief), Sofia Sans Extra Condensed (figures and titles) and Spline Sans Mono (labels), all under the SIL Open Font License. Icons are Lucide (ISC).
+- **The supplied glass kit is still missing.** The updated brief says `glass.js` and `glass.css` are attached, but only the brief arrived. Our own lens stays until they do. The parts that don't depend on the kit are in: suggested blur values, quieter glass when the window loses focus, Inter, open icons, anime.js behind `ui/motion.js`.
+
+## Phase 2: storage
+
+- **Damaged files are kept, never overwritten**, as `name.corrupt-<date>`. The newest good backup takes their place and the app says so in plain words. A single line torn by a crash is cleaned up without a warning.
+- **A file that can't be opened** (another program holds it) is left alone, and nothing is saved over it until the next start.
+- **Backups:** one a day, 14 kept. Extra copies before a restore, import or database upgrade, 10 kept. The 1.3 files are copied before 2.0 touches anything, and that copy is never deleted.
+- **Restore and import apply at the next start**, before anything is open, after a safety copy. So a restore can be undone, and a crash halfway finishes by itself.
+- **Doses are written twice**, in `life.db` and in `doses.jsonl`. A restore never removes a dose.
+- **Exports leave out saved API keys**: Windows only opens them on the account that saved them. The export isn't encrypted, and the app says so.
+- **"Your data" sits in Settings** for now. It also appears on Me in Phase 6, as the brief asks.
+- **A newer `life.db` is refused, not opened**, so an older app can't damage it.
+- **Quick capture never guesses silently.** An open hour ("at 7"), a date read as day/month, or a made-up default time appears as a question in the preview. Medicine is only ever a draft to confirm. It's tested on 110+ lines, half of them Spanish.
+
+## Phase 3: the medicine alarm
+
+- **State comes only from the event history**, so there is nothing to lose in a crash. Two open states besides ringing: snoozed, and *unconfirmed* (overtaken by a newer dose while the app was off). Neither is an answer.
+- **If saving fails, it rings anyway** and the window says so. If `life.db` can't be opened, a copy of the schedules in `alarms.json` keeps the alarm working, and your answers are merged back later.
+- **"Every 8 hours" counts real hours.** Set times follow the clock on the wall.
+- **After a snooze or a call the alarm starts gently again.** After "Quiet for 2 minutes" it comes back at full strength.
+- **If the clock goes back** while it rings, it stays loud. During a snooze, it rings now rather than an hour later.
+- **"Logged recently"** means within the gap you typed in, or else within 4 hours or three quarters of the medicine's shortest interval, whichever is less. It only shows the time and asks. It never says what is safe.
+- **Changing a medicine starts a new schedule**, so old doses keep their meaning. A dose already taken early isn't asked for again.
+- **Stock is counted from the history**, so undo puts a tablet back.
+- **The alarm window is plain and solid, not glass.** It has to be readable half asleep and must not depend on effects or animation.
+- **Volume and wake helpers are off at first.** The volume is written down before it changes and restored even after a crash. Headphones, or a device that won't say what it is, are never raised.
+- **Five minutes before a dose on Windows** the volume is read once, to warn you if the PC is muted. This uses the same small PowerShell script. If it's blocked, nothing else changes.
+- **Quitting near a dose doesn't start an update.** It installs at a later quit.
+- **An unanswered mandatory check-in now survives midnight** until you train or the new day's first one takes over.
+
+## Phase 4: Today, quick capture, the annoyance dial
+
+- **"Never stop" for a plan, habit or bedtime uses the same alarm as medicine**: one engine, one window. Its events go to their own table, so the medicine history only ever holds medicine. Ticking the thing on Today also stops the alarm.
+- **Set to "Never stop" at noon doesn't ring for this morning.** It counts from the moment you choose it.
+- **The other levels are Windows notifications plus Mind Gym's sound**, never a note inside Gym. They wait while the alarm is ringing. Quiet hours are the ones in Settings; bedtime reminders ignore them on purpose.
+- **Water reminders** start at two glasses behind and come at most every 45 minutes.
+- **"This one only"**: moving keeps it part of the series. Changing its title or level makes that day a plan of its own.
+- **Something sent to today and not done goes back to The List at midnight**, counted as put off. After three times the app asks what you really want.
+- **"Plan tomorrow" suggests skipping repeating plans** rather than moving them, because tomorrow already has its own.
+- **Habit runs**: a day that isn't over yet never breaks a run.
+- **Quick capture is solid, not glass**: a see-through window over the desktop can't blur what's behind it in a way that works on every Windows version. Unsure lines need Enter twice.
+- **If another program owns the shortcut** the app says so and keeps the one that worked.
+- **The microphone button explains `Win+H`.** I left out the Whisper download: Windows already does this for free, in both languages.
+
+## Phase 5: Week and Year
+
+- **Seven days, Monday first.** Plans without a time sit above the day; doses are thin lines you can't drag, because a medicine time shouldn't move by accident.
+- **Moving a repeating plan to another day** asks which ones, like every other change.
+- **"Doses on time"** means answered as taken within 30 minutes. Skipped, open and late ones count against it; as-needed medicine isn't counted.
+- **The heatmap doesn't count medicine**: taking it isn't a score.
+- **"Copy for Claude" is built by a function that only takes the wheel, the word and the goals.** Medicine and mood can't slip in, because they are never passed to it. A test checks this.
+- **The next year** is offered in December. Your open goals come along only if you say so.
+
+## Phase 6: Maps, Notes, Me
+
+- **One map a year.** Ideas are bubbles; opening one shows its own mind map. It's one tree underneath, so an export has everything.
+- **Undo in a map is a copy of the map**, up to 100 steps, and lasts until you close the app. What an idea became (a task, habit or goal) is not undone from the map.
+- **Tab means "one deeper" on the map**, so Shift+Tab is how you leave it. The page says so.
+- **Tags are what you write as `#word`** in a note. There's no separate field to keep in step.
+- **An empty note isn't kept**, and neither is a daily note you opened and didn't write in.
+- **Markdown never becomes HTML.** It's read into data and drawn as elements, and links only open if they start with `https://`.
+- **Patterns** need 21 days where both things were noted and a clear link (a rank correlation with a strict limit, because six pairs are checked at once). Random numbers trigger it less than 3 % of the time per pair; a test checks that. Medicine is left out completely.
+- **Backup, restore and export moved to Me.** Settings has a link. Me still opens when the Life database doesn't, because that's when you need it.
+- **Search in Life includes medicine names**, so they can also appear when you search both spaces with `Ctrl+Shift+K`.
+
+## Phase 7: Gym and phone backup
+
+- **The big button starts at once.** It skips the Daily Mix overview, because you already said start. The overview is still at `#/mix`.
+- **One note at most on Train.** 1.x could stack three banners. Now: update ready, else what's new, else "keeps running".
+- **"More ways to play" moved off Games** into Train. The seed box is folded away at the bottom of Games.
+- **Mood is a hand-made list** (`src/shared/browse.js`), since no data says what feels calm. A test makes sure every game has one. Length uses the Daily Mix's own estimate.
+- **Covers are drawn from the game's name**, so they never change and need no files.
+- **"Continue where you left off" reopens the page**, with a new round. Games can't save a half-played board, and that would mean changing game logic.
+- **Today's puzzles come from the bundled Lichess set**, seeded by the date, so they work offline. Lichess's own daily puzzle is a link when there's a connection.
+- **The question about check-ins changes nothing until you answer.** Three stay three.
+- **Phone: messages go out 5, 10, 15 and 20 minutes after the dose, not at it.** If you're at the PC you have answered by then, and the phone stays quiet.
+- **Phone: no "Taken" button.** ntfy has action buttons, but the answer would have to come back through the same public server, and a tap with the PC off would be lost. A dose must never look answered when it isn't. You answer on the PC.
+- **Phone: snoozing moves the messages, "Quiet for 2 minutes" doesn't.**
+- **Phone: only medicine.** "Never stop" plans and habits don't go to the phone.
+- **Phone: plain `http` only inside your own network.** Everywhere else it has to be `https`.
+- **iPhone:** the setup says what ntfy's own pages say, that some people miss messages. It isn't tested on a real phone, neither is Android.
+- **The checks now quit the way you do.** `app.exit()` left Electron hanging on Windows and failed two runs. The app itself never calls it.
+
+## Phase 8: polish and release
+
+- **The tour shows to everyone once**, new or upgraded. It names what it found in the old data instead of only promising it's safe. Skipping counts as done; closing the app halfway doesn't.
+- **The tour replaces the "What's new" note** for this version. The full list is in Settings.
+- **Accessibility is checked by axe-core** (WCAG 2.2 A and AA) on every page and in all four themes: `npm run a11y:check`. It can't judge contrast over a moving background, so `glass.test.mjs` still does that by calculation.
+- **Windows contrast themes** use the theme's own colours for everything. The first version hid the name of the chosen space; the check now covers that.
+- **Speed is measured by `npm run perf:check`.** In a container without a graphics card: Today after about 1.4 s, and about 0.2 % of the computer in the tray. Frame rate on a real graphics card is in `WINDOWS_CHECKLIST.md`.
+- **What only you can test** is in `WINDOWS_CHECKLIST.md`, with exact steps.

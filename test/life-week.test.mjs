@@ -1,0 +1,72 @@
+// The week's layout, the year, and what "Copy for Claude" may contain.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import lifeDb from '../src/main/life/db.js';
+import spaceModule from '../src/main/life/space.js';
+import medsModule from '../src/main/life/meds.js';
+import { layoutDay, placeBlock } from '../src/shared/week-layout.js';
+import { claudePrompt } from '../src/shared/claude-prompt.js';
+
+function space(t, start) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mg-week-')); const life = new lifeDb.LifeDb(dir); t.after(() => life.close());
+  const clock = { t: start }; const now = () => clock.t; const meds = new medsModule.Meds({ getLife: () => life, dir, now });
+  return Object.assign(new spaceModule.LifeSpace({ life, meds, now }), { clock });
+}
+
+test('overlapping plans sit side by side; the rest keep the full width', () => {
+  const p = (time, durationMin, title) => ({ time, durationMin, title });
+  const at = (xs) => layoutDay(xs).map((x) => `${x.p.title}${x.col}/${x.cols}`).sort().join(' ');
+  assert.equal(at([p('09:00', 60, 'a'), p('09:30', 60, 'b'), p('10:15', 30, 'c'), p('12:00', 30, 'd')]), 'a0/2 b1/2 c0/2 d0/1');
+  assert.equal(at([p('09:00', 60, 'a'), p('10:00', 60, 'b')]), 'a0/1 b0/1');
+  assert.equal(at([p('09:00', 60, 'a'), p('09:00', 60, 'b'), p('09:00', 60, 'c')]), 'a0/3 b1/3 c2/3');
+  assert.equal(layoutDay([p('23:50', 120, 'late')])[0].end, 1440);
+  assert.equal(layoutDay([{ time: null }]).length, 0);
+});
+
+test('moving and resizing snap to 15 minutes and stay inside the day', () => {
+  assert.deepEqual(placeBlock({ start: 540, length: 60 }, { by: 22 }), { start: 555, length: 60 });
+  assert.deepEqual(placeBlock({ start: 540, length: 60 }, { by: -9999 }), { start: 0, length: 60 });
+  assert.deepEqual(placeBlock({ start: 1380, length: 60 }, { by: 90 }), { start: 1380, length: 60 });
+  assert.deepEqual(placeBlock({ start: 540, length: 60 }, { longer: -500 }), { start: 540, length: 15 });
+  assert.deepEqual(placeBlock({ start: 1380, length: 45 }, { longer: 500 }), { start: 1380, length: 60 });
+});
+
+test('the week in numbers', (t) => {
+  const s = space(t, new Date(2026, 5, 8, 7).getTime()); const D = (d) => `2026-06-${String(d).padStart(2, '0')}`; // Monday
+  const h = s.day.addHabit({ name: 'Stretch' }); const h2 = s.day.addHabit({ name: 'Run', rule: { freq: 'times', times: 3 } });
+  s.meds.save({ active: true, name: 'Samplex', schedule: { kind: 'daily', times: ['08:00'], amount: '1', valid_from: D(8) } });
+  s.clock.t = new Date(2026, 5, 10, 20).getTime(); // Wednesday evening
+  const g = s.addPlan({ title: 'Gym', date: D(8), rule: { freq: 'daily' } }); s.plans.setDone(g, D(8));
+  s.day.setHabit(h, D(8), true); s.day.setHabit(h, D(9), true); s.day.setHabit(h2, D(9), true);
+  s.day.setMetric(D(8), 'sleep_min', 420); s.day.setMetric(D(9), 'sleep_min', 480); s.day.setMetric(D(9), 'move_min', 30);
+  const w = s.week(D(8));
+  assert.deepEqual([w.numbers.plans, w.numbers.habits, w.numbers.sleep, w.numbers.move, w.numbers.water, w.numbers.doses], [[1, 3], [3, 6], 450, 30, null, [0, 3]]);
+  assert.equal(w.doses.length, 7);
+  assert.deepEqual(w.doses.map((d) => d.state), ['open', 'open', 'open', 'later', 'later', 'later', 'later']);
+});
+
+test('the year: wheel snapshots, five goals, days, and starting the next one', (t) => {
+  const s = space(t, new Date(2026, 11, 20, 9).getTime());
+  s.day.setWheel('2026-11', { body: 4, mind: 6.26 }); s.day.setWheel('2026-12', { body: 7 });
+  assert.deepEqual(s.day.wheels(), { '2026-11': { body: 4, mind: 6.5 }, '2026-12': { body: 7 } });
+  assert.throws(() => s.day.setWheel('2026-12', { body: 11 }), /0 to 10/); assert.throws(() => s.day.setWheel('2026-13', {}), /month/);
+  for (let i = 1; i <= 5; i++) s.day.saveGoal(2026, { title: `Goal ${i}`, nextAction: i === 1 ? 'Call' : '' });
+  assert.throws(() => s.day.saveGoal(2026, { title: 'Six' }), /Five/);
+  const [one, two] = s.day.year(2026).goals; s.day.saveGoal(2026, { id: two.id, title: two.title, done: true });
+  const gone = s.day.removeGoal(one.id); s.day.restoreGoal(gone); s.day.setMainGoal(2026, one.id);
+  assert.equal(s.day.year(2026).main.next_action, 'Call');
+  s.day.startYear(2027, { carry: true }); assert.deepEqual(s.day.year(2027).goals.map((g) => g.title), ['Goal 1', 'Goal 3', 'Goal 4', 'Goal 5']);
+  s.day.startYear(2027, { carry: true }); assert.equal(s.day.year(2027).goals.length, 4, 'only once');
+  const p = s.addPlan({ title: 'x', date: '2026-12-20' }); s.plans.setDone(p, '2026-12-20'); s.day.setTop('2026-12-20', 1, { text: 'y' }); s.day.setTop('2026-12-20', 1, { done: true });
+  assert.deepEqual(s.day.heat(2026), { '2026-12-20': 2 });
+  assert.equal(s.yearPage(2026).next, 2027);
+});
+
+test('"Copy for Claude" has the wheel and the goals, and nothing else even if it’s handed over', () => {
+  const text = claudePrompt({ year: 2026, word: 'Steady', wheel: { body: 3, mind: 7 }, before: { body: 5 }, goals: [{ title: 'Learn the piano', next_action: 'Book a lesson' }], mood: 4, medicines: ['Samplex'], meds: 'Samplex', energy: 2 });
+  assert.match(text, /Body: 3 \(was 5\)/); assert.match(text, /starting with body/); assert.match(text, /Learn the piano\. Next step: Book a lesson/);
+  assert.ok(!/samplex|mood|energy|medicine/i.test(text));
+});

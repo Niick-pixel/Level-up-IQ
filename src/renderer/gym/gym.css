@@ -1,0 +1,54 @@
+/* Train, Games and Chess: the pages around the games */
+.train > * + * { margin-top: 14px; }
+.train-top { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.train .start { padding: 34px 36px 36px; display: grid; justify-items: start; gap: 12px; }
+.train .start p { max-width: 520px; }
+.big-btn { margin-top: 10px; height: 58px; padding: 0 28px; font-size: 19px; font-weight: 650; border-radius: 999px; gap: 12px; }
+.train-three, .chess-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.train-three .card { display: grid; gap: 6px; align-content: start; }
+.train-three .big { overflow-wrap: anywhere; }
+.train section > h2 { margin: 26px 0 10px; }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.way { display: flex; gap: 14px; align-items: center; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.way > span { display: grid; gap: 2px; }
+.way svg { flex: none; color: var(--accent); }
+.skill-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 12px; }
+
+/* The check-ins: a row that wraps as a whole, so the button never sits on the times */
+.checkin-card, .ask-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.checkin-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.checkin-slots .slot { padding: 3px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.checkin-slots .slot.done { color: var(--ok); }
+.checkin-slots .slot.due { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
+
+.page.wide { max-width: 1240px; }
+.game-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.game-filter input { flex: 1 1 200px; max-width: 300px; }
+.game-filter .btn svg { width: 16px; height: 16px; }
+.game-section > h2 { margin: 24px 0 10px; }
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(218px, 1fr)); gap: 14px; }
+.game-filter ~ div > .game-grid { margin-top: 16px; }
+.game-row { display: grid; grid-auto-flow: column; grid-auto-columns: 190px; gap: 14px; overflow-x: auto; padding: 2px 2px 8px; }
+.game-card { padding: 0; overflow: hidden; content-visibility: auto; contain-intrinsic-size: 218px 236px; }
+.game-card.compact { contain-intrinsic-size: 190px 150px; }
+.game-card > a { display: flex; flex-direction: column; gap: 5px; height: 100%; padding: 0 16px 14px; color: inherit; text-decoration: none; border-radius: inherit; }
+.game-card > a:focus-visible { outline-offset: -3px; }
+.game-card .blurb { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.game-card .label { margin-top: auto; padding-top: 4px; }
+.cover { display: block; width: calc(100% + 32px); margin: 0 -16px 8px; height: 100px; fill: none; stroke: color-mix(in srgb, var(--text) 26%, transparent); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; background: color-mix(in srgb, var(--bg) 34%, transparent); }
+.compact .cover { height: 76px; }
+.cover .on { stroke: var(--accent); stroke-width: 2.4; }
+.game-card:hover .cover { stroke: color-mix(in srgb, var(--text) 42%, transparent); }
+.fav { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; color: var(--muted); background: color-mix(in srgb, var(--solid) 82%, transparent); }
+.fav[aria-pressed="true"], .game-filter .btn[aria-pressed="true"] svg { color: var(--accent); }
+.fav[aria-pressed="true"] svg, .game-filter .btn[aria-pressed="true"] svg { fill: currentColor; }
+.seed-box { margin-top: 28px; }
+.seed-box .row { margin-top: 8px; }
+.academy-stars:empty { display: none; }
+.academy-head { margin-top: 26px; }
+@media (max-width: 1000px) { .train .start { padding: 24px; } }
+
+/* The game shell, in Tint. The board stays hidden while it's paused; before the start there's none to hide. */
+.play-stage { border-radius: 22px; }
+.play-overlay { border-radius: inherit; background: var(--solid); }
+.play-overlay:only-child { background: none; }

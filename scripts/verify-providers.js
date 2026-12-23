@@ -10,12 +10,12 @@
 // data/countries.txt matches Wikidata.
 const fs = require('fs');
 const path = require('path');
-const { DiskCache } = require('../src/main/cache');
-const { createProviders } = require('../src/main/providers/registry');
+const { DiskCache } = require('../src/main/core/cache');
+const { createProviders } = require('../src/main/gym/providers/registry');
 const { build: buildKeywords } = require('./build-keywords');
 const { build: buildCountries } = require('./build-countries');
 const pkg = require('../package.json');
-const { CHANNELS } = require('../src/main/channels');
+const { CHANNELS } = require('../src/main/gym/channels');
 const { makeRng } = require('../src/shared/rng.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -95,7 +95,7 @@ async function checkProviders() {
     const res = await fetch('https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=2', { headers: { 'User-Agent': 'MindGym verification' } });
     if (!res.ok) throw new Error(`answered ${res.status}`);
     const data = await res.json();
-    const { normalizeWp } = require('../src/main/providers/apod');
+    const { normalizeWp } = require('../src/main/gym/providers/apod');
     const ok = Array.isArray(data) ? data.map(normalizeWp).filter(Boolean) : [];
     return ok.length ? `parsed: ${ok[0].title}` : `answered, but our parser found no images; keys: ${Object.keys((Array.isArray(data) ? data[0] : data) || {}).slice(0, 12).join(', ')}`;
   });

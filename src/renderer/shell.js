@@ -1,0 +1,201 @@
+// The window around both spaces: the Life | Gym switch, navigation, search and routing.
+import { h, clear, fill, toast } from './ui/dom.js';
+import { state, continueAt } from './state.js';
+import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/routes.js';
+import { startQuality, applyQuality } from './ui/glass/quality.js';
+import { startAurora, readPalette, still } from './ui/glass/aurora.js';
+import { glass } from './ui/glass/lens.js';
+import { segmented, iconButton, sheet, slideThumb } from './ui/kit.js';
+import { icon } from './ui/icons.js';
+import { motion } from './ui/motion.js';
+import { playSound } from './ui/sounds.js';
+import { life } from './life/index.js';
+import * as gym from './gym/index.js';
+import { renderSettings } from './views/settings.js';
+import { renderLicenses } from './views/misc.js';
+import { tellIssues } from './views/data.js';
+import { renderWhatsNew } from './views/whats-new.js';
+import { renderWelcome } from './views/welcome.js';
+
+const view = document.getElementById('view');
+const root = document.documentElement;
+const spaces = {}; // life, gym → { nav, routes, search }
+let routes = [
+  [/^\/settings$/, 'settings', renderSettings],
+  [/^\/licenses$/, 'settings', renderLicenses],
+  [/^\/whats-new$/, 'settings', renderWhatsNew],
+  [/^\/welcome$/, 'settings', renderWelcome],
+];
+
+let space = 'life';
+let page = ''; // the path on screen
+let cleanup = null;
+let renderId = 0;
+
+// Each space reopens where you left it. Losing this only costs a click, so it isn't in settings.
+const last = {
+  get: (s) => { try { return localStorage.getItem(`last.${s}`) || HOME[s]; } catch { return HOME[s]; } },
+  set: (s, path) => { try { localStorage.setItem(`last.${s}`, resumePath(path)); } catch { /* fine */ } },
+};
+const go = (path) => { location.hash = `#${path}`; };
+
+// ---- the bar
+const sw = segmented({ label: 'Space', lens: true, options: [['life', 'Life'], ['gym', 'Gym']], value: 'life', onChange: (s) => go(last.get(s)) });
+sw.classList.add('space-switch');
+const dockThumb = h('span', { class: 'thumb', 'aria-hidden': 'true' });
+const dock = h('nav', { class: 'dock', 'aria-label': 'Pages' });
+const placeDock = () => slideThumb(dock, dockThumb, dock.querySelector('[aria-current="page"]'));
+const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
+
+function buildBar() {
+  const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
+  const bar = document.querySelector('.bar');
+  bar.append(sw, h('span', { class: 'gap' }), dock, h('span', { class: 'gap' }), tools);
+  bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lens')) window.api.toggleMaximize(); });
+  glass(dock, { rim: 16, depth: 7.5, blur: 6 });
+  glass(tools, { rim: 16, depth: 7.5, blur: 6 });
+  new ResizeObserver(placeDock).observe(dock);
+}
+
+function showSpace(s, navId) {
+  if (space !== s || !dock.childElementCount) {
+    space = s;
+    root.dataset.space = s;
+    delete dockThumb.dataset.placed;
+    fill(dock, dockThumb, spaces[s].nav.map((n) => h('a', { href: n.href, 'data-nav': n.id, title: n.label }, icon(n.id), h('span', {}, n.label))));
+    sw.set(s);
+  }
+  dock.querySelectorAll('a').forEach((a) => (a.dataset.nav === navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
+  placeDock();
+}
+
+// ---- routing
+async function route() {
+  const full = canonical(location.hash);
+  if (location.hash !== `#${full}`) history.replaceState(null, '', `#${full}`); // old links become new ones
+  const [path, query = ''] = full.split('?');
+  const qs = new URLSearchParams(query);
+  const found = routes.map(([re, nav, fn]) => ({ m: re.exec(path), nav, fn })).find((r) => r.m);
+  const id = ++renderId;
+
+  if (typeof cleanup === 'function') cleanup();
+  cleanup = null;
+  motion.stopAll(); // nothing keeps moving after its page is gone
+  clear(view);
+  page = path;
+  const s = spaceOf(path);
+  showSpace(s || space, found?.nav);
+  if (s && found) last.set(s, full);
+  still('game', /^\/gym\/play\//.test(path));
+
+  if (!found) {
+    view.append(h('div', { class: 'page' }, h('p', {}, 'Page not found. '), h('a', { href: `#${HOME[space]}` }, 'Go back to the start')));
+    return;
+  }
+  try {
+    const c = await found.fn(view, { id: found.m[1], get: (k) => qs.get(k) });
+    if (id !== renderId) {
+      if (typeof c === 'function') c(); // navigated away while loading
+      return;
+    }
+    cleanup = c;
+    if (s === 'gym') continueAt.set(path, view.querySelector('h1')?.textContent);
+  } catch (err) {
+    console.error(err);
+    view.append(h('div', { class: 'page' }, h('p', { class: 'g-msg bad' }, `Something went wrong: ${err.message}`)));
+  }
+  view.focus({ preventScroll: true });
+  view.scrollTop = 0;
+}
+
+// ---- search: Ctrl+K looks in this space, Ctrl+Shift+K in both
+let searching = false;
+async function openSearch(both = false) {
+  if (searching) return;
+  searching = true;
+  const where = both ? ['life', 'gym'] : [space];
+  const hint = both ? 'Search Life and Gym' : space === 'gym' ? 'Search games and keywords' : 'Search Life';
+  const href = await sheet((close) => {
+    const input = h('input', { type: 'text', placeholder: hint, 'aria-label': hint, 'aria-controls': 'found', autofocus: true, autocomplete: 'off', spellcheck: 'false' });
+    const list = h('ul', { id: 'found', role: 'listbox', 'aria-label': 'Results' });
+    let items = []; let at = 0; let turn = 0;
+    const mark = () => [...list.children].forEach((li, i) => { li.setAttribute('aria-selected', String(i === at)); if (i === at) li.scrollIntoView({ block: 'nearest' }); });
+    const update = async () => {
+      const q = input.value.trim();
+      const mine = ++turn;
+      const found = q ? (await Promise.all(where.map((s) => spaces[s].search(q)))).flat() : [];
+      if (mine !== turn) return; // a newer search is on its way
+      items = found; at = 0;
+      fill(list, items.length ? items.map((it) => h('li', { role: 'option', onclick: () => close(it.href) }, h('span', {}, it.label), h('span', { class: 'label' }, it.kind)))
+        : q ? h('li', { class: 'muted' }, 'Nothing found') : null);
+      mark();
+    };
+    input.addEventListener('input', update);
+    input.addEventListener('keydown', (e) => {
+      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (d && items.length) { e.preventDefault(); at = (at + d + items.length) % items.length; mark(); }
+      if (e.key === 'Enter' && items[at]) { e.preventDefault(); close(items[at].href); }
+    });
+    return [h('div', { class: 'field-row' }, icon('search'), input, h('kbd', {}, 'Esc')), list];
+  }, { cls: 'finder', label: hint });
+  searching = false;
+  if (href) location.hash = href;
+}
+
+function keys(e) {
+  if (e.key === 'F11') {
+    e.preventDefault();
+    window.api.setFullscreen(!window.__fullscreen).then((on) => { window.__fullscreen = on; });
+    return;
+  }
+  if (!e.ctrlKey || e.altKey) return;
+  const s = { 1: 'life', 2: 'gym' }[e.key];
+  if (s && !e.shiftKey) { e.preventDefault(); if (s !== space || !spaceOf(page)) go(last.get(s)); }
+  if (e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(e.shiftKey); }
+}
+
+/** A training reminder: Gym's sound, and in Gym a note. Life never shows training. */
+function onReminder(r) {
+  playSound(r.sound, r.volume);
+  if (isTraining(page)) toast(`It’s ${r.time}: check-in time. What you’re doing now counts.`, 5000);
+  else if (r.mandatory || r.open) go('/gym/train/checkin');
+  else if (space === 'gym') toast(`It’s ${r.time}: time for a ${r.minutes}-minute check-in.`, 6000);
+}
+
+async function main() {
+  const [settings, info] = await Promise.all([window.api.getSettings(), window.api.info()]);
+  state.settings = settings;
+  root.dataset.theme = settings.theme;
+  document.title = info.name;
+  spaces.life = life();
+  spaces.gym = gym;
+  routes = [...spaces.life.routes, ...gym.routes, ...routes];
+  if (info.dev) routes.push([/^\/dev\/glass$/, 'dev', async (v, p) => (await import('./dev/glass.js')).renderGallery(v, p)]);
+
+  startQuality(info);
+  startAurora();
+  buildBar();
+  still('battery', info.onBattery);
+  window.api.onBattery((on) => still('battery', on));
+  window.api.onBlur(() => { still('unfocused', true); root.dataset.idle = ''; });
+  window.api.onFocus(() => { still('unfocused', false); delete root.dataset.idle; });
+  window.api.onSettings((s) => {
+    const themed = s.theme !== root.dataset.theme;
+    state.settings = s;
+    root.dataset.theme = s.theme;
+    if (themed) readPalette();
+    applyQuality();
+  });
+  window.api.onNavigate((hash) => { location.hash = hash; });
+  window.api.onReminder(onReminder);
+  window.api.onNag((n) => playSound(n.sound, n.volume)); // only the sound: Life's things never show in Gym
+  document.addEventListener('keydown', keys);
+  view.addEventListener('scroll', () => document.body.classList.toggle('scrolled', view.scrollTop > 8), { passive: true });
+  window.addEventListener('hashchange', route);
+  if (!settings.welcomed && !location.hash) location.hash = '#/welcome'; else route();
+  window.api.onStorageIssues(tellIssues);
+  window.api.dataStatus().then((d) => tellIssues(d.issues));
+}
+
+main();

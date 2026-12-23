@@ -1,6 +1,6 @@
 // What's new: the bundled CHANGELOG.md, newest version first. Shown once after an update
 // (Home links here until you've seen it), and any time from Settings.
-import { h } from '../ui.js';
+import { h } from '../ui/dom.js';
 
 /** Splits the changelog into versions: [{ title, body: string[] }]. Pure; exported for tests. */
 export function parseChangelog(md) {

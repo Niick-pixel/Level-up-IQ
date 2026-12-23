@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { KeywordBank } = require('../src/main/keywords');
+const { KeywordBank } = require('../src/main/gym/keywords');
 const { build, DOMAINS } = require('../scripts/build-keywords');
 const { makeRng } = require('../src/shared/rng.js');
 

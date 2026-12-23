@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.0.0: Life and Gym
+
+Mind Gym now has two sides. **Life** runs your day. **Gym** is everything you had: all 93 games, chess, keywords, reviews and stats. Your streak, ratings, cards, chess progress, playlists and settings come along unchanged.
+
+**Life**
+- **Today:** one page with your plan, top three, habits, water, sleep, movement, reading, mood, one line a day and more. Choose the tiles you want, and move, resize or hide them.
+- **Medicine:** an alarm that keeps ringing until you answer it. It rings from the tray and over a game, starts again after a crash or restart, and gets louder if you ignore it. Doses have exact times, a history you can correct, and stock.
+- **Phone backup (optional):** if you don't answer for 5 minutes, your phone gets a message through ntfy. It never contains the medicine's name.
+- **Quick capture:** `Ctrl+Shift+Space` anywhere in Windows. Type "gym every mon wed fri 7am" or "gimnasio lunes miércoles y viernes 7am". English and Spanish, offline.
+- **Clear your head:** write everything down, press *Sort it*, and check what each line became before anything is saved.
+- **Week:** seven days you can drag and resize, with the week in numbers. **Year:** the life wheel, goals and a heatmap.
+- **Maps** for ideas and **Notes** with tags and search.
+- **Me:** how things have been going, and backup, restore and export.
+- **How much it bothers you is your choice**, for each thing: quiet, one nudge, nagging, or never stop.
+
+**Gym**
+- **Train** starts today's session with one button. Reviews, the keyword of the day and what you did last are next to it.
+- **Games** has covers, search, favourites, and filters for skill, time and mood.
+- **Chess** has its own page with today's three puzzles.
+
+**Everywhere**
+- A new look: glass that bends what's behind it, over a slow aurora. It steps down by itself on slower computers, and there is an *Off*.
+- `Ctrl+1` Life, `Ctrl+2` Gym, `Ctrl+K` search, `Ctrl+Shift+K` search both.
+- A daily backup. If a file is ever damaged it is kept, the last good copy takes its place, and you're told.
+- Better with a screen reader, with Windows contrast themes, and with less motion.
+
+**Fixed**
+- A mandatory check-in that was still open at midnight went silent.
+- A damaged data file could be overwritten with an empty one.
+- An update could restart the app at a bad moment. It now waits when a dose is near.
+- The check-in button covered the times.
+
 ## 1.3.0: Chess Academy, Sudoku and deeper strategy games
 
 **Added**
