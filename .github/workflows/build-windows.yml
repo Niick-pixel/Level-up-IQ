@@ -33,6 +33,9 @@ jobs:
       - name: A normal screen size
         shell: pwsh
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Starts every time
+        run: npm run start:check
+        timeout-minutes: 6
       - name: Walk through the app
         run: npm run smoke
         timeout-minutes: 4
