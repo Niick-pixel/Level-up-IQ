@@ -4,7 +4,7 @@ const T0 = process.getCreationTime?.() || Date.now();
 const { app } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgp-')); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p)); set('userData', dir);
 require('electron').globalShortcut.register = () => false;
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, offlineMode: true, persistNotice: false, closeAction: 'tray', windowBounds: { x: 0, y: 0, width: 1440, height: 900 } }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, knowsName: true, offlineMode: true, persistNotice: false, closeAction: 'tray', windowBounds: { x: 0, y: 0, width: 1440, height: 900 } }));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let started = false; let bad = 0;
 const usage = async (ms) => { const sum = () => new Map(app.getAppMetrics().map((m) => [m.pid, m.cpu.cumulativeCPUUsage || 0])); const a = sum(); const t = Date.now(); await wait(ms); const b = sum(); let s = 0; for (const [pid, v] of b) s += v - (a.get(pid) || 0); return (s / ((Date.now() - t) / 1000)) * 100; };
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 85000);

@@ -1,6 +1,6 @@
 // Simon Tatham's Portable Puzzle Collection (MIT licence): 24 logic puzzles, built to WebAssembly
 // by .github/workflows/build-tatham.yml and hosted in src/renderer/tatham/host.html.
-// Each puzzle is seeded with Mind Gym's seed, so seed codes replay the exact same grid.
+// Each puzzle is seeded with Forty's seed, so seed codes replay the exact same grid.
 
 const P = (id, name, skills, blurb, extra = {}) => ({
   meta: {

@@ -20,8 +20,13 @@ test('identity: the real app keeps its ID, package name and data folder', () => 
   assert.equal(pinIdentity(app, pkg, {}).preview, false);
   assert.equal(app.did.userData, path.join('C:', 'Roaming', 'Mind Gym'));
   assert.equal(app.did.id, 'com.mindgym.app');
+  // called Forty since 2.1, but Windows' autostart entry, pinned buttons and the wake task use the old name
+  assert.equal(app.did.name, 'Forty');
+  assert.equal(pkg.build.productName, 'Forty');
+  assert.equal(pkg.build.win.executableName, 'Mind Gym');
   const main = fs.readFileSync(new URL('../src/main/main.js', import.meta.url), 'utf8');
   assert.ok(main.indexOf('pinIdentity(app') < main.indexOf('requestSingleInstanceLock'), 'pinned before the lock');
+  assert.ok(main.includes('name: `${ME.folder} wake`'), 'wake.ps1 only accepts this name');
 });
 
 test('identity: the Preview has its own ID and folder and is never published', () => {
@@ -29,6 +34,7 @@ test('identity: the Preview has its own ID and folder and is never published', (
   assert.equal(c.publish, null);
   assert.notEqual(c.appId, pkg.build.appId);
   assert.notEqual(c.directories.output, pkg.build.directories.output);
+  assert.equal(c.win.executableName, 'Mind Gym Preview');
   const app = fakeApp();
   assert.equal(pinIdentity(app, { ...pkg, ...c.extraMetadata }, {}).preview, true);
   assert.equal(app.did.userData, path.join('C:', 'Roaming', 'Mind Gym Preview'));

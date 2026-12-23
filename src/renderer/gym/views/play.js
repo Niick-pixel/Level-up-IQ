@@ -123,7 +123,7 @@ export async function mountGame(el, opts) {
       const quitBtn = h('button', { class: 'btn', type: 'button', onclick: quit }, 'Quit round');
       stage.append(h('div', { class: 'play-overlay', dataset: { pause: '1' } }, h('div', { class: 'play-panel' },
         h('h2', {}, 'Paused'),
-        h('p', { class: 'muted' }, pausedByBlur ? 'Mind Gym lost focus, so the round paused. Paused time never counts.' : 'Paused time never counts.'),
+        h('p', { class: 'muted' }, pausedByBlur ? 'Forty lost focus, so the round paused. Paused time never counts.' : 'Paused time never counts.'),
         h('div', { class: 'row', style: { justifyContent: 'center' } }, resumeBtn, quitBtn))));
       resumeBtn.focus();
     } else if (!wantPause && phase === 'paused') {

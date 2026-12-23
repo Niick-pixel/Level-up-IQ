@@ -10,8 +10,8 @@ const PLAIN = 'A PC app cannot ring when the PC is off or you’re not home.';
 export function phoneRow(row, p, redraw) {
   const title = 'If the PC is off, or you aren’t home';
   const open = (label) => h('button', { class: 'btn small', type: 'button', onclick: async () => { await setUp(p); await redraw(); } }, label);
-  if (!p.on) return row(p.leftovers ? false : null, title, p.leftovers ? 'Phone backup is off, but some messages couldn’t be cancelled yet and may still arrive. Mind Gym keeps trying.' : `${PLAIN} After a restart it also stays silent until you sign in. Your phone can be a backup.`, open('Set up phone backup'));
-  const detail = p.blocked || (p.error ? `${p.error} Mind Gym keeps trying. ${p.waiting ? `${plural(p.waiting, 'message')} already waiting on the server.` : 'Your phone won’t ring yet.'}`
+  if (!p.on) return row(p.leftovers ? false : null, title, p.leftovers ? 'Phone backup is off, but some messages couldn’t be cancelled yet and may still arrive. Forty keeps trying.' : `${PLAIN} After a restart it also stays silent until you sign in. Your phone can be a backup.`, open('Set up phone backup'));
+  const detail = p.blocked || (p.error ? `${p.error} Forty keeps trying. ${p.waiting ? `${plural(p.waiting, 'message')} already waiting on the server.` : 'Your phone won’t ring yet.'}`
     : `Your phone gets a message 5, 10, 15 and 20 minutes after a dose you haven’t answered. ${p.waiting ? `${plural(p.waiting, 'message')} scheduled for the next 48 hours.` : 'Nothing to schedule right now.'}${p.okAt ? ` Last checked ${dayAnd(p.okAt)}.` : ''}${p.testedAt ? '' : ' You haven’t confirmed that your phone rings.'}`);
   return row(p.blocked || p.error ? false : p.testedAt ? true : null, title, detail, open('Phone backup'));
 }
@@ -30,7 +30,7 @@ async function setUp(first) {
           h('li', {}, 'The messages are scheduled for the next 48 hours, so they arrive even if the PC is switched off. If it stays off longer, they stop.'),
           h('li', {}, 'They only say “Time for your 08:00. Ignore if already taken.” Never the name of a medicine. The server does see the times.'),
           h('li', {}, 'Answer on the PC and the rest are cancelled. If the PC is offline or off, they still arrive. You can’t answer from the phone.'),
-          h('li', {}, 'It’s a backup, not a replacement: it needs the phone’s internet, its battery, and a service Mind Gym doesn’t run.')),
+          h('li', {}, 'It’s a backup, not a replacement: it needs the phone’s internet, its battery, and a service Forty doesn’t run.')),
         h('details', {}, h('summary', {}, 'Use your own ntfy server'), h('label', { class: 'f' }, h('span', {}, 'Server'), server)),
         h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Not now'),
           h('button', { class: 'btn primary', type: 'button', autofocus: true, onclick: act(async () => { await api.phoneSetUp(server.value); await pair(); }) }, 'Set it up')));
@@ -57,7 +57,7 @@ async function setUp(first) {
         }) }, 'Send a test'), heard),
         s.testedAt ? h('p', { class: 'small muted' }, `It rang when you tested it at ${clock(s.testedAt)} on ${new Date(s.testedAt).toLocaleDateString('en', { day: 'numeric', month: 'long' })}.`) : null,
         h('div', { class: 'actions' },
-          s.on ? h('button', { class: 'btn ghost', type: 'button', onclick: act(async () => { const r = await api.phoneOn(false); toast(r.leftovers ? 'Off. Some messages couldn’t be cancelled yet; Mind Gym keeps trying.' : 'Phone backup is off, and nothing is waiting.', 6000); close(); }) }, 'Turn it off') : null,
+          s.on ? h('button', { class: 'btn ghost', type: 'button', onclick: act(async () => { const r = await api.phoneOn(false); toast(r.leftovers ? 'Off. Some messages couldn’t be cancelled yet; Forty keeps trying.' : 'Phone backup is off, and nothing is waiting.', 6000); close(); }) }, 'Turn it off') : null,
           s.ready && s.on ? h('button', { class: 'btn ghost', type: 'button', onclick: act(async () => { await api.phoneNew(); await pair(); toast('New name made. Subscribe to it on your phone; the old one gets nothing.', 7000); }) }, 'Make a new name') : null,
           h('button', { class: 'btn', type: 'button', onclick: () => close() }, s.on ? 'Done' : 'Close')));
     }

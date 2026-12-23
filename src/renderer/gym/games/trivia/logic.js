@@ -20,7 +20,7 @@ export const tierFor = (d) => (d <= 3 ? 1 : d <= 7 ? 2 : 3);
 export const SOURCES = {
   opentdb: 'Open Trivia DB (CC BY-SA 4.0)',
   triviaapi: 'The Trivia API (CC BY-NC 4.0)',
-  offline: 'Mind Gym offline bank',
+  offline: 'Forty offline bank',
 };
 
 /** Online questions first, then offline ones at the level's tier (neighbouring tiers if short). */

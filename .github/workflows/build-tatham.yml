@@ -4,7 +4,7 @@ name: Build Tatham puzzles
 # and commits them to assets/tatham/ on the branch this runs on. Run it by hand from the
 # Actions tab; it only needs to run again to update the puzzles.
 #
-# One addition to upstream: a tiny exported function, mg_status(), that tells Mind Gym when a
+# One addition to upstream: a tiny exported function, mg_status(), that tells Forty when a
 # puzzle is solved (it just returns midend_status()). Nothing else in the puzzles is changed.
 on:
   workflow_dispatch:
@@ -40,7 +40,7 @@ jobs:
           grep -q '^static midend \*me;' emcc.c
           cat >> emcc.c <<'EOF'
 
-          /* Added by Mind Gym: lets the page ask whether the puzzle is solved (1), lost (-1) or in progress (0). */
+          /* Added by Forty: lets the page ask whether the puzzle is solved (1), lost (-1) or in progress (0). */
           #include <emscripten.h>
           EMSCRIPTEN_KEEPALIVE int mg_status(void) { return me ? midend_status(me) : 0; }
           EOF

@@ -5,12 +5,12 @@ export function renderLicenses(el) {
     h('td', {}, url ? extLink(url, name) : name), h('td', {}, license), h('td', { class: 'muted' }, note || ''));
   el.append(h('div', { class: 'page' },
     h('h1', {}, 'Attributions and licenses'),
-    h('p', { class: 'muted' }, 'Mind Gym is free software under the MIT license. It collects no telemetry; your data stays on this computer.'),
+    h('p', { class: 'muted' }, 'Forty is free software under the MIT license. It collects no telemetry; your data stays on this computer.'),
     h('div', { class: 'card' },
       h('table', {},
         h('thead', {}, h('tr', {}, ['Component', 'License', 'Used for'].map((t) => h('th', {}, t)))),
         h('tbody', {},
-          row('Mind Gym', 'MIT', 'https://github.com/Niick-pixel/Level-up-IQ', 'This app'),
+          row('Forty', 'MIT', 'https://github.com/Niick-pixel/Level-up-IQ', 'This app'),
           row('Electron', 'MIT', 'https://www.electronjs.org/', 'Desktop shell'),
           row('electron-updater', 'MIT', 'https://www.npmjs.com/package/electron-updater', 'Updates from GitHub Releases'),
           row('@anthropic-ai/sdk', 'MIT', 'https://www.npmjs.com/package/@anthropic-ai/sdk', 'Optional Claude features (only with your own key)'),
@@ -42,7 +42,7 @@ export function renderLicenses(el) {
           row('Wikipedia', 'CC BY-SA 4.0', 'https://en.wikipedia.org/', 'Keyword summaries, images, “On this day”, topic search'),
           row('Wikidata', 'CC0 1.0', 'https://www.wikidata.org/', 'Key facts and dated quiz questions'),
           row('Open Trivia DB', 'CC BY-SA 4.0', 'https://opentdb.com/', 'Bonus trivia questions'),
-          row('The Trivia API', 'CC BY-NC 4.0', 'https://the-trivia-api.com/', 'Trivia questions (non-commercial use; Mind Gym is free)'),
+          row('The Trivia API', 'CC BY-NC 4.0', 'https://the-trivia-api.com/', 'Trivia questions (non-commercial use; Forty is free)'),
           row('YouTube channel feeds', 'YouTube Terms of Service', 'https://www.youtube.com/t/terms', 'Latest videos from curated channels; videos open on YouTube, nothing is downloaded'),
           row('YouTube Data API (your key, optional)', 'YouTube API Services Terms', 'https://developers.google.com/youtube/terms/api-services-terms-of-service', 'Video search in the Watch step'),
           row('Internet Archive', 'Per item: public domain or CC only', 'https://archive.org/', 'Documentary films (opened on archive.org)'),
@@ -80,7 +80,7 @@ function engineCard() {
   window.api.engineStatus().then(show).catch(() => { status.textContent = 'Engine status unavailable.'; });
   return h('div', { class: 'card' },
     h('h3', {}, 'Stockfish chess engine'),
-    h('p', {}, 'Stockfish is free software under the GNU GPL v3, by the Stockfish developers; the WebAssembly build is stockfish.js by Nathan Rugg and Chess.com. Mind Gym downloads the unmodified official release files the first time you play, checks their fingerprints, and runs them separately from the app. Source code: ',
+    h('p', {}, 'Stockfish is free software under the GNU GPL v3, by the Stockfish developers; the WebAssembly build is stockfish.js by Nathan Rugg and Chess.com. Forty downloads the unmodified official release files the first time you play, checks their fingerprints, and runs them separately from the app. Source code: ',
       extLink('https://github.com/nmrugg/stockfish.js/tree/v19.0.0', 'stockfish.js v19.0.0'), ' and ', extLink('https://github.com/official-stockfish/Stockfish', 'Stockfish'), '.'),
     status, h('div', { class: 'row' }, remove), details);
 }

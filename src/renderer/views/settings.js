@@ -89,10 +89,10 @@ export async function renderSettings(el) {
     h('h2', { style: { marginTop: '22px' } }, 'Window and Focus Point'),
     h('div', { class: 'card' },
       field('Keep Focus Point breaks working when maximized',
-        'With an auto-hidden taskbar, a maximized window looks "fullscreen" to Focus Point and it would hold your breaks. This keeps Mind Gym one pixel short of that.',
+        'With an auto-hidden taskbar, a maximized window looks "fullscreen" to Focus Point and it would hold your breaks. This keeps Forty one pixel short of that.',
         toggle('safeMaximize')),
       field('Allow fullscreen (F11)',
-        'Warning: true fullscreen makes Focus Point postpone its breaks while you train. Mind Gym is screen time, not rest.',
+        'Warning: true fullscreen makes Focus Point postpone its breaks while you train. Forty is screen time, not rest.',
         toggle('allowFullscreen'), 'warn')),
 
     h('h2', { style: { marginTop: '22px' } }, 'Habit: reminders and check-ins'),
@@ -163,7 +163,7 @@ async function onlineSection(save) {
 async function keysSection() {
   const box = h('div', { class: 'card' });
   const help = {
-    youtube: ['Lets the Watch step search all of YouTube for a keyword (100 searches a day are free; Mind Gym uses at most 20). Without it, suggestions come from your channels and the Internet Archive.', 'https://developers.google.com/youtube/v3/getting-started'],
+    youtube: ['Lets the Watch step search all of YouTube for a keyword (100 searches a day are free; Forty uses at most 20). Without it, suggestions come from your channels and the Internet Archive.', 'https://developers.google.com/youtube/v3/getting-started'],
     nasa: ['Only needed if the shared demo key runs out (50 requests a day per computer) in the space quiz.', 'https://api.nasa.gov/'],
     anthropic: ['For the optional Claude features below. Billed to your own Anthropic account, pay per use.', 'https://platform.claude.com/'],
   };
@@ -240,7 +240,7 @@ async function aiSection(save) {
       type: 'checkbox', class: 'switch', role: 'switch', checked: st.turnedOn, 'aria-label': 'Claude features',
       onchange: async (e) => { await save({ aiEnabled: e.target.checked }); draw(); },
     });
-    const line = !st.turnedOn ? 'Off. Everything in Mind Gym works without it.'
+    const line = !st.turnedOn ? 'Off. Everything in Forty works without it.'
       : !st.keySet ? 'On, but no key yet: add your Anthropic API key above.'
         : !st.enabled ? 'On, but offline mode is on.'
           : `Ready · ${st.requestsToday} of ${st.dailyLimit} requests today${st.lastError ? ` · last error: ${st.lastError}` : ''}`;
@@ -253,7 +253,7 @@ async function aiSection(save) {
         h('li', {}, 'Socratic mode: talk a topic through with a tutor that only asks questions and never gives the answer.'),
         h('li', {}, 'Riddles and extra quiz questions written for any keyword, based on its Wikipedia summary.')),
       h('p', { class: 'muted small', style: { marginTop: '8px' } },
-        'Privacy: only when you use one of these, Mind Gym sends the topic, its Wikipedia summary and what you wrote for that exercise to Anthropic (api.anthropic.com), with your key. Nothing else from your data, and nothing in the background. Anthropic\'s ',
+        'Privacy: only when you use one of these, Forty sends the topic, its Wikipedia summary and what you wrote for that exercise to Anthropic (api.anthropic.com), with your key. Nothing else from your data, and nothing in the background. Anthropic\'s ',
         h('a', { href: '#', onclick: (e) => { e.preventDefault(); window.api.openExternal('https://www.anthropic.com/legal/privacy'); } }, 'privacy policy'),
         ' applies to what you send. Claude can make mistakes; its questions are marked.'));
   }
@@ -295,27 +295,27 @@ function habitSection(save, field, toggle, number) {
     const timeField = (key) => h('input', { type: 'time', value: s[key], 'aria-label': key, onchange: (e) => set({ [key]: e.target.value }) });
 
     fill(box,
-      field('Always on', 'One switch for reminders, the tray icon and start with Windows. Mind Gym then stays running all day and reminds you at your times. On by default.', master),
-      field('Reminders', 'A notification with Mind Gym’s own sound at each time below. Training already done since the last reminder counts, so it only asks when you haven’t.', toggle('dailyReminder', draw)),
+      field('Always on', 'One switch for reminders, the tray icon and start with Windows. Forty then stays running all day and reminds you at your times. On by default.', master),
+      field('Reminders', 'A notification with Forty’s own sound at each time below. Training already done since the last reminder counts, so it only asks when you haven’t.', toggle('dailyReminder', draw)),
       s.dailyReminder ? h('div', {},
         field('Times', 'Up to 6 a day.', times),
         field('Days', null, days),
-        field('Sound', 'Played by Mind Gym itself, so it’s different from other notifications.', h('div', { class: 'row' }, sound, volume,
+        field('Sound', 'Played by Forty itself, so it’s different from other notifications.', h('div', { class: 'row' }, sound, volume,
           h('button', { class: 'btn small', type: 'button', onclick: () => window.api.testReminder() }, 'Test'))),
         field('Check-in length', 'Minutes of training that complete a check-in (any game, review or keyword session counts).', number('checkinMinutes', 1, 60)),
-        field('Mandatory check-ins', 'Brings Mind Gym to the front and reminds you again every few minutes until the check-in is done, with a limited number of snoozes. Note: it can interrupt whatever you’re doing, including a Focus Point break.',
+        field('Mandatory check-ins', 'Brings Forty to the front and reminds you again every few minutes until the check-in is done, with a limited number of snoozes. Note: it can interrupt whatever you’re doing, including a Focus Point break.',
           toggle('checkinMandatory', draw), 'warn'),
         s.checkinMandatory ? field('Remind again every', 'Minutes, while a check-in is waiting.', number('snoozeMinutes', 2, 60)) : null,
         s.checkinMandatory ? field('Snoozes per check-in', null, number('maxSnoozes', 0, 10)) : null,
         field('Quiet hours', 'No reminders in this window. Clear both to turn quiet hours off.', h('div', { class: 'row' }, timeField('quietStart'), h('span', { class: 'muted' }, 'to'), timeField('quietEnd')))) : null,
       field('Daily goal', 'Minutes a day. Shown on Home, in the tray and as a progress bar on the taskbar button.', number('dailyGoalMinutes', 1, 240)),
       field('Progress on the taskbar button', 'Fills toward today’s goal; turns yellow with an orange dot when a check-in is waiting.', toggle('taskbarProgress')),
-      field('When you close the window', 'Reminders only work while Mind Gym is running. “Minimize” keeps its button (and today’s progress) on the taskbar; “Hide in the tray” keeps only the tray icon.',
+      field('When you close the window', 'Reminders only work while Forty is running. “Minimize” keeps its button (and today’s progress) on the taskbar; “Hide in the tray” keeps only the tray icon.',
         h('select', { 'aria-label': 'When you close the window', onchange: (e) => set({ closeAction: e.target.value }) },
           [['minimize', 'Minimize to the taskbar'], ['tray', 'Hide in the tray'], ['quit', 'Quit (no reminders)']]
             .map(([v, label]) => h('option', { value: v, selected: s.closeAction === v }, label)))),
       field('Tray icon', 'Right-click it for a check-in, the Daily Mix or reviews. Windows 11 may tuck new tray icons behind the ^ arrow: drag it onto the taskbar to keep it visible.', toggle('trayIcon', draw)),
-      field('Start with Windows', 'Starts minimized on the taskbar (or hidden in the tray), so reminders work from the moment you log in. To pin it, right-click Mind Gym on the taskbar and choose “Pin to taskbar” (Windows only lets you do that yourself).', toggle('launchAtLogin', draw)));
+      field('Start with Windows', 'Starts minimized on the taskbar (or hidden in the tray), so reminders work from the moment you log in. To pin it, right-click Forty on the taskbar and choose “Pin to taskbar” (Windows only lets you do that yourself).', toggle('launchAtLogin', draw)));
   };
   draw();
   return box;

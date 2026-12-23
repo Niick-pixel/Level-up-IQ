@@ -1,5 +1,5 @@
 // The Trivia API (CC BY-NC 4.0): a second trivia source. Free for non-commercial use without a
-// key, so it stays only while Mind Gym is free (see docs/PHASE0_PLAN.md, decision 3).
+// key, so it stays only while Forty is free (see docs/PHASE0_PLAN.md, decision 3).
 const { Provider } = require('./provider');
 
 const API = 'https://the-trivia-api.com/v2';

@@ -58,7 +58,7 @@ class LifeDb {
     const v = versionOf(this.db);
     if (v > migrations.length) {
       this.close();
-      throw new Error('life.db was written by a newer version of Mind Gym. Update the app to open it; nothing was changed.');
+      throw new Error('life.db was written by a newer version of Forty. Update the app to open it; nothing was changed.');
     }
     if (v > 0 && v < migrations.length) backupFirst();
     migrate(this.db, migrations);

@@ -1,4 +1,4 @@
-# Mind Gym's wake helper. Off unless you turn it on in Meds.
+# Forty's wake helper. Off unless you turn it on in Meds.
 # Keeps one task in Windows Task Scheduler that wakes a sleeping PC just before your next doses.
 #   set <times, comma separated: 2026-06-10T07:58:00> <exe>   (at most 20)
 #   clear · sleep
@@ -11,5 +11,5 @@ $at = @($Times.Split(',') | Where-Object { $_ -match '^\d{4}-\d\d-\d\dT\d\d:\d\d
 if (-not $at.Count) { throw 'no times' }
 $opt = New-ScheduledTaskSettingsSet -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 1)
 $act = New-ScheduledTaskAction -Execute $Exe -Argument '--hidden --wake'
-[void](Register-ScheduledTask -TaskName $Name -Trigger $at -Action $act -Settings $opt -Description 'Wakes this PC just before a medicine alarm. Turn it off in Mind Gym, under Meds.' -Force)
+[void](Register-ScheduledTask -TaskName $Name -Trigger $at -Action $act -Settings $opt -Description 'Wakes this PC just before a medicine alarm. Turn it off in Forty, under Meds.' -Force)
 [Console]::Out.WriteLine('{"ok":true}')

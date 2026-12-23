@@ -1,10 +1,14 @@
-# Mind Gym
+# Forty
+
+<img src="assets/icon.png" width="96" alt="A ring, 40 percent lit">
+
+*When your mind says you’re done, you’re at 40 %.* Until version 2.1 this app was called Mind Gym.
 
 A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Gym** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
 
-Mind Gym is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
+Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
-> **Version 2.0.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
+> **Version 2.1.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
 The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Gym. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
 
@@ -32,10 +36,10 @@ It ends only when you answer. Everything about it is built around that:
 - It runs in the main process with its own window. If a page crashes or hangs, it still rings. A watchdog checks at least every 15 seconds.
 - Every step is written to disk first, so after a crash, a restart or sleep it continues where it was. Doses that came due while the PC was off are listed for you to fill in, never guessed.
 - It gets louder after 1 minute and shows on every screen after 3. After three snoozes it can only be made quiet for 2 minutes at a time.
-- **Its limits:** the PC has to be on and Mind Gym running. A muted PC stays silent unless you turn on *Raise the volume* (never on headphones). *Meds → Will it ring?* shows all of this for your PC and has a real test.
+- **Its limits:** the PC has to be on and Forty running. A muted PC stays silent unless you turn on *Raise the volume* (never on headphones). *Meds → Will it ring?* shows all of this for your PC and has a real test.
 - **Phone backup** sends a message through [ntfy](https://ntfy.sh/) 5, 10, 15 and 20 minutes after a dose you didn't answer. The messages say only "Time for your 08:00". They are planned up to 48 hours ahead, so they arrive even if the PC is off.
 
-Mind Gym reminds you. It doesn't give medical advice and never works out or changes a dose.
+Forty reminds you. It doesn't give medical advice and never works out or changes a dose.
 
 ## Gym
 
@@ -64,8 +68,8 @@ Mind Gym reminds you. It doesn't give medical advice and never works out or chan
   - **Openings:** principles, then the Italian, Ruy López, Queen's Gambit, London, Sicilian Najdorf and Caro-Kann, with the idea behind every move.
   - **Endgames:** promotion, king-and-pawn and rook endgames.
   - Stars and progress are saved; lessons count as training time.
-- **Reminders and check-ins.** Up to six reminders a day, on the days you choose, with Mind Gym's own sound (chime, bell, marimba or soft) and quiet hours. Each one asks for a short check-in (5 minutes by default) of quick games from different skills; any training counts, and if you already trained since the last one it doesn't bother you. **Mandatory mode** brings the window forward and keeps reminding every few minutes until it's done, with a limited number of snoozes.
-- **Always on (the default since 1.2).** Mind Gym starts with Windows (minimized on the taskbar), and closing the window minimizes it instead of quitting, so reminders always work. You can choose *Hide in the tray* or *Quit* instead. Quitting tells you which dose it would miss. The taskbar button fills toward your daily goal and shows an orange dot when a check-in is waiting; the tray tooltip and menu show today's progress and the next check-in. Quitting from the tray asks first, because it stops reminders. Downloaded updates install by themselves after 10 idle minutes.
+- **Reminders and check-ins.** Up to six reminders a day, on the days you choose, with Forty's own sound (chime, bell, marimba or soft) and quiet hours. Each one asks for a short check-in (5 minutes by default) of quick games from different skills; any training counts, and if you already trained since the last one it doesn't bother you. **Mandatory mode** brings the window forward and keeps reminding every few minutes until it's done, with a limited number of snoozes.
+- **Always on (the default since 1.2).** Forty starts with Windows (minimized on the taskbar), and closing the window minimizes it instead of quitting, so reminders always work. You can choose *Hide in the tray* or *Quit* instead. Quitting tells you which dose it would miss. The taskbar button fills toward your daily goal and shows an orange dot when a check-in is waiting; the tray tooltip and menu show today's progress and the next check-in. Quitting from the tray asks first, because it stops reminders. Downloaded updates install by themselves after 10 idle minutes.
 - **Named difficulty.** Adaptive (default) or Easy / Medium / Hard / Expert, which keep levels in that band and still adjust inside it. Every game's intro shows the level's name and one-click presets.
 - **Adaptive levels.** Each skill (logic, math, language, memory, attention, spatial, strategy, knowledge, deep thinking) has its own rating. New rounds aim for about 75 % success, the "hard but doable" zone. You can bias it easier or harder.
 - **Thinking timer.** Hints and "show solution" stay locked for the first N seconds, so you try first.
@@ -98,7 +102,7 @@ Mind Gym reminds you. It doesn't give medical advice and never works out or chan
 
 ## Optional: Claude
 
-Mind Gym is about thinking without AI, so AI is strictly opt-in and never does the thinking for you. Turn on *Settings → Claude features* and paste your own [Anthropic API key](https://platform.claude.com/) (it's encrypted like the other keys; usage is billed to your Anthropic account). Then, in keyword sessions:
+Forty is about thinking without AI, so AI is strictly opt-in and never does the thinking for you. Turn on *Settings → Claude features* and paste your own [Anthropic API key](https://platform.claude.com/) (it's encrypted like the other keys; usage is billed to your Anthropic account). Then, in keyword sessions:
 
 - **Grade with Claude.** Your explain-it-back answer is graded for meaning instead of word overlap: a score, what you got, what you left out, anything that's wrong, and one question to think about next. The offline word check stays one click away and takes over if Claude can't be reached.
 - **Socratic mode.** A tutor that only asks questions. It's told never to give answers, and the app also drops any sentence in its reply that isn't a question, so it can't hand you one.
@@ -108,12 +112,12 @@ What is sent, and only when you press one of those buttons: the topic, its Wikip
 
 ## Plays well with Focus Point
 
-Focus Point holds its breaks while a fullscreen game or video is in front. Mind Gym is screen time, not rest, so it makes sure it never looks fullscreen:
+Focus Point holds its breaks while a fullscreen game or video is in front. Forty is screen time, not rest, so it makes sure it never looks fullscreen:
 
 - It opens in a normal window.
-- A maximized window normally stops at the taskbar, which is fine. With an auto-hidden taskbar, or on a monitor without one, a maximized window would cover the whole screen and Focus Point would wait. In that case Mind Gym maximizes to one pixel short of the screen (Settings → *Keep Focus Point breaks working when maximized*, on by default).
+- A maximized window normally stops at the taskbar, which is fine. With an auto-hidden taskbar, or on a monitor without one, a maximized window would cover the whole screen and Focus Point would wait. In that case Forty maximizes to one pixel short of the screen (Settings → *Keep Focus Point breaks working when maximized*, on by default).
 - True fullscreen (F11) is off unless you turn it on, and Settings warns that it delays Focus Point breaks.
-- Since 1.2, reminders, the tray icon and start-with-Windows are **on by default** (Mind Gym is meant to be a daily habit, and reminders only work while it runs); one *Always on* switch turns them all off. A minimized window never looks fullscreen to Focus Point. Mandatory check-ins bring the window forward, which can interrupt a Focus Point break, so they stay a separate opt-in with a warning; quiet hours apply to every reminder.
+- Since 1.2, reminders, the tray icon and start-with-Windows are **on by default** (Forty is meant to be a daily habit, and reminders only work while it runs); one *Always on* switch turns them all off. A minimized window never looks fullscreen to Focus Point. Mandatory check-ins bring the window forward, which can interrupt a Focus Point break, so they stay a separate opt-in with a warning; quiet hours apply to every reminder.
 
 ## Online sources
 
@@ -122,7 +126,7 @@ Focus Point holds its breaks while a fullscreen game or video is in front. Mind 
 | [Wikipedia](https://en.wikipedia.org/) | Summaries, images, "On this day", topic search | CC BY-SA 4.0 (credited on every summary) | Identified User-Agent, ≤ 4 requests/s |
 | [Wikidata](https://www.wikidata.org/) | Key facts, dated quiz questions | CC0 | One small query at a time, cached 30 days |
 | [Open Trivia DB](https://opentdb.com/) | Bonus trivia, the trivia game | CC BY-SA 4.0 | One request every 5.5 s, session tokens |
-| [The Trivia API](https://the-trivia-api.com/) | The trivia game | CC BY-NC 4.0 (fine while Mind Gym is free) | One request every 2 s |
+| [The Trivia API](https://the-trivia-api.com/) | The trivia game | CC BY-NC 4.0 (fine while Forty is free) | One request every 2 s |
 | YouTube channel feeds | Latest videos from curated channels | YouTube Terms of Service (we only link out) | Cached 6 h; a failing feed falls back to its last copy |
 | YouTube Data API (your key, optional) | Video search in the Watch step | YouTube API Services Terms | Cached 7 days, at most 20 searches a day |
 | [Internet Archive](https://archive.org/) | Documentary films | Only items marked public domain, CC0, CC BY or CC BY-SA (or the Prelinger Archives) | One request every 1.5 s, cached 14 days |
@@ -136,13 +140,13 @@ Focus Point holds its breaks while a fullscreen game or video is in front. Mind 
 
 All requests happen in the main process, only to these hosts, and are cached on disk. The pages themselves can't reach the network. The *Verify online sources* workflow checks every endpoint weekly from GitHub Actions.
 
-**Stockfish** (GPL-3.0) is not bundled. The first time you play it, Mind Gym downloads the unmodified official release (1.8 MB, from GitHub or its npm mirror on jsDelivr), checks it against SHA-256 fingerprints pinned in the code, and runs it in a separate Web Worker. You can remove it from the Licenses page.
+**Stockfish** (GPL-3.0) is not bundled. The first time you play it, Forty downloads the unmodified official release (1.8 MB, from GitHub or its npm mirror on jsDelivr), checks it against SHA-256 fingerprints pinned in the code, and runs it in a separate Web Worker. You can remove it from the Licenses page.
 
-REST Countries was planned, but its free API was switched off in September 2026. Mind Gym ships its own country list (195 countries, capitals and flags) instead.
+REST Countries was planned, but its free API was switched off in September 2026. Forty ships its own country list (195 countries, capitals and flags) instead.
 
 ## Install (Windows)
 
-Download the latest **`MindGym-Setup-x.y.z.exe`** from the [Releases page](https://github.com/Niick-pixel/Level-up-IQ/releases/latest) and run it. After that, the app keeps itself up to date over the air: it checks GitHub Releases every few hours, downloads new versions in the background, tells you once with a notification, and installs them when you quit (or right away from *Restart to update* on Train or in Settings). An update never installs while an alarm rings or a dose is less than 30 minutes away. You can turn updates off in Settings.
+Download the latest **`Forty-Setup-x.y.z.exe`** from the [Releases page](https://github.com/Niick-pixel/Level-up-IQ/releases/latest) and run it. After that, the app keeps itself up to date over the air: it checks GitHub Releases every few hours, downloads new versions in the background, tells you once with a notification, and installs them when you quit (or right away from *Restart to update* on Train or in Settings). An update never installs while an alarm rings or a dose is less than 30 minutes away. You can turn updates off in Settings.
 
 > Windows SmartScreen may warn you because the app isn't code-signed. Click *More info → Run anyway*.
 
@@ -166,7 +170,7 @@ Other scripts:
 | `npm run verify:providers` | Checks every online source live (needs internet) |
 | `npm run icons` | Redraws the app and tray icons |
 | `npm run dist` | Builds the Windows installer into `dist/` |
-| `npm run dist:preview` | Builds *Mind Gym Preview*, a separate app with its own data |
+| `npm run dist:preview` | Builds *Forty Preview*, a separate app with its own data |
 | `npm run alarm:demo` | Shows the real alarm window with everything squeezed into 60 seconds |
 | `npm run smoke` | Opens every page and saves screenshots in `smoke/` |
 | `npm run life:check`, `alarm:check` | Use Life, Gym and the alarm in the real app and check what happens |

@@ -1,5 +1,5 @@
 /* The puzzles draw dark ink on a light background, so the canvas is always a soft "paper"
-   colour that matches the Mind Gym theme, even in the dark themes. */
+   colour that matches the Forty theme, even in the dark themes. */
 :root { --paper: #dedbeb; --ink: #1b1a24; --chrome: #12131f; --chrome-text: #e8e6f6; --line: rgba(255,255,255,0.12); }
 :root[data-theme="dusk"] { --paper: #eadbe4; --chrome: #1c1426; --chrome-text: #f4e6ef; }
 :root[data-theme="forest"] { --paper: #d7e6dd; --chrome: #0f1a17; --chrome-text: #e2f0e8; }

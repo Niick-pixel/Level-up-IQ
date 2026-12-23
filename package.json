@@ -1,7 +1,7 @@
 {
   "name": "mind-gym",
-  "productName": "Mind Gym",
-  "version": "2.0.0",
+  "productName": "Forty",
+  "version": "2.1.0",
   "description": "Life and Gym: your day, a medicine alarm that waits for an answer, and brain training. Offline-first, private, no telemetry.",
   "main": "src/main/main.js",
   "author": "Nicolas",
@@ -28,7 +28,7 @@
   },
   "build": {
     "appId": "com.mindgym.app",
-    "productName": "Mind Gym",
+    "productName": "Forty",
     "files": [
       "src/**/*",
       "assets/**/*",
@@ -43,14 +43,15 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "executableName": "Mind Gym"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Mind Gym",
-      "artifactName": "MindGym-Setup-${version}.${ext}"
+      "shortcutName": "Forty",
+      "artifactName": "Forty-Setup-${version}.${ext}"
     },
     "publish": [
       {

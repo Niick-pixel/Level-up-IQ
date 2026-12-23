@@ -13,14 +13,14 @@ function exportLife(db) {
 /** Writes a new database at `file` from an export. Throws, naming the table, if anything doesn't fit. */
 function importLife(data, file) {
   if (!Number.isInteger(data?.schema) || data.schema < 1 || !data.tables || typeof data.tables !== 'object') throw new Error('The Life part of this file isn’t valid.');
-  if (data.schema > MIGRATIONS.length) throw new Error('This file comes from a newer version of Mind Gym. Update the app first.');
+  if (data.schema > MIGRATIONS.length) throw new Error('This file comes from a newer version of Forty. Update the app first.');
   const db = new DatabaseSync(file);
   try {
     migrate(db, MIGRATIONS.slice(0, data.schema));
     const known = tablesOf(db);
     db.exec('PRAGMA foreign_keys = OFF; BEGIN');
     for (const [t, rows] of Object.entries(data.tables)) {
-      if (!known.includes(t) || !Array.isArray(rows)) throw new Error(`This file has a part that Mind Gym doesn’t know: ${String(t).slice(0, 40)}.`);
+      if (!known.includes(t) || !Array.isArray(rows)) throw new Error(`This file has a part that Forty doesn’t know: ${String(t).slice(0, 40)}.`);
       const cols = db.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name);
       const add = db.prepare(`INSERT INTO "${t}" (${cols.map((c) => `"${c}"`).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
       for (const [i, row] of rows.entries()) {

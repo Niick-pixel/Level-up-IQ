@@ -1,13 +1,15 @@
-// Which app this is: the real Mind Gym, or "Mind Gym Preview", which installs beside it with its
+// Which app this is: the real Forty, or "Forty Preview", which installs beside it with its
 // own data folder, never updates itself and never touches the real one's files.
 //
-// The data folder is pinned by name, so changing the display name later can't move anyone's data.
+// Until 2.1 the app was called Mind Gym. The id, the data folder, the program file (executableName
+// in package.json) and the wake task keep that name: Windows' autostart entry and pinned taskbar
+// buttons point at the file, and a new folder would look like lost data.
 // It must be set before the single-instance lock and before anything reads a file. The folder also
 // holds the key Windows uses to decrypt saved API keys, so it has to stay the same folder.
 const path = require('path');
 
-const REAL = { id: 'com.mindgym.app', name: 'Mind Gym', folder: 'Mind Gym', preview: false };
-const PREVIEW = { id: 'com.mindgym.preview', name: 'Mind Gym Preview', folder: 'Mind Gym Preview', preview: true };
+const REAL = { id: 'com.mindgym.app', name: 'Forty', folder: 'Mind Gym', preview: false };
+const PREVIEW = { id: 'com.mindgym.preview', name: 'Forty Preview', folder: 'Mind Gym Preview', preview: true };
 
 /** @param {{ mindGymChannel?: string }} pkg  the packaged package.json */
 const identityOf = (pkg) => (pkg?.mindGymChannel === 'preview' ? PREVIEW : REAL);

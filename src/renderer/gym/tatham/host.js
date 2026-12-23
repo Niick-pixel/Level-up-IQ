@@ -1,4 +1,4 @@
-// Bridge between Mind Gym and one of Simon Tatham's puzzles.
+// Bridge between Forty and one of Simon Tatham's puzzles.
 //
 // URL: host.html?p=<puzzle>&t=<theme>#<params>#<seed>
 // The puzzle's own front end reads the hash as a game id, so the same params and seed always

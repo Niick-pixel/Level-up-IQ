@@ -1,8 +1,8 @@
-# Windows checklist for 2.0
+# Windows checklist
 
 These are the things no automated test can prove. Do them once, on your own PC. Parts A to C take about an hour, mostly waiting; do A first, because it decides whether you can trust the alarm.
 
-**Use Mind Gym Preview for A and B.** It installs beside your real app, with its own data, and never touches your training history. Get it from the newest green *Build Windows app* run on GitHub, on the branch `rework/v2`: under *Artifacts*, download `MindGym-Preview-Setup`. Windows will warn about an unsigned app: *More info → Run anyway*.
+**Use Forty Preview for A and B.** It installs beside your real app, with its own data, and never touches your training history. Get it from the newest green *Build Windows app* run on GitHub, on the branch `forty`: under *Artifacts*, download `Forty-Preview-Setup`. Windows will warn about an unsigned app: *More info → Run anyway*.
 
 The Preview starts quiet on purpose. In its *Settings*, turn on *Always on* before you begin. It never starts with Windows; only the real app does, so that step is in part C.
 
@@ -14,11 +14,11 @@ The Preview starts quiet on purpose. In its *Settings*, turn on *Always on* befo
 | --- | --- | --- |
 | 1 | *Meds → Will it ring? → Ring a test alarm* | Go from gentle to harsh in 10 seconds. Answer *Yes, clearly* only if you did hear it |
 | 2 | Settings: closing the window *hides it in the tray*. Close the window and wait for the dose | Ring, with the alarm window on top |
-| 3 | Minimize Mind Gym and work in another program | Ring on top, and typing in the other program must not answer it |
+| 3 | Minimize Forty and work in another program | Ring on top, and typing in the other program must not answer it |
 | 4 | Start a game in **fullscreen** (first borderless, then exclusive if it has that) | Be heard over the game. In exclusive fullscreen the window may stay hidden behind the game; the sound must not |
 | 5 | Lock the PC with `Win+L` one minute before | Be heard on the lock screen. The window is there when you unlock |
 | 6 | Ignore it for 10 minutes | Never stop, never get quieter |
-| 7 | While it rings, end *every* Mind Gym Preview task in Task Manager, then open the app | Ring again within seconds, for the same dose |
+| 7 | While it rings, end *every* Forty Preview task in Task Manager, then open the app | Ring again within seconds, for the same dose |
 | 8 | Start a Gym game, then let a dose come due | Pause the game. After you answer, the game goes on and lost time isn't counted |
 | 9 | Snooze three times | Offer only *Quiet for 2 minutes* after that, and always come back |
 
@@ -37,16 +37,25 @@ The Preview starts quiet on purpose. In its *Settings*, turn on *Always on* befo
 
 ## C. The upgrade from 1.3.0 (your real app)
 
-Do this only after A went well, once 2.0.0 is released.
+Do this only after A went well, once the new version is released.
 
 1. In 1.3.0, write down: your streak, how many review cards you have (Review), your chess stars, and one of your playlists.
-2. Copy the folder `%APPDATA%\Mind Gym` somewhere safe. Mind Gym also makes its own copy, but two are better than one.
-3. Let it update (or run `MindGym-Setup-2.0.0.exe`).
+2. Copy the folder `%APPDATA%\Mind Gym` somewhere safe. Forty also makes its own copy, but two are better than one.
+3. Let it update (or run `Forty-Setup-2.1.0.exe`).
 4. The tour opens and names what it found: rounds, cards, topics, chess lessons, streak. Compare with step 1.
 5. Look in *Gym*: Stats, Review, Chess, your playlist. If you saved API keys, Settings still says they are saved.
-6. Restart the PC and sign in. Mind Gym starts by itself, and a dose that was ringing before the restart rings again.
+6. Restart the PC and sign in. Forty starts by itself, and a dose that was ringing before the restart rings again.
 
 **If anything is missing, stop and don't train.** Quit from the tray and keep the folder from step 2. Nothing is deleted: 2.0 keeps a copy of the 1.3 files in `backups`.
+
+## C2. The new name (from 2.0.0 or 1.3.0)
+
+| # | After the update to 2.1.0 | It should |
+| --- | --- | --- |
+| 25 | Desktop, Start menu, pinned taskbar button | Say Forty with the orange ring. Windows can show the old icon until you sign in again. A pinned button must still open the app |
+| 26 | Restart the PC and sign in | Start by itself, once. *Meds → Will it ring?* says it starts with Windows |
+| 27 | Windows' list of installed apps | Show Forty once, and no Mind Gym |
+| 28 | Your folder `%APPDATA%\Mind Gym` | Still be there under its old name, and in use |
 
 ## D. How it feels
 
@@ -54,10 +63,10 @@ Do this only after A went well, once 2.0.0 is released.
 | --- | --- | --- |
 | 18 | *Settings → Glass → Full*. Drag the window, scroll Today, open Search | Smooth. In Preview, *Glass gallery* has a frame counter: 60 per second on a gaming PC |
 | 19 | The same with *Auto* on a laptop without a separate graphics card | Usable. Auto steps down by itself when frames run slow; Settings says which level you have |
-| 20 | Task Manager, with Mind Gym in the tray for 5 minutes | Under 1 % processor |
+| 20 | Task Manager, with Forty in the tray for 5 minutes | Under 1 % processor |
 | 21 | Open the app after a restart of the PC | Today usable in under 2 seconds. The very first start is slower |
 | 22 | Windows *Contrast themes*: turn one on | Plain colours, no glass, everything readable |
-| 23 | Focus Point running, Mind Gym maximized | Focus Point's breaks still come. Only an alarm may cover one |
+| 23 | Focus Point running, Forty maximized | Focus Point's breaks still come. Only an alarm may cover one |
 | 24 | `Ctrl+Shift+Space` in another program | The capture line opens, and closing it puts you back where you were |
 
 Tell me the number and what happened for anything that doesn't match, and I'll fix it.

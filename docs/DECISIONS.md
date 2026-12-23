@@ -106,3 +106,10 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Windows contrast themes** use the theme's own colours for everything. The first version hid the name of the chosen space; the check now covers that.
 - **Speed is measured by `npm run perf:check`.** In a container without a graphics card: Today after about 1.4 s, and about 0.2 % of the computer in the tray. Frame rate on a real graphics card is in `WINDOWS_CHECKLIST.md`.
 - **What only you can test** is in `WINDOWS_CHECKLIST.md`, with exact steps.
+
+## 2.1: the name Forty
+
+- **Only what you see changed.** The app ID, package name, `%APPDATA%/Mind Gym`, the program file `Mind Gym.exe`, the wake task and the `app://mind-gym` address keep the old name. Autostart and pinned buttons point at the file; if it were renamed, Forty might not start after a restart and the alarm would stay silent.
+- **The icon is a ring, 40 % lit**, drawn by `scripts/make-icons.js`. In the tray it is white and thicker.
+- **One short note tells you about the new name**, once, on the first start.
+- **Exports from Mind Gym still import.**

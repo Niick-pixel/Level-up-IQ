@@ -1,6 +1,6 @@
 // Downloadable engines (for now: Stockfish for "Play vs Stockfish").
 //
-// Stockfish is GPL-3.0, so it is not bundled with Mind Gym (MIT). The first time you play, the
+// Stockfish is GPL-3.0, so it is not bundled with Forty (MIT). The first time you play, the
 // app downloads the unmodified official stockfish.js release files, checks their SHA-256
 // against the values pinned below, and stores them in <userData>/engines. The page runs them in
 // a separate Web Worker, talking to it only through the UCI text protocol.

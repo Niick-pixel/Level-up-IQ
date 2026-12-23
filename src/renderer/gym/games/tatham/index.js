@@ -23,7 +23,7 @@ export function start(root, ctx) {
       frame.contentWindow.focus();
     }
     if (type === 'missing') {
-      status.textContent = 'The Tatham puzzles have not been built into this copy of Mind Gym yet.';
+      status.textContent = 'The Tatham puzzles have not been built into this copy of Forty yet.';
     }
     if (['solved', 'revealed', 'lost'].includes(type) && !finished) {
       finished = true;
@@ -42,7 +42,7 @@ export function start(root, ctx) {
   loadPresets().then((all) => {
     const presets = all?.[entry.puzzle];
     if (!presets) {
-      status.textContent = 'The Tatham puzzles have not been built into this copy of Mind Gym yet (run the “Build Tatham puzzles” workflow).';
+      status.textContent = 'The Tatham puzzles have not been built into this copy of Forty yet (run the “Build Tatham puzzles” workflow).';
       return;
     }
     const preset = presetForLevel(presets, ctx.difficulty, LADDERS[entry.puzzle]);
