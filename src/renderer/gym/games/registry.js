@@ -100,6 +100,22 @@ import { meta as laserMirrors } from './laser-mirrors/logic.js';
 import { meta as paperFolding } from './paper-folding/logic.js';
 import { meta as cubeNets } from './cube-nets/logic.js';
 import { meta as crossSections } from './cross-sections/logic.js';
+import { meta as namesFaces } from './names-faces/logic.js';
+import { meta as shoppingList } from './shopping-list/logic.js';
+import { meta as storyRecall } from './story-recall/logic.js';
+import { meta as whatChanged } from './what-changed/logic.js';
+import { meta as melodyMemory } from './melody-memory/logic.js';
+import { meta as darkPath } from './dark-path/logic.js';
+import { meta as orderScenes } from './order-scenes/logic.js';
+import { meta as whereWasIt } from './where-was-it/logic.js';
+import { meta as trackDots } from './track-dots/logic.js';
+import { meta as oddOneOut } from './odd-one-out/logic.js';
+import { meta as stopSignal } from './stop-signal/logic.js';
+import { meta as tenSeconds } from './ten-seconds/logic.js';
+import { meta as rhythmTap } from './rhythm-tap/logic.js';
+import { meta as hueSort } from './hue-sort/logic.js';
+import { meta as doubleTask } from './double-task/logic.js';
+import { meta as countCrowd } from './count-crowd/logic.js';
 import { TATHAM } from './tatham/logic.js';
 
 const G = (meta, load) => ({ meta, load });
@@ -116,6 +132,14 @@ export const GAMES = [
   G(taskSwitch, () => import('./task-switch/index.js')),
   G(trailMaking, () => import('./trail-making/index.js')),
   G(setGame, () => import('./set-game/index.js')),
+  G(trackDots, () => import('./track-dots/index.js')),
+  G(oddOneOut, () => import('./odd-one-out/index.js')),
+  G(stopSignal, () => import('./stop-signal/index.js')),
+  G(tenSeconds, () => import('./ten-seconds/index.js')),
+  G(rhythmTap, () => import('./rhythm-tap/index.js')),
+  G(hueSort, () => import('./hue-sort/index.js')),
+  G(doubleTask, () => import('./double-task/index.js')),
+  G(countCrowd, () => import('./count-crowd/index.js')),
   // memory
   G(nback, () => import('./nback/index.js')),
   G(digitSpan, () => import('./digit-span/index.js')),
@@ -125,6 +149,14 @@ export const GAMES = [
   G(memoryPalace, () => import('./memory-palace/index.js')),
   G(yesterday, () => import('./yesterday/index.js')),
   G(simon, () => import('./simon/index.js')),
+  G(namesFaces, () => import('./names-faces/index.js')),
+  G(shoppingList, () => import('./shopping-list/index.js')),
+  G(storyRecall, () => import('./story-recall/index.js')),
+  G(whatChanged, () => import('./what-changed/index.js')),
+  G(melodyMemory, () => import('./melody-memory/index.js')),
+  G(darkPath, () => import('./dark-path/index.js')),
+  G(orderScenes, () => import('./order-scenes/index.js')),
+  G(whereWasIt, () => import('./where-was-it/index.js')),
   // math
   G(mentalMath, () => import('./mental-math/index.js')),
   G(countdownNumbers, () => import('./countdown-numbers/index.js')),

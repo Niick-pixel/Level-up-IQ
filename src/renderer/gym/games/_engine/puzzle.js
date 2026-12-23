@@ -58,7 +58,7 @@ export function puzzleGame(G) {
         cells.forEach((el, i) => {
           const c = G.cell(p, s, i); el.className = `pz-cell ${c.cls || ''}${i === cur ? ' cur' : ''}${marks.has(i) ? ' bad' : ''}`;
           fill(el, [...(c.arms || '')].map((a) => h('i', { class: `arm ${a}` })), c.corner ? h('small', {}, c.corner) : null, c.text ?? null, c.notes ? h('em', {}, c.notes) : null);
-          if (c.tone != null) el.style.setProperty('--tone', TONES[c.tone % TONES.length]); else el.style.removeProperty('--tone');
+          if (c.tone != null) el.style.setProperty('--tone', typeof c.tone === 'string' ? c.tone : TONES[c.tone % TONES.length]); else el.style.removeProperty('--tone');
           el.setAttribute('aria-label', `Row ${Math.floor(i / cols) + 1}, column ${(i % cols) + 1}: ${c.label ?? c.text ?? 'empty'}`);
         });
         if (G.draw) fill(board, G.draw(p, s, act, { d, say }));
