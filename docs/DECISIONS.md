@@ -150,4 +150,4 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The writing exercises aren't graded.** You go through a checklist yourself. A machine can't judge them honestly offline.
 - **Star patterns** come from d3-celestial (BSD 3-Clause), rebuilt with `scripts/build-stars.mjs`.
 - **`npm run play:check`** plays every game with random clicks and keys, pauses it, plays on to the end and looks for errors.
-- **Tests changed on purpose:** the number of games (93 to 176) in `gym-browse.test.mjs` and the Life check. The scroll check now also fails when a game can't start.
+- **Tests changed on purpose:** the number of games (93 to 176) in `gym-browse.test.mjs` and the Life check, which also allows more hits for one filter. The scroll check now also fails when a game can't start.
