@@ -41,7 +41,7 @@ async function go(win) {
     for (const id of ids.filter((x, i) => (only ? only.includes(x) : i % OF === PART - 1))) {
       await js(`location.hash = '#/gym/play/${id}?d=${process.env.LEVEL || 5}&seed=fit1'; 0`); await wait(320); await look(`${id} intro`);
       await js("document.querySelector('.play-stage .btn.primary')?.click(); 0"); await wait(id.startsWith('tatham') ? 900 : 420); await look(id);
-      const broken = await js("document.querySelector('.play-stage .g-msg.bad')?.textContent || ''"); if (/^Could not start/.test(broken)) { bad++; console.log(`BAD ${id}: ${broken}`); }
+      const broken = await js("document.querySelector('.play-stage .g-msg.bad')?.textContent || ''"); if (/^Could not start|is not a function|not defined|undefined|null/.test(broken)) { bad++; console.log(`BAD ${id}: ${broken}`); }
     }
   } else {
     await js(`(async () => { const l = api.life; const p2 = (x) => String(x).padStart(2, '0'); const day = (n) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }; const t = day(0);

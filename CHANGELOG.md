@@ -14,6 +14,10 @@ Gym now has **176 games**. The new ones all work offline, have ten levels, and g
 - **Knowledge (8):** Country outlines, Elements, Bones and organs, Constellations, Who invented it?, Currencies, World languages, Landmarks.
 - **Deep thinking (6):** How sure are you?, Spot the bias, Five whys, Pre-mortem, Thought experiments, Decision lab.
 
+**Fixed**
+- **Kim’s game and Countdown letters couldn’t be played at all.** Both work again.
+- In Nim, Mancala, Checkers, Reversi and Connect Four the computer no longer moves while the game is paused.
+
 Your old games, ratings and history are unchanged. Life is unchanged too.
 
 ## 2.3.0: A good morning, and nothing to scroll

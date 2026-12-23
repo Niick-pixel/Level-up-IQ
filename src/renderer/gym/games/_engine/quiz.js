@@ -75,11 +75,11 @@ export function quizGame({ meta, makeQuestions, load, secondsPerQuestion, render
 
         if (limit) {
           deadline = performance.now() + limit;
-          const fill = bar.firstChild;
+          const line = bar.firstChild;
           timer = setInterval(() => {
             if (paused) return;
             const left = deadline - performance.now();
-            fill.style.transform = `scaleX(${Math.max(0, left / limit)})`;
+            line.style.transform = `scaleX(${Math.max(0, left / limit)})`;
             if (left <= 0) choose(-1);
           }, 100);
         }

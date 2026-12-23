@@ -61,7 +61,10 @@ jobs:
           MAX_START: '6000' # a shared build machine without a graphics card; the goal on a PC is 2000
       - name: Nothing scrolls
         run: npm run fit:check
-        timeout-minutes: 12
+        timeout-minutes: 15
+      - name: Every game, played with random clicks
+        run: npm run play:check
+        timeout-minutes: 8
       - name: Upgrade a real 1.3.0 data folder
         shell: bash
         run: |

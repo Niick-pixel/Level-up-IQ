@@ -9,5 +9,5 @@ const run = (env) => new Promise((done) => {
 });
 const OF = 10; const jobs = Array.from({ length: OF }, (_, i) => ({ PART: `${i + 1}/${OF}` }));
 const good = []; const next = async () => { for (let j = jobs.shift(); j; j = jobs.shift()) good.push(await run(j)); };
-await Promise.all([next(), next(), next()]);
+await Promise.all([next(), next(), next(), next()]);
 process.exit(good.every(Boolean) ? 0 : 1);

@@ -1,6 +1,6 @@
 import { meta, GAMES, setup, computerMove, HINTS, EXPLAIN_SINGLE, EXPLAIN_NIM } from './logic.js';
 import { h, clear, fill } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
 
 export { meta };
 
@@ -8,7 +8,7 @@ export function start(root, ctx) {
   const time = clock();
   let game = 0;
   let wins = 0;
-  let timer = 0;
+  const wait = waits();
   let destroyed = false;
   const card = h('div', { class: 'quiz-card' });
   root.append(card);
@@ -56,14 +56,14 @@ export function start(root, ctx) {
       turn = 'cpu';
       draw();
       msg.textContent = 'Computer’s turn…';
-      timer = setTimeout(() => {
+      wait.after(700, () => {
         const m = computerMove(state, ctx.difficulty, ctx.rng);
         state.heaps[m.heap] -= m.take;
         msg.textContent = `The computer took ${m.take} from heap ${m.heap + 1}.`;
         if (done('cpu')) return;
         turn = 'you';
         draw();
-      }, 700);
+      });
     }
 
     function done(who) {
@@ -92,14 +92,14 @@ export function start(root, ctx) {
       h('p', { class: 'muted small' }, 'Every start in this game was a winning position for you, so perfect play wins every time.'));
     destroyed = true;
     const accuracy = wins / GAMES;
-    timer = setTimeout(() => ctx.onFinish({ score: Math.round(wins * 100 * (1 + ctx.difficulty / 5)), accuracy, performance: accuracy, timeMs: time.ms(), difficulty: ctx.difficulty }), 2500);
+    wait.after(2500, () => ctx.onFinish({ score: Math.round(wins * 100 * (1 + ctx.difficulty / 5)), accuracy, performance: accuracy, timeMs: time.ms(), difficulty: ctx.difficulty }));
   }
 
   newGame();
 
   return {
-    pause() { time.pause(); card.style.visibility = 'hidden'; },
-    resume() { time.resume(); card.style.visibility = ''; },
-    destroy() { if (!destroyed) clearTimeout(timer); destroyed = true; },
+    pause() { time.pause(); wait.pause(); card.style.visibility = 'hidden'; },
+    resume() { time.resume(); wait.resume(); card.style.visibility = ''; },
+    destroy() { if (!destroyed) wait.clear(); destroyed = true; },
   };
 }

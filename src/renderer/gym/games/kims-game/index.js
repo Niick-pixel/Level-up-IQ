@@ -1,11 +1,12 @@
 import { meta, ROUNDS, studyMs, genRound } from './logic.js';
 import { h, fill } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
 
 export { meta };
 
 export function start(root, ctx) {
   const time = clock();
+  const wait = waits();
   const rounds = Array.from({ length: ROUNDS }, () => genRound(ctx.rng, ctx.difficulty));
   let i = 0;
   let correct = 0;
@@ -23,25 +24,25 @@ export function start(root, ctx) {
   function study() {
     phase = 'study';
     const r = rounds[i];
-    const fill = h('div', { class: 'g-timefill' });
+    const bar = h('div', { class: 'g-timefill' });
     const ready = h('button', { class: 'btn primary', type: 'button', onclick: quiz }, 'Ready (Enter)');
     fill(card, 
       h('div', { class: 'muted small' }, `Tray ${i + 1} / ${ROUNDS} · ${r.tray.length} objects`),
-      h('div', { class: 'g-timebar' }, fill),
+      h('div', { class: 'g-timebar' }, bar),
       h('div', { class: 'kim-tray' }, r.tray.map(tile)),
       h('div', { class: 'row' }, ready));
     ready.focus();
     remaining = studyMs(ctx.difficulty);
-    run(fill);
+    run(bar);
   }
 
-  function run(fill) {
+  function run(bar) {
     const total = studyMs(ctx.difficulty);
     deadline = performance.now() + remaining;
     clearInterval(tick);
     tick = setInterval(() => {
       const left = deadline - performance.now();
-      fill.style.transform = `scaleX(${Math.max(0, left / total)})`;
+      bar.style.transform = `scaleX(${Math.max(0, left / total)})`;
       if (left <= 0) quiz();
     }, 100);
   }
@@ -71,7 +72,7 @@ export function start(root, ctx) {
       buttons.forEach((b, j) => { b.disabled = true; if (j === r.answer) b.classList.add('right'); else if (j === k) b.classList.add('wrong'); });
       msg.textContent = ok ? 'Correct.' : `It was the ${r.gone.name}.`;
       msg.className = `g-msg ${ok ? 'ok' : 'bad'}`;
-      setTimeout(next, ok ? 900 : 1600);
+      wait.after(ok ? 900 : 1600, next);
     };
   }
   const choose = (k) => card.choose?.(k);
@@ -97,15 +98,15 @@ export function start(root, ctx) {
 
   return {
     pause() {
-      time.pause();
+      time.pause(); wait.pause();
       if (phase === 'study') { clearInterval(tick); remaining = Math.max(0, deadline - performance.now()); }
       card.style.visibility = 'hidden';
     },
     resume() {
-      time.resume();
+      time.resume(); wait.resume();
       card.style.visibility = '';
       if (phase === 'study') run(card.querySelector('.g-timefill'));
     },
-    destroy() { done = true; clearInterval(tick); document.removeEventListener('keydown', onKey); },
+    destroy() { done = true; wait.clear(); clearInterval(tick); document.removeEventListener('keydown', onKey); },
   };
 }
