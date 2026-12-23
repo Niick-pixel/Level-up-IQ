@@ -27,3 +27,4 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Exports leave out saved API keys**: Windows only opens them on the account that saved them. The export isn't encrypted, and the app says so.
 - **"Your data" sits in Settings** for now. It also appears on Me in Phase 6, as the brief asks.
 - **A newer `life.db` is refused, not opened**, so an older app can't damage it.
+- **Quick capture never guesses silently.** An open hour ("at 7"), a date read as day/month, or a made-up default time appears as a question in the preview. Medicine is only ever a draft to confirm. It's tested on 110+ lines, half of them Spanish.
