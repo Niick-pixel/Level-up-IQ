@@ -33,7 +33,7 @@
 .wk-nums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin: 0; }
 .wk-nums dd { margin: 2px 0 0; font-size: 30px; line-height: 1; }
 
-.year > .card, .year-grid { margin-top: 14px; }
+.year > .lg-card, .year-grid { margin-top: 14px; }
 .year-head { display: flex; align-items: center; gap: 28px; }
 .year-head h1 { font-size: 110px; line-height: 0.8; margin: 0; padding: 8px 0; }
 .year-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
@@ -61,4 +61,4 @@
 @media (max-width: 1130px) { .year-grid { grid-template-columns: 1fr; } .year-head h1 { font-size: 80px; } }
 
 /* a small window: the hours matter more than the numbers under them */
-@media (max-width: 1130px), (max-height: 760px) { .wk ~ .card { padding: 10px 18px; } .wk ~ .card h2, .wk ~ .card ~ p { display: none; } .wk-nums dd { font-size: 23px; white-space: nowrap; } }
+@media (max-width: 1130px), (max-height: 760px) { .wk ~ .lg-card { padding: 10px 18px; } .wk ~ .lg-card h2, .wk ~ .lg-card ~ p { display: none; } .wk-nums dd { font-size: 23px; white-space: nowrap; } }

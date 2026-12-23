@@ -29,7 +29,7 @@ export function start(root, ctx) {
           check.disabled = guess.includes(null);
         },
       }, label));
-      return h('div', { class: 'card islander' },
+      return h('div', { class: 'lg-card islander' },
         h('h3', {}, NAMES[i]),
         says.length ? says.map((q) => h('p', {}, q)) : h('p', { class: 'muted' }, '(says nothing)'),
         h('div', { class: 'row seg' }, toggles));

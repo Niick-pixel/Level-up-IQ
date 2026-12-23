@@ -194,7 +194,7 @@ export async function renderMaps(view, params) {
   const sized = new ResizeObserver(() => { if (stage.clientWidth) doFit(); });
 
   world.append(lines);
-  view.append(h('div', { class: 'life maps fills' }, h('div', { class: 'row map-head' }, head, bar), h('section', { class: 'card map-card' }, stage, tools), say, h('p', { class: 'small muted', id: 'map-help' }, 'Enter: one beside it. Tab: one deeper. Arrows: move around. F2: rename. Space: fold. Alt+arrows: reorder. Delete, Ctrl+Z. Drag to pan, scroll to zoom. Shift+Tab leaves the map.')));
+  view.append(h('div', { class: 'life maps fills' }, h('div', { class: 'row map-head' }, head, bar), h('section', { class: 'lg-card map-card' }, stage, tools), say, h('p', { class: 'small muted key-help', id: 'map-help' }, 'Enter: one beside it. Tab: one deeper. Arrows: move around. F2: rename. Space: fold. Alt+arrows: reorder. Delete, Ctrl+Z. Drag to pan, scroll to zoom. Shift+Tab leaves the map.')));
   await document.fonts.ready; if (gone) return undefined;
   const wanted = params?.get('node');
   if (wanted && tree.by.has(wanted)) { let b = wanted; while (node(b).parent && node(b).parent !== top) { b = node(b).parent; node(b).folded = false; } at = wanted; open = b === wanted && !kids(b).length ? null : b; }

@@ -51,6 +51,6 @@ export function spaceOf(path) {
 export const isTraining = (path) => /^\/gym\/(play\/|chess|review|learn\/keyword\/|train\/(mix|checkin|marathon|playlist|skill))/.test(path);
 
 /** The page to reopen when you come back to a space. A game in progress becomes the games list. */
-export const resumePath = (path) => (/^\/gym\/play\//.test(path) ? '/gym/games' : path);
+export const resumePath = (path) => (/^\/gym\/play\//.test(path) ? '/gym/games' : path.replace(/[?&]edit=[^&]*/, ''));
 
 export const HOME = { life: '/life/home', gym: '/gym/home' };

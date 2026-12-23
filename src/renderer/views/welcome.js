@@ -20,7 +20,7 @@ export async function renderWelcome(view) {
   const had = [stats.totals.games && plural(stats.totals.games, 'round'), cards && plural(cards, 'review card'), stats.totals.keywords && plural(stats.totals.keywords, 'topic'), lessons && plural(lessons, 'chess lesson'), streak.current > 1 && `a ${streak.current}-day streak`].filter(Boolean);
   const list = had.length > 1 ? `${had.slice(0, -1).join(', ')} and ${had.at(-1)}` : had[0];
   let at = 0;
-  const box = h('section', { class: 'card hero welcome' });
+  const box = h('section', { class: 'lg-card hero welcome' });
   const finish = async () => { try { state.settings = await window.api.setSettings({ welcomed: true, knowsName: true, lastSeenVersion: info.version, persistNotice: false }); } catch (err) { said(err); } location.hash = '#/life/today'; };
 
   const steps = [

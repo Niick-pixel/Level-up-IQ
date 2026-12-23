@@ -15,7 +15,7 @@ export async function renderTrain(el) {
   const due = srs.dueNow + srs.newAvailable;
   const cont = continueAt.get();
   const done = ms >= goal * 60000;
-  const card = (href, eyebrow, big, small, cls = '') => h('a', { class: `card ${cls}`, href }, h('div', { class: 'eyebrow' }, eyebrow), h('div', { class: 'big' }, big), h('div', { class: 'muted small' }, small));
+  const card = (href, eyebrow, big, small, cls = '') => h('a', { class: `lg-card ${cls}`, href }, h('div', { class: 'eyebrow' }, eyebrow), h('div', { class: 'big' }, big), h('div', { class: 'muted small' }, small));
 
   async function random() {
     if (Math.random() < 0.5) {
@@ -24,17 +24,17 @@ export async function renderTrain(el) {
     } else rabbit();
   }
   const rabbit = async () => { location.hash = `#/gym/learn/keyword/${(await window.api.randomKeyword({ mode: 'any' })).id}`; };
-  const way = (name, title, text, go) => h(typeof go === 'string' ? 'a' : 'button', { class: 'card way', ...(typeof go === 'string' ? { href: go } : { type: 'button', onclick: go }) }, icon(name), h('span', {}, h('strong', {}, title), h('span', { class: 'muted small' }, text)));
+  const way = (name, title, text, go) => h(typeof go === 'string' ? 'a' : 'button', { class: 'lg-card way', ...(typeof go === 'string' ? { href: go } : { type: 'button', onclick: go }) }, icon(name), h('span', {}, h('strong', {}, title), h('span', { class: 'muted small' }, text)));
   const past = h('div', {});
   window.api.homeExtras().then(({ onThisDay: d }) => { // only when there's a connection
-    if (d) fill(past, h(d.keywordId ? 'a' : 'div', { class: 'card', href: d.keywordId ? `#/gym/learn/keyword/${d.keywordId}` : null }, h('div', { class: 'eyebrow' }, `On this day in ${d.year < 0 ? `${-d.year} BC` : d.year}`), h('div', {}, d.text), h('div', { class: 'muted small' }, d.keywordId ? 'Open the keyword' : 'From Wikipedia')));
+    if (d) fill(past, h(d.keywordId ? 'a' : 'div', { class: 'lg-card', href: d.keywordId ? `#/gym/learn/keyword/${d.keywordId}` : null }, h('div', { class: 'eyebrow' }, `On this day in ${d.year < 0 ? `${-d.year} BC` : d.year}`), h('div', {}, d.text), h('div', { class: 'muted small' }, d.keywordId ? 'Open the keyword' : 'From Wikipedia')));
   }).catch(() => {});
 
   el.append(h('div', { class: 'page train' },
     h('div', { class: 'train-top' },
       h('p', { class: 'muted' }, summary.today.games ? `Today: ${plural(summary.today.games, 'round')}, ${fmtMinutes(ms)}${done ? '. Goal reached.' : ` of your ${goal} minutes.`}` : 'Nothing trained yet today.'),
       settings.showStreaks && streak.current ? h('p', { class: 'muted', title: 'Days trained in a row. Rest days are allowed and don’t break it.' }, `${streak.current}-day streak${streak.trainedToday ? '' : ', train today to keep it'}`) : null),
-    h('section', { class: 'card hero start' },
+    h('section', { class: 'lg-card hero start' },
       h('h1', {}, done ? 'Goal reached. One more?' : 'Ready when you are'),
       h('p', { class: 'muted' }, 'A warm-up, a puzzle, memory, today’s keyword and something to think about, leaning towards your weaker skills.'),
       h('a', { class: 'btn primary big-btn', href: '#/gym/train/mix?go=1' }, done ? `Another ${settings.sessionMinutes} minutes` : `Start today’s ${settings.sessionMinutes} minutes`, icon('arrow'))),
@@ -49,7 +49,7 @@ export async function renderTrain(el) {
       way('list', 'Your playlists', settings.playlists.length ? plural(settings.playlists.length, 'playlist') : 'Your own games, in your order', '#/gym/train/playlists'),
       way('shuffle', 'Random', 'A game or a topic, by surprise', random),
       way('learn', 'Rabbit hole', 'One topic that leads to the next', rabbit)),
-    h('div', { class: 'skill-row' }, h('span', { class: 'muted small' }, 'Three rounds of one skill:'), SKILLS.map((s) => h('a', { class: 'btn small ghost', href: `#/gym/train/skill/${s}` }, SKILL_LABELS[s])))),
+    h('div', { class: 'lg-card skill-row' }, h('span', { class: 'muted small' }, 'Three rounds of one skill:'), SKILLS.map((s) => h('a', { class: 'btn small ghost', href: `#/gym/train/skill/${s}` }, SKILL_LABELS[s])))),
     past));
 }
 
@@ -57,7 +57,7 @@ export async function renderTrain(el) {
 function askCount(s) {
   if (s.checkinCountAsked || !s.dailyReminder || s.reminderTimes.length < 2) return null;
   const n = s.reminderTimes.length; const words = { 2: 'two', 3: 'three' }[n] || n;
-  const el = h('section', { class: 'card ask-count' });
+  const el = h('section', { class: 'lg-card ask-count' });
   const save = async (patch, said) => { try { state.settings = await window.api.setSettings({ checkinCountAsked: true, ...patch }); el.remove(); toast(said, 5000); } catch (err) { toast(`Couldn’t save that: ${err.message}`); } };
   const time = h('select', { 'aria-label': 'Which check-in to keep' }, s.reminderTimes.map((t) => h('option', { value: t }, t)));
   fill(el, h('div', {}, h('h3', {}, `Still ${words} training check-ins a day?`), h('p', { class: 'muted small' }, 'Life has its own reminders now, so one may be enough. You can change this in Settings any time.')),

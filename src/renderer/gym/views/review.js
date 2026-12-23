@@ -23,7 +23,7 @@ export function reviewSession(el, { limit = 50, onDone = null } = {}) {
   let revealed = false;
   let done = false;
   const tally = { again: 0, total: 0 };
-  const card = h('div', { class: 'card hero review-card' }, h('p', { class: 'muted' }, 'Loading your cards…'));
+  const card = h('div', { class: 'lg-card hero review-card' }, h('p', { class: 'muted' }, 'Loading your cards…'));
   el.append(card);
 
   window.api.reviewQueue(limit).then((q) => {

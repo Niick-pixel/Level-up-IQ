@@ -97,3 +97,7 @@ export function sheet(build, { cls = '', label } = {}) {
     const g = floatGlass(el, SHEET); g.appear();
   });
 }
+
+/** Nothing to show yet: one line and one thing to do. */
+export const nothing = (text, action = null) => h('div', { class: 'nothing' }, h('p', {}, text), action);
+export const goTo = (label, href) => h('a', { class: 'btn small', href }, label);

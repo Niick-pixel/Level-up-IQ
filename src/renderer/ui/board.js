@@ -1,6 +1,7 @@
 // A page made of cards you can move, resize, hide and add. Each card is a function of the page's
 // data; it's only redrawn when its own part changed, and what you're typing stays where it is.
 //   cards: { id: { name, part(d), draw(d, keep), actions?(d), w, h, bare?, whole?, must? } }
+//   short(d): true while there's nothing to show yet, then it's only SHORT rows tall. size(c): its own size now.
 //   w is in twentieths of the page, h in rows. whole: always full width, and as tall as it says.
 // The page never scrolls: rows stretch to fill the window, and what doesn't fit is on the next page.
 import { h, fill } from './dom.js';
@@ -10,8 +11,10 @@ import { motion } from './motion.js';
 import { state } from '../state.js';
 import { COLS, moveCard, sizeCard, pageOut } from '../../shared/look.js';
 import { pager } from './pages.js';
+import { floatGlass } from './liquid/use.js';
 
 const ROW = [36, 58]; // the smallest and tallest a row gets, gap included, in px
+const SHORT = 3; // one more when the cards are narrow and the button goes under the text
 const narrow = (w) => (w <= 7 ? 10 : COLS);
 
 /** Replaces a card's content but keeps what's being typed, and the cursor. */
@@ -29,7 +32,7 @@ const stored = (id, first) => ({
   save: async (list) => { state.settings = await window.api.setSettings({ boards: { [id]: list } }); },
 });
 
-export function makeBoard({ id, cards, first, load, save }) {
+export function makeBoard({ id, cards, first, load, save, surface = 'lg-card', least = ROW[0] }) { // least: the smallest row its cards still fit in
   const own = stored(id, first); const read = load || own.load; const write = save || own.save;
   const grid = h('div', { class: 'tiles', 'data-board': id }); const panel = h('div', { class: 'board-panel' });
   const el = h('div', { class: 'board' }, panel, grid);
@@ -37,13 +40,13 @@ export function makeBoard({ id, cards, first, load, save }) {
   const done = h('button', { class: 'btn small customize', type: 'button', 'aria-pressed': 'false', onclick: () => edit(!editing) }, icon('sliders'), h('span', {}, 'Customize'));
 
   let pages = []; let at = 0; let row = ROW[0]; const me = {};
-  const spanOf = (c) => { const T = cards[c.id]; const W = grid.clientWidth; return { id: c.id, w: T.whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h, min: T.min }; };
+  const spanOf = (o) => { const T = cards[o.id]; const c = T.size ? { ...o, ...T.size(o) } : o; const W = grid.clientWidth; const whole = c.whole ?? T.whole; const rows = T.whole ? T.h : c.h || T.h; return { id: c.id, w: whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: !editing && data && T.short?.(data) ? Math.min(SHORT + (W > 1400 ? 0 : 1), rows) : rows, min: T.min }; };
   /** Puts every card on its page and in its place. The page you're on stays, if it still exists. */
   function layout(move = false) {
     const H = el.clientHeight - (panel.childElementCount ? panel.offsetHeight + gap() : 0); if (!grid.clientWidth || H < 60) return;
-    pages = pageOut(list.filter((c) => !box(c.id).el.hidden).map(spanOf), Math.max(5, Math.floor((H + gap()) / ROW[0])));
+    pages = pageOut(list.filter((c) => !box(c.id).el.hidden).map(spanOf), Math.max(5, Math.floor((H + gap()) / least)));
     at = Math.max(0, Math.min(at, pages.length - 1));
-    const now = pages[at] || { rows: 1, cards: [] }; row = Math.min(ROW[1], (H + gap()) / now.rows);
+    const now = pages[at] || { rows: 1, cards: [] }; const small = !editing && data && now.cards.some((c) => cards[c.id].short?.(data)); row = Math.min(small ? 42 : ROW[1], (H + gap()) / now.rows);
     grid.style.gridTemplateRows = `repeat(${now.rows}, ${row}px)`;
     for (const c of list) box(c.id).el.classList.add('away');
     for (const c of now.cards) { const x = box(c.id).el; x.classList.remove('away'); x.style.gridArea = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`; }
@@ -60,10 +63,10 @@ export function makeBoard({ id, cards, first, load, save }) {
   function box(cid) {
     if (!boxes.has(cid)) {
       const T = cards[cid]; const body = h('div', { class: 'body' }); const side = h('span', { class: 'row side-actions' });
-      const s = T.el || h('section', { class: T.bare ? 'slab bare' : 'card slab', 'aria-label': T.name }, T.bare || T.quiet ? null : h('header', {}, h('h2', {}, T.name), side), body);
+      const s = T.el || h('section', { class: T.bare ? 'slab bare' : `${surface} slab`, 'aria-label': T.name }, T.bare || T.quiet ? null : h('header', {}, h('h2', {}, T.name), side), body);
       s.dataset.tile = cid;
       boxes.set(cid, { el: s, body: T.el ? null : body, side, keep: {}, sig: null });
-      if (T.el) shown.observe(s, { attributes: true, attributeFilter: ['hidden'] });
+      if (T.el) shown.observe(s, { attributes: true, attributeFilter: ['hidden', 'data-n'] });
     }
     return boxes.get(cid);
   }
@@ -119,7 +122,7 @@ export function makeBoard({ id, cards, first, load, save }) {
   /** Moves a card along until it's on the page before or after. */
   function carry(cid, by) {
     const from = pageOf(cid); let i = list.findIndex((c) => c.id === cid);
-    while (pageOf(cid) === from && list[i + by]) { i += by; list = moveCard(list, cid, i); pages = pageOut(list.filter((c) => !box(c.id).el.hidden).map(spanOf), Math.max(5, Math.floor((el.clientHeight + gap()) / ROW[0]))); }
+    while (pageOf(cid) === from && list[i + by]) { i += by; list = moveCard(list, cid, i); pages = pageOut(list.filter((c) => !box(c.id).el.hidden).map(spanOf), Math.max(5, Math.floor((el.clientHeight + gap()) / least))); }
     at = Math.max(0, pageOf(cid)); layout();
   }
 
@@ -142,7 +145,7 @@ export function makeBoard({ id, cards, first, load, save }) {
     if (label && document.activeElement === document.body) [...grid.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === label)?.focus({ preventScroll: true });
     grid.classList.toggle('editing', editing);
     const hidden = Object.keys(cards).filter((x) => !list.some((c) => c.id === x));
-    fill(panel, editing ? h('div', { class: 'card ask-card' }, h('div', { class: 'grow' }, h('b', {}, 'Make this page yours'), h('div', { class: 'small muted' }, 'Drag a card to move it and its corner to resize it. Hold it at the side of the window to change page. The arrows and arrow keys work too.')),
+    fill(panel, editing ? h('div', { class: `${surface} ask-card` }, h('div', { class: 'grow' }, h('b', {}, 'Make this page yours'), h('div', { class: 'small muted' }, 'Drag a card to move it and its corner to resize it. Hold it at the side of the window to change page. The arrows and arrow keys work too.')),
       hidden.map((x) => h('button', { class: 'chip', type: 'button', onclick: () => { at = 99; put([...list, { id: x, w: cards[x].w, h: cards[x].h }]); } }, icon('plus'), cards[x].name)),
       h('button', { class: 'btn small', type: 'button', onclick: () => put(first) }, 'Start over'), h('button', { class: 'btn small primary', type: 'button', onclick: () => edit(false) }, 'Done')) : null);
     layout();
@@ -159,8 +162,21 @@ export function makeBoard({ id, cards, first, load, save }) {
   };
 }
 
-/** The top of a page: its name, a line about it, and what you can do. */
-export const pageHead = (title, sub, ...actions) => h('header', { class: 'top' }, h('div', { class: 'grow' }, h('h1', {}, title), sub ? h('p', { class: 'muted' }, sub) : null), h('div', { class: 'row pills' }, actions));
+const bars = new Map(); // toolbars and their glass; those of pages you left are cleared when the next one is made
+export function clearBars() { for (const [el, g] of bars) if (!el.isConnected) { g.destroy(); bars.delete(el); } }
+/** What a page can do, as one floating bar. */
+export function toolbar(...buttons) {
+  clearBars();
+  const el = h('div', { class: 'toolbar' }, buttons);
+  requestAnimationFrame(() => { if (el.isConnected) bars.set(el, floatGlass(el)); }); // the kit measures it, so it has to be on the page
+  return el;
+}
 
-/** A key number: a small label, the figure, a line below, and something to look at. */
-export const kpi = (label, value, sub, viz = null) => h('div', { class: 'kpi' }, h('div', { class: 'label' }, label), h('div', { class: 'kpi-in' }, h('div', {}, h('div', { class: 'figure' }, value), h('div', { class: 'small muted' }, sub)), viz ? h('div', { class: 'kpi-viz' }, viz) : null));
+/** The top of a page: its name, a line about it, and what you can do. */
+export function pageHead(title, sub, ...actions) {
+  const all = actions.flat().filter(Boolean); const plain = all.length && all.every((x) => x.matches('.toolbar, .btn:not(.primary, .ghost), .icon-btn, .segmented'));
+  return h('header', { class: 'top' }, h('div', { class: 'grow' }, h('h1', {}, title), sub ? h('p', { class: 'muted' }, sub) : null), plain ? (all[0].matches('.toolbar') ? all : toolbar(all)) : h('div', { class: 'row pills' }, all));
+}
+
+/** A key number: its name, the figure, a line below, and something to look at. */
+export const kpi = (label, value, sub, viz = null) => h('div', { class: 'kpi' }, h('h2', {}, label), h('div', { class: 'kpi-in' }, h('div', {}, h('div', { class: 'figure' }, value), h('div', { class: 'small muted' }, sub)), viz ? h('div', { class: 'kpi-viz' }, viz) : null));

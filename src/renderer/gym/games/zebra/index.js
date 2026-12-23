@@ -39,7 +39,7 @@ export function start(root, ctx) {
   root.append(h('div', { class: 'zebra' },
     h('div', {}, h('h3', {}, `${p.n} houses in a row, numbered from the left`), clues),
     h('div', {}, grid,
-      h('div', { class: 'card', style: { marginTop: '12px' } }, h('h3', {}, questionText(p)), options, feedback))));
+      h('div', { class: 'lg-card', style: { marginTop: '12px' } }, h('h3', {}, questionText(p)), options, feedback))));
 
   function answer(i) {
     if (done) return;

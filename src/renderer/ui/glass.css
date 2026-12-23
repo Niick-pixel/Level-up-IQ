@@ -1,37 +1,26 @@
-/* Surfaces that aren't glass, and the controls. The glass itself is ui/liquid/ (rules in CLAUDE.md).
-     .card, .tint   calm and almost solid, no filter: tiles, lists, tables, games, the date on Today */
+/* The controls, and the wallpaper. The surfaces are in ui/liquid/ (rules in CLAUDE.md). */
 
-#aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; }
-#grain { position: fixed; inset: 0; z-index: -1; opacity: 0.05; mix-blend-mode: overlay; pointer-events: none; }
-[data-theme="sand"] #grain { opacity: 0.09; }
+/* the wallpaper: one picture for light themes, one for dark. Gym has the same one, mirrored */
+#wallpaper { position: fixed; inset: 0; z-index: -1; background: url("wallpaper/wallpaper-dark.jpg") center / cover; }
+[data-theme="light"] #wallpaper { background-image: url("wallpaper/wallpaper-light.jpg"); }
+html[data-space="gym"] #wallpaper { scale: -1 1; }
+/* a soft shade at the top: the bar and the page's title stay readable on the brightest wave */
+#wallpaper::after { content: ""; position: absolute; inset: 0 0 auto; height: 250px; background: linear-gradient(color-mix(in srgb, var(--bg) 82%, transparent) 30%, transparent); }
+[data-theme="light"] #wallpaper::after { background: linear-gradient(color-mix(in srgb, var(--bg) 45%, transparent) 30%, transparent); }
+html[data-backdrop="plain"] #wallpaper { display: none; }
 
-@property --light { syntax: "<angle>"; inherits: true; initial-value: 320deg; }
-
-/* ripples behind everything: fine lines that the glass can bend */
-#rings { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; opacity: var(--ring-ink); }
-#rings circle { fill: none; stroke: var(--ribbon); }
-html:not([data-backdrop="rings"]) #rings, html[data-glass="off"] #rings { display: none; }
-html[data-backdrop="plain"] :is(#aurora, #grain) { display: none; }
-
-/* ---- surfaces ---- */
-.tint, .card {
-  position: relative; border: 0; border-radius: calc(24px * var(--r)); padding: calc(18px * (var(--gap-n) / 14)) calc(20px * (var(--gap-n) / 14));
-  background: linear-gradient(158deg, var(--tint-a), var(--tint-b));
-  box-shadow: inset 0 0 0 1px var(--edge-lo), inset 0 1.5px 1px -0.5px color-mix(in srgb, var(--edge-hi) 62%, transparent), inset 0 16px 22px -22px var(--edge-hi), inset 0 -1px 1px -0.5px color-mix(in srgb, var(--edge-hi) 28%, transparent), 0 16px 34px -20px var(--shadow);
-}
-a.card:hover, button.card:hover { background: linear-gradient(158deg, color-mix(in srgb, var(--accent) 12%, var(--tint-a)), var(--tint-b)); }
-.card.due { box-shadow: inset 0 0 0 1.5px var(--accent), 0 12px 28px -18px var(--shadow); }
-
-html[data-glass="off"] :is(.tint, .card) { background: var(--solid); box-shadow: inset 0 0 0 1px var(--edge-lo); }
+/* ---- surfaces ---- (.lg-card and .lg-inset come from liquid/glass-cards.css, Forty's sizes for them from liquid/use.css) */
+a.lg-card:hover, button.lg-card:hover { background: linear-gradient(color-mix(in srgb, var(--accent) 12%, transparent) 0 0), var(--card-fill); }
+.lg-card.due { outline: 1.5px solid var(--accent); outline-offset: -1.5px; }
 
 /* ---- type ---- */
 h1 { font-family: var(--font-figure); font-size: 46px; line-height: 0.98; font-weight: 700; letter-spacing: -0.005em; }
 h2 { font-size: 20px; font-weight: 700; }
 h3 { font-size: 16px; font-weight: 650; }
-.figure, .num, .stat .num, .card .big, .g-big { font-family: var(--font-figure); font-weight: 700; color: var(--figure); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.figure, .num, .stat .num, .lg-card .big, .g-big { font-family: var(--font-figure); font-weight: 700; color: var(--figure); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .stat .num { font-size: 40px; line-height: 1; }
-.card .big { font-size: 34px; line-height: 1.02; }
-.label, .card .eyebrow { font-family: var(--font-label); font-size: 11.5px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.lg-card .big { font-size: 34px; line-height: 1.02; }
+.label, .lg-card .eyebrow { font-family: var(--font-label); font-size: 11.5px; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .small { font-size: 13px; }
 
 /* ---- buttons ---- */
@@ -52,8 +41,13 @@ h3 { font-size: 16px; font-weight: 650; }
 .icon-btn:hover, .icon-btn[aria-current] { background: color-mix(in srgb, var(--text) 12%, transparent); }
 .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
+/* straight on the wallpaper, a control needs a little more of its own colour */
+.chip, .btn { --under: color-mix(in srgb, var(--solid) 80%, transparent); }
+.chip:not([aria-pressed="true"]), .btn:not(.primary, .ghost) { background: color-mix(in srgb, var(--text) 7%, var(--under)); }
+:is(.lg, .lg-card, dialog) :is(.chip, .btn) { --under: transparent; }
+
 /* ---- form controls ---- */
-select, input[type="number"], input[type="time"], input[type="date"], input[type="text"], input[type="search"], textarea { background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 11px; padding: 8px 12px; }
+select, input[type="number"], input[type="time"], input[type="date"], input[type="text"], input[type="search"], textarea { background: color-mix(in srgb, var(--solid) 55%, transparent); border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 11px; padding: 8px 12px; }
 select:focus-visible, input:focus-visible, textarea:focus-visible { border-color: var(--accent); outline-offset: 0; }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 .slider { appearance: none; height: 28px; background: transparent; cursor: pointer; --at: 50%; }
@@ -63,7 +57,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 /* segmented control: a glass thumb slides to the choice */
 .segmented { display: inline-flex; padding: 4px; isolation: isolate; border-radius: var(--pill); }
-.segmented { position: relative; background: color-mix(in srgb, var(--bg) 40%, transparent); box-shadow: inset 0 0 0 1px var(--edge-lo); }
+.segmented { position: relative; background: color-mix(in srgb, var(--solid) 78%, transparent); box-shadow: inset 0 0 0 1px var(--edge-lo); }
 .segmented button { position: relative; z-index: 1; border: 0; background: none; padding: 0 16px; height: 32px; border-radius: var(--pill); font-weight: 600; font-size: 14px; color: var(--muted); transition: color var(--fast), scale var(--settle) var(--spring); }
 .segmented button:hover { color: var(--text); }
 .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: var(--accent-ink); }
@@ -71,11 +65,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 :is([data-theme="sand"], [data-theme="day"]) .segmented .thumb { background: var(--accent); }
 
 /* check circle: pops when ticked */
-.check { appearance: none; width: 26px; height: 26px; margin: 0; flex: none; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 38%, transparent); cursor: pointer; display: grid; place-items: center; transition: background var(--fast), border-color var(--fast); }
-.check::after { content: ""; width: 11px; height: 6px; border: solid var(--accent-ink); border-width: 0 0 2.5px 2.5px; rotate: -45deg; translate: 0 -1px; scale: 0; }
-.check:hover { border-color: var(--accent); }
-.check:checked { background: var(--accent); border-color: var(--accent); animation: pop var(--settle) var(--spring); }
-.check:checked::after { scale: 1; transition: scale 260ms var(--spring) 60ms; }
+input.check { appearance: none; width: 26px; height: 26px; margin: 0; flex: none; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 38%, transparent); cursor: pointer; display: grid; place-items: center; transition: background var(--fast), border-color var(--fast); }
+input.check::after { content: ""; width: 11px; height: 6px; border: solid var(--accent-ink); border-width: 0 0 2.5px 2.5px; rotate: -45deg; translate: 0 -1px; scale: 0; }
+input.check:hover { border-color: var(--accent); }
+input.check:checked { background: var(--accent); border-color: var(--accent); animation: pop var(--settle) var(--spring); }
+input.check:checked::after { scale: 1; transition: scale 260ms var(--spring) 60ms; }
 @keyframes pop { from { scale: 0.7; } }
 
 .ring { position: relative; display: grid; place-items: center; }
@@ -93,7 +87,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .stepper-2 { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---- floating things ---- */
-dialog.sheet { background: color-mix(in srgb, var(--solid) 76%, transparent); color: var(--text); border: 0; padding: 26px 28px; width: min(520px, calc(100vw - 40px)); margin: auto; border-radius: calc(32px * var(--r)); overflow: visible; }
+dialog.sheet { background: color-mix(in srgb, var(--solid) 76%, transparent); color: var(--text); border: 0; padding: 26px 28px; width: min(520px, calc(100vw - 40px)); margin: auto; border-radius: calc(32px * var(--round)); overflow: visible; }
 dialog.sheet[open] { animation: arrive var(--settle) var(--spring); }
 dialog::backdrop { background: color-mix(in srgb, var(--bg) 34%, transparent); }
 @keyframes arrive { from { opacity: 0; scale: 0.92; translate: 0 14px; } }
@@ -123,13 +117,13 @@ kbd { font-family: var(--font-label); }
 /* Windows high contrast. Its colours become the theme's, on body: code that mixes colours itself reads :root. */
 @media (forced-colors: active) {
   body { --text: CanvasText; --muted: CanvasText; --line: CanvasText; --accent: Highlight; --accent-ink: HighlightText; --ok: CanvasText; --bad: CanvasText; --warn: CanvasText; --bg: Canvas; --bg-2: Canvas; }
-  #aurora, #grain, #rings { display: none; }
-  .tint, .card, .btn, .segmented, .vessel, .med, .chip, .wk-block, dialog.sheet { border: 1px solid CanvasText !important; }
-  .segmented .thumb, .dock .thumb, .check, .switch, .slider, .ring, .figure, .life svg { forced-color-adjust: none; }
+  #wallpaper { display: none; }
+  .lg-card, .lg-inset, .btn, .segmented, .vessel, .med, .chip, .wk-block, dialog.sheet { border: 1px solid CanvasText !important; }
+  .segmented .thumb, .dock .thumb, input.check, .switch, .slider, .ring, .figure, .life svg { forced-color-adjust: none; }
   .segmented .thumb { background: Highlight; }
   .segmented button { color: CanvasText; forced-color-adjust: none; }
   .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: HighlightText; }
-  .check, .switch { border: 2px solid CanvasText; }
+  input.check, .switch { border: 2px solid CanvasText; }
   .ring, .figure { color: CanvasText; }
   .dock .thumb { background: none; border: 2px solid Highlight; }
   .chip[aria-pressed="true"], .chip.on, .icon-btn[aria-current], .btn.primary { forced-color-adjust: none; background: Highlight; color: HighlightText; }

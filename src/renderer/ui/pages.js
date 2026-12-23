@@ -51,26 +51,28 @@ export function startPager() {
 export function book(root) {
   let at = 0; let count = 1; let busy = 0; const me = {};
   root.classList.add('booked');
-  const step = () => root.clientWidth + (parseFloat(getComputedStyle(root).columnGap) || 0);
+  const step = () => { const s = getComputedStyle(root); return root.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + (parseFloat(s.columnGap) || 0); }; // from one page's edge to the next
+  const end = () => root.scrollWidth - root.clientWidth; const left = (i) => Math.min(i * step(), end());
   const head = () => root.querySelector(':scope > :is(.page-head, .top, .set-head, .book-head)');
   function place(i, move = false) {
-    at = Math.max(0, Math.min(count - 1, i)); root.scrollLeft = at * step();
+    at = Math.max(0, Math.min(count - 1, i)); root.scrollLeft = left(at);
     const top = head(); if (top) top.style.translate = at ? `${root.scrollLeft}px 0` : '';
     pager.set(me, { count, at, go: (n) => place(n, true) });
     if (move) motion.settle([...root.children].filter((x) => x !== top && x.getClientRects()[0]?.left > 0 && x.getClientRects()[0].left < innerWidth));
   }
   function measure() {
     busy = 0; if (!root.isConnected) return;
-    root.classList.remove('columns');
+    root.classList.remove('columns'); root.style.columnCount = ''; // or the last count hides that it's tall
     const tall = root.scrollHeight > root.clientHeight + 2;
-    for (const c of root.querySelectorAll('.card')) c.classList.toggle('long', tall && c.offsetHeight > root.clientHeight * 0.6); // these may continue in the next column
+    for (const c of root.querySelectorAll('.lg-card')) c.classList.toggle('long', tall && c.offsetHeight > root.clientHeight * 0.6); // these may continue in the next column
     root.classList.toggle('columns', tall); count = 1;
-    for (const n of tall ? [2, 3] : []) { // two wide columns if that's enough, else three
-      if (n * 440 > root.clientWidth) break;
-      root.style.columnCount = n; count = Math.max(1, Math.round((root.scrollWidth + step() - root.clientWidth) / step()));
+    for (const n of tall ? [1, 2, 3] : []) { // two wide columns if that's enough, else three; one in a narrow window
+      if (n > 1 ? n * 440 > root.clientWidth : root.clientWidth >= 880) { if (n > 1) break; continue; }
+      root.style.columnCount = n; count = Math.max(1, Math.ceil((root.scrollWidth + step() - root.clientWidth) / step() - 0.05)); // a half-full last page is a page too
       if (count === 1) break;
     }
     root.classList.toggle('even', tall && count === 1);
+    for (const c of root.querySelectorAll('.lg-card')) c.classList.toggle('split', tall && c.getClientRects().length > 1);
     place(at);
   }
   const later = () => { busy ||= requestAnimationFrame(measure); };
@@ -79,7 +81,7 @@ export function book(root) {
   const changes = new MutationObserver(() => { watch(); later(); });
   changes.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden'] });
   // Tab into the next page: the browser scrolls to it, and we follow to that page's edge.
-  const follow = () => { const n = Math.round(root.scrollLeft / step()); if (Math.abs(root.scrollLeft - at * step()) > 2) place(n); };
+  const follow = () => { if (Math.abs(root.scrollLeft - left(at)) > 2) place(root.scrollLeft > end() - 2 ? count - 1 : Math.round(root.scrollLeft / step())); };
   root.addEventListener('scroll', follow, { passive: true });
   root.toPage = (el) => { measure(); const r = el.getClientRects()[0]; if (r) place(Math.floor((r.left - root.getBoundingClientRect().left + root.scrollLeft + 2) / step())); };
   watch(); measure();

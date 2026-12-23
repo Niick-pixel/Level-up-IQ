@@ -35,7 +35,7 @@ export async function mountGame(el, opts) {
     h('span', { class: 'spacer' }),
     seedLabel,
     pauseBtn);
-  const stage = h('div', { class: 'play-stage card' });
+  const stage = h('div', { class: 'play-stage lg-card' });
   el.append(head, stage);
 
   const updateSeed = () => { seedLabel.textContent = formatSeedCode({ gameId: meta.id, difficulty, seed }); };

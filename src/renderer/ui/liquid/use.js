@@ -2,7 +2,7 @@
 //   glassTabs({ label, onPick })   a switch with a moving lens; .fill(items), .set(value or null)
 //   floatGlass(el, options)        a bar, a button, a panel or a dialog; returns the kit's handle
 import { h, fill } from '../dom.js';
-import { glass, light, adapt, glassSwitch, backdrop } from './glass.js';
+import { glass, light, adapt, glassSwitch } from './glass.js';
 
 export const SHEET = { depth: 46, bezel: 38, blur: 18 };
 
@@ -10,7 +10,9 @@ export const SHEET = { depth: 46, bezel: 38, blur: 18 };
     taken back, and they open again and again: each one would stay in memory. */
 export function floatGlass(el, options) {
   const g = glass(el, options);
-  if (el.classList.contains('lg-sheet')) el.dataset.on = getComputedStyle(document.documentElement).colorScheme === 'light' ? 'light' : 'dark'; else adapt(el);
+  if (el.classList.contains('lg-sheet')) el.dataset.on = getComputedStyle(document.documentElement).colorScheme === 'light' ? 'light' : 'dark';
+  else if (el.classList.contains('lg-tint')) el.dataset.on = 'dark'; // it has a strong colour of its own: the edge for pale glass made its ring look jagged
+  else adapt(el);
   return g;
 }
 
@@ -53,11 +55,11 @@ export function glassTabs({ label, cls = '', onPick }) {
   };
 }
 
-/** Soft colour behind the page, in the theme's own colours. The "Plain" background has none. */
-export function paintBackdrop() {
-  const css = getComputedStyle(document.documentElement); const pale = css.colorScheme === 'light';
-  backdrop(['--accent', '--blob-2', '--ribbon'].map((n) => css.getPropertyValue(n).trim()), pale ? 0.5 : 0.35);
-  dispatchEvent(new Event('resize')); // glass decides again whether it sits on light or dark
+/** The kit knows light and dark; Forty has five themes. Its cards read this from body, its bars from the wallpaper. */
+export function setTone() {
+  const tone = getComputedStyle(document.documentElement).colorScheme === 'light' ? 'light' : 'dark';
+  document.body.dataset.theme = tone; document.getElementById('wallpaper').dataset.tone = tone;
+  dispatchEvent(new Event('resize')); // the bars decide again whether they sit on light or dark
 }
 
-export function startGlass() { light(); paintBackdrop(); }
+export function startGlass() { light(); setTone(); }

@@ -1,8 +1,9 @@
 // How much glass this PC gets: "full" (refraction), "balanced" (blur) or "off" (solid).
-// "auto" starts from what Windows and the graphics card report, then steps down if frames run slow.
+// "auto" starts from what Windows and the graphics card report. If frames run slow it tries "balanced", and
+// keeps it only if that helps. It never turns the glass off by itself: until 2.5 it did, and then the bars and
+// cards were plain white.
 import { state } from '../../state.js';
 
-const LEVELS = ['off', 'balanced', 'full'];
 const mq = (q) => window.matchMedia(q);
 const lessGlass = mq('(prefers-reduced-transparency: reduce)');
 const moreContrast = mq('(prefers-contrast: more)');
@@ -11,13 +12,11 @@ export const calm = mq('(prefers-reduced-motion: reduce)');
 
 let info = {};
 let learned = null; // the level auto settled on after watching real frames
-const listeners = new Set();
-export const onQuality = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 /** Why the current level was chosen, in words (Settings shows it). */
 export function resolve() {
   if (forced.matches) return { level: 'off', why: 'Windows high contrast is on.' };
-  if (lessGlass.matches) return { level: 'off', why: 'Windows transparency effects are off.' };
+  if (lessGlass.matches) return { level: 'off', why: 'Windows has “Transparency effects” off, and Forty follows it. In Windows: Settings, Personalization, Colors.' };
   if (moreContrast.matches) return { level: 'off', why: 'Windows asks for more contrast.' };
   const want = state.settings?.glass || 'auto';
   if (want !== 'auto') return { level: want, why: 'You chose this.' };
@@ -32,14 +31,14 @@ export function applyQuality() {
   const { level: next } = resolve();
   if (document.documentElement.dataset.glass === next) return;
   document.documentElement.dataset.glass = next;
-  listeners.forEach((fn) => fn(next));
 }
 
 export function startQuality(appInfo) {
   info = appInfo || {};
   for (const m of [lessGlass, moreContrast, forced]) m.addEventListener('change', applyQuality);
   applyQuality();
-  setTimeout(() => watchFrames(), 2500);
+  // Electron only knows the graphics card for certain a moment after the start, so it's asked again
+  setTimeout(async () => { info = await window.api.info().catch(() => info); applyQuality(); watchFrames(); }, 2500);
 }
 
 /** Median time between frames, in ms, over `ms` milliseconds. */
@@ -58,9 +57,10 @@ export function measureFrames(ms = 1200) {
 }
 
 async function watchFrames() {
-  if ((state.settings?.glass || 'auto') !== 'auto' || document.hidden || level() === 'off') return;
-  if (await measureFrames() < 24 || await measureFrames() < 24) return; // about 40 fps, twice, so one hiccup doesn't count
-  learned = LEVELS[LEVELS.indexOf(level()) - 1];
-  applyQuality();
-  setTimeout(() => watchFrames(), 2500);
+  if ((state.settings?.glass || 'auto') !== 'auto' || document.hidden || level() !== 'full') return;
+  const slow = Math.min(await measureFrames(), await measureFrames()); // twice, so one hiccup doesn't count
+  if (slow < 24 || document.hidden) return; // about 40 frames a second
+  learned = 'balanced'; applyQuality();
+  await new Promise((r) => setTimeout(r, 800));
+  if (await measureFrames() > slow * 0.85) { learned = null; applyQuality(); } // a slow screen or a busy PC, not the glass
 }

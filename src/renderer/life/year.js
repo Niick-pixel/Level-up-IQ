@@ -3,7 +3,7 @@ import { h, fill, toast, plural } from '../ui/dom.js';
 import { sheet, checkCircle, iconButton, slider } from '../ui/kit.js';
 import { act, undoToast, nice } from './forms.js';
 import { showDay } from './day.js';
-import { makeBoard } from '../ui/board.js';
+import { makeBoard, toolbar } from '../ui/board.js';
 import { AREAS, claudePrompt } from '../../shared/claude-prompt.js';
 import { addDays, weekday } from '../../shared/recurrence.js';
 
@@ -101,8 +101,8 @@ export async function renderYear(view, params) {
     board.update(d);
     const now = JSON.stringify([d.word, d.next, d.goals.some((g) => !g.done_at)]); if (now === sig) return; sig = now;
     fill(head, h('div', { class: 'year-head' }, h('h1', { class: 'figure' }, String(y)), h('div', { class: 'grow' }, h('div', { class: 'label' }, 'My word for the year'), h('input', { type: 'text', class: 'plain word', value: d.word, placeholder: 'Pick one', 'aria-label': `My word for ${y}`, maxlength: 60, onchange: act((e) => life.word(y, e.target.value)) })),
-      h('div', { class: 'row pills' }, iconButton('left', String(y - 1), () => { location.hash = `#/life/year?y=${y - 1}`; }), y === thisYear ? null : h('a', { class: 'btn small', href: '#/life/year' }, 'This year'), y < thisYear + 1 && (y < thisYear || d.next) ? iconButton('right', String(next), () => { location.hash = `#/life/year?y=${next}`; }) : null, h('button', { class: 'btn small', type: 'button', onclick: act(async () => copyFor(await life.year(y), month)) }, 'Copy for Claude…'), board.button)),
-    y === thisYear && d.today.slice(5, 7) === '12' && !d.next ? h('div', { class: 'card ask-card', style: { marginBottom: '14px' } }, h('div', { class: 'grow' }, h('b', {}, `${next} is close. Set it up now?`), h('div', { class: 'small muted' }, `A new word and new goals. ${y} stays as it is.`)), d.goals.some((g) => !g.done_at) ? h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await life.startYear(next, { carry: true }); location.hash = `#/life/year?y=${next}`; }) }, 'Take my open goals along') : null, h('button', { class: 'btn small primary', type: 'button', onclick: act(async () => { await life.startYear(next); location.hash = `#/life/year?y=${next}`; }) }, `Set up ${next}`)) : null);
+      toolbar(iconButton('left', String(y - 1), () => { location.hash = `#/life/year?y=${y - 1}`; }), y === thisYear ? null : h('a', { class: 'btn small', href: '#/life/year' }, 'This year'), y < thisYear + 1 && (y < thisYear || d.next) ? iconButton('right', String(next), () => { location.hash = `#/life/year?y=${next}`; }) : null, h('button', { class: 'btn small', type: 'button', onclick: act(async () => copyFor(await life.year(y), month)) }, 'Copy for Claude…'), board.button)),
+    y === thisYear && d.today.slice(5, 7) === '12' && !d.next ? h('div', { class: 'lg-card ask-card', style: { marginBottom: '14px' } }, h('div', { class: 'grow' }, h('b', {}, `${next} is close. Set it up now?`), h('div', { class: 'small muted' }, `A new word and new goals. ${y} stays as it is.`)), d.goals.some((g) => !g.done_at) ? h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await life.startYear(next, { carry: true }); location.hash = `#/life/year?y=${next}`; }) }, 'Take my open goals along') : null, h('button', { class: 'btn small primary', type: 'button', onclick: act(async () => { await life.startYear(next); location.hash = `#/life/year?y=${next}`; }) }, `Set up ${next}`)) : null);
   }
   await draw();
   const off = window.api.onLifeChanged(draw);

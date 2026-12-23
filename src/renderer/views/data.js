@@ -40,7 +40,7 @@ export async function tellIssues(issues) {
 }
 
 export async function dataSection(field) {
-  const box = h('div', { class: 'card' });
+  const box = h('div', { class: 'lg-card' });
   const button = (label, fn, cls = '') => h('button', {
     class: `btn small ${cls}`, type: 'button',
     onclick: async (e) => {

@@ -4,7 +4,7 @@ import { sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { describeRule } from '../../shared/recurrence.js';
 import { phoneRow } from './phone.js';
-import { medStrip, dayAnd, clock, reason, reasonText, REASONS, askDose, logTaken } from './med-strip.js';
+import { medStrip, dayAnd, clock, reason, reasonText, REASONS, askDose, logTaken, noUnit } from './med-strip.js';
 
 const api = window.api.meds;
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
@@ -30,7 +30,7 @@ function editMedicine(page, m, { unsure = [] } = {}) {
   const field = (label, control, hint) => h('label', { class: 'f' }, h('span', {}, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
   const text = (value, attrs) => h('input', { type: 'text', value: value ?? '', autocomplete: 'off', ...attrs });
   const num = (value, attrs) => h('input', { type: 'number', value: value ?? '', ...attrs });
-  const pick = (list, value) => h('select', {}, h('option', { value: '' }, '–'), list.map((x) => h('option', { value: x, selected: x === value }, x[0].toUpperCase() + x.slice(1))));
+  const pick = (list, value) => h('select', {}, h('option', { value: '' }, 'Not set'), list.map((x) => h('option', { value: x, selected: x === value }, x[0].toUpperCase() + x.slice(1))));
   const f = {
     name: text(m?.name, { maxlength: 80, required: true, autofocus: true }), strength: text(m?.strength, { maxlength: 40, placeholder: '50 mg' }),
     amount: text(s.amount, { maxlength: 80, placeholder: '1 tablet' }), instructions: text(s.instructions, { maxlength: 120, placeholder: 'with food' }),
@@ -78,7 +78,7 @@ function editMedicine(page, m, { unsure = [] } = {}) {
     return h('form', { class: 'med-form', onsubmit: save(draft || m.status === 'active') },
       h('h2', {}, m?.id ? (draft ? 'Check this draft' : 'Change this medicine') : 'Add a medicine'),
       unsure.length ? h('p', { class: 'g-msg' }, `Please check: ${unsure.join(' ')}`) : null,
-      h('div', { class: 'two' }, field('Name', f.name), field('Strength', f.strength), field('One dose is', f.amount), field('How to take it', f.instructions)),
+      h('div', { class: 'two' }, field('Name', f.name), field('Strength', f.strength), field('One dose is', f.amount, noUnit(s.amount) ? `${s.amount.trim()} of what? Write it out, like “${s.amount.trim()} capsules”.` : null), field('How to take it', f.instructions)),
       h('div', { class: 'f' }, h('span', {}, 'How often'), kind), more,
       h('div', { class: 'two' }, field('From', f.valid_from), field('Until (optional)', f.valid_to)),
       h('details', {}, h('summary', {}, 'Looks, stock and notes'),
@@ -108,7 +108,7 @@ function medicineCard(m, page, redraw) {
   });
   const edit = async () => { if (await editMedicine(page, m)) redraw(); };
   const waits = page.open.some((k) => k.startsWith(`${m.schedule.id}|`)) ? ' A dose that’s already waiting keeps ringing until you answer it.' : '';
-  return h('article', { class: `card med ${m.status}` },
+  return h('article', { class: `lg-card med ${m.status}` },
     h('div', { class: 'med-top' }, pill(m), h('div', {}, h('h3', {}, m.name, m.strength ? h('span', { class: 'muted' }, ` ${m.strength}`) : null), h('p', { class: 'muted small', style: { margin: 0 } }, [m.schedule.amount, m.schedule.instructions].filter(Boolean).join(', '))),
       m.status !== 'active' ? h('span', { class: 'chip' }, { draft: 'Draft: doesn’t ring yet', paused: 'Paused', ended: 'Ended' }[m.status]) : null),
     h('p', { style: { margin: '10px 0 2px' } }, howOften(m.schedule), m.schedule.valid_to ? `, until ${new Date(`${m.schedule.valid_to}T12:00`).toLocaleDateString('en', { day: 'numeric', month: 'long' })}` : ''),
@@ -124,7 +124,7 @@ function medicineCard(m, page, redraw) {
 }
 
 function unconfirmedCard(list, redraw) {
-  return h('section', { class: 'card due' }, h('h2', {}, `${plural(list.length, 'dose')} to fill in`),
+  return h('section', { class: 'lg-card due' }, h('h2', {}, `${plural(list.length, 'dose')} to fill in`),
     h('p', { class: 'muted' }, 'These came due while Forty or the PC was off. Only you know what happened, so nothing was filled in for you.'),
     h('div', { class: 'fill-in' }, list.slice(0, 30).map((d) => h('div', { class: 'row' }, h('span', { style: { flex: '1 1 220px' } }, h('b', {}, d.name), h('span', { class: 'muted' }, ` ${dayAnd(d.at)}`)),
       h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await logTaken((o) => api.taken(d.key, { ...o, at: d.at }), d.name); redraw(); }) }, 'Taken on time'),
@@ -191,9 +191,10 @@ async function pauseAll(page, redraw) {
   if (until) { await api.pauseUntil(until); redraw(); }
 }
 
-export async function renderMeds(view) {
+export async function renderMeds(view, params) {
+  let ask = params?.get('edit'); // Home asks what a dose is made of
   const quick = h('input', { type: 'text', placeholder: 'Type it: “Name 50 mg, 1 tablet every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '240px' }, maxlength: 300 });
-  const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'card' }); const hist = h('div', {});
+  const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'lg-card' }); const hist = h('div', {});
   const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'Pause all alarms…');
   const next = h('p', { class: 'muted', style: { margin: '2px 0 0' } });
   let page = null; let sig = '';
@@ -209,6 +210,7 @@ export async function renderMeds(view) {
     fill(list, p.medicines.toSorted((a, b) => ['draft', 'active', 'paused', 'ended'].indexOf(a.status) - ['draft', 'active', 'paused', 'ended'].indexOf(b.status)).map((m) => medicineCard(m, p, redraw)));
     healthPanel(health, p, redraw).catch((err) => fill(health, h('p', { class: 'g-msg bad' }, reason(err))));
     historyList(hist, redraw).catch(() => {});
+    const m = ask && p.medicines.find((x) => String(x.id) === ask); ask = null; if (m) add(m);
   };
   pauseBtn.addEventListener('click', act(() => pauseAll(page, redraw)));
   const add = async (m, opts) => { if (await editMedicine(page, m, opts)) redraw(); };
@@ -223,8 +225,8 @@ export async function renderMeds(view) {
   const redraw = () => { sig = ''; return stop.draw(); };
   view.append(h('div', { class: 'page meds' },
     h('div', { class: 'page-head' }, h('div', {}, h('h1', { style: { marginBottom: 0 } }, 'Meds'), next), pauseBtn),
-    typed, todo, h('section', { class: 'card' }, h('h2', {}, 'Today'), strip), list, health,
-    h('section', { class: 'card' }, h('h2', {}, 'History'), hist),
+    typed, todo, h('section', { class: 'lg-card' }, h('h2', {}, 'Today'), strip), list, health,
+    h('section', { class: 'lg-card' }, h('h2', {}, 'History'), hist),
     h('p', { class: 'small muted' }, 'Forty reminds you. It doesn’t give medical advice, and never works out or changes a dose.')));
   return stop;
 }

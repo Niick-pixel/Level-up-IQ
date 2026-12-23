@@ -1,7 +1,7 @@
 // Tiny DOM helpers. Text always goes in through textContent, never innerHTML.
 
 /**
- * h('div', { class: 'card', onclick: fn }, 'text', child, [more])
+ * h('div', { class: 'lg-card', onclick: fn }, 'text', child, [more])
  * Attributes starting with "on" become listeners; `dataset` and `style` objects are applied.
  */
 export function h(tag, attrs = {}, ...children) {

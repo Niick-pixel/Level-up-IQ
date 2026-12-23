@@ -74,7 +74,7 @@ async function go(win) {
   await js('(() => { const i = document.querySelector("[data-keep=quick]"); i.focus(); i.value = "half a thought"; i.setSelectionRange(4, 4); })()');
   await js('api.life.addItem("Another")'); await js('api.life.today().then(async (d) => { await api.life.addPlan({ title: "New one", date: d.date }) })'); await wait(400);
   ok('typing survives a redraw', await js('(() => { const i = document.querySelector("[data-keep=quick]"); return document.activeElement === i && i.value === "half a thought" && i.selectionStart === 4; })()'));
-  await js('(() => { const i = document.querySelector("[data-keep=quick]"); i.value = "dinner 8pm for 45 min"; i.form.requestSubmit(); })()'); await wait(500);
+  await js('(() => { const i = document.querySelector("[data-keep=quick]"); i.value = "dinner today 8pm for 45 min"; i.form.requestSubmit(); })()'); await wait(500);
   ok('quick add', await js('/dinner/i.test(document.querySelector("[data-tile=plan]").innerText) && document.querySelector("[data-keep=quick]").value === ""'));
   await js('(() => { document.querySelector("[data-tile=water] [aria-label=\\"One more glass\\"]").click(); })()'); await wait(400);
   ok('water', await js('document.querySelector("[data-tile=water] .figure").textContent === "4"'));

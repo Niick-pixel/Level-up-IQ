@@ -2,10 +2,9 @@
 import { state } from '../state.js';
 import { fitAccent } from '../../shared/colour.js';
 import { cleanLook } from '../../shared/look.js';
-import { refresh } from './glass/aurora.js';
 
 const root = document.documentElement;
-const MINE = ['--accent', '--accent-ink', '--chart-1', '--tint-a', '--tint-b', '--r', '--pill', '--gap', '--gap-n'];
+const MINE = ['--accent', '--accent-ink', '--chart-1', '--tint-a', '--tint-b', '--round', '--pill', '--gap', '--gap-n'];
 
 /** `look` can be a change that isn't saved yet, for a live preview. */
 export function applyLook(look = state.settings?.look) {
@@ -23,10 +22,9 @@ export function applyLook(look = state.settings?.look) {
     const { accent, ink } = fitAccent(own, [v('--solid'), v('--bg-2')]);
     Object.assign(set, { '--accent': accent, '--accent-ink': ink, '--chart-1': accent });
   }
-  Object.assign(set, { '--r': l.radius / 100, '--pill': l.radius >= 70 ? '999px' : `${Math.round(4 + l.radius * 0.18)}px`, '--gap': `${Math.round(14 * l.space / 100)}px`, '--gap-n': Math.round(14 * l.space / 100) });
+  Object.assign(set, { '--round': l.radius / 100, '--pill': l.radius >= 70 ? '999px' : `${Math.round(4 + l.radius * 0.18)}px`, '--gap': `${Math.round(14 * l.space / 100)}px`, '--gap-n': Math.round(14 * l.space / 100) });
   for (const [k, x] of Object.entries(set)) root.style.setProperty(k, x);
   root.dataset.type = l.type;
   root.dataset.backdrop = l.backdrop;
   root.style.setProperty('--clear', c);
-  refresh();
 }

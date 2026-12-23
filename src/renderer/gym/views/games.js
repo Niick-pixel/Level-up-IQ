@@ -14,7 +14,7 @@ const chosen = { q: '', length: '', mood: '', tab: '' }; // kept while the app i
 
 export function gameCard({ meta }, { favs, onFav, compact = false }) {
   const on = favs.has(meta.id);
-  return h('div', { class: `card game-card${compact ? ' compact' : ''}` },
+  return h('div', { class: `lg-card game-card${compact ? ' compact' : ''}` },
     h('a', { href: `#/gym/play/${meta.id}`, title: meta.blurb },
       gameCover(meta),
       h('span', { class: 'kw-term' }, meta.name),
@@ -32,7 +32,7 @@ export async function renderGames(el) {
     favs = new Set(state.settings.favourites); draw(true); document.querySelector(`.fav[aria-label^="${CSS.escape(byId(id).meta.name)}:"]`)?.focus({ preventScroll: true });
   };
   const opts = { get favs() { return favs; }, onFav };
-  const count = h('span', { class: 'muted', role: 'status' }); const box = shelf({ minW: 216, height: 158, label: 'Games' }); const none = h('div', { class: 'card hero', hidden: true });
+  const count = h('span', { class: 'muted', role: 'status' }); const box = shelf({ minW: 216, height: 158, label: 'Games' }); const none = h('div', { class: 'lg-card hero', hidden: true });
   const pick = (key, label, list) => h('select', { 'aria-label': label, onchange: (e) => { chosen[key] = e.target.value; draw(); } }, h('option', { value: '' }, label), list.map(([v, t]) => h('option', { value: v, selected: chosen[key] === v }, t)));
   const selects = [pick('length', 'Any length', LENGTHS), pick('mood', 'Any mood', MOODS)];
   const filter = h('input', { type: 'search', value: chosen.q, placeholder: 'Find a game', 'aria-label': 'Find a game', oninput: () => { chosen.q = filter.value; draw(); } });

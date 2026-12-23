@@ -64,7 +64,7 @@ export async function renderSettings(el, params) {
   showUpdater(await window.api.updaterState());
   const off = window.api.onUpdater(showUpdater);
 
-  const card = (...rows) => h('div', { class: 'card' }, rows);
+  const card = (...rows) => h('div', { class: 'lg-card' }, rows);
   const lifeCard = async () => { try { const [d, cap] = await Promise.all([window.api.life.today(), window.api.life.captureKey()]); return card(lifeOptions(d, cap, toggle('morningCheckin'))); } catch (err) { return card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, ''))); } };
   const [life, online, keys, ai, channels, data] = await Promise.all([lifeCard(), onlineSection(save), keysSection(), aiSection(save), channelsSection(save), dataSection(field)]);
   const { reminders, startup } = habitSection(save, field, toggle, number);
@@ -119,7 +119,7 @@ export async function renderSettings(el, params) {
     unbook?.(); if (main.isConnected) unbook = book(q ? main : parts.get(at)); // it fits, or turns into pages
   }
   const main = h('div', { class: 'set-main' }, none, [...parts.values()]); let unbook = null;
-  const page = h('div', { class: 'page settings fills' }, h('aside', { class: 'card set-nav' }, h('h1', {}, 'Settings'), find, h('nav', { 'aria-label': 'Settings' }, GROUPS.map(([name, xs]) => [h('div', { class: 'label' }, name), xs.map(([id]) => nav.get(id))]))), main);
+  const page = h('div', { class: 'page settings fills' }, h('aside', { class: 'lg-card set-nav' }, h('h1', {}, 'Settings'), find, h('nav', { 'aria-label': 'Settings' }, GROUPS.map(([name, xs]) => [h('div', { class: 'label' }, name), xs.map(([id]) => nav.get(id))]))), main);
   page.addEventListener('click', (e) => { // switching stays on this page, so nothing has to load again
     const id = e.target.closest('a')?.getAttribute('href')?.match(/^#\/settings\/([a-z]+)$/)?.[1];
     if (!id || !parts.has(id)) return;
@@ -139,9 +139,9 @@ function glassCard(save, field, why, showWhy, s) {
   const stage = h('div', { class: 'glass-stage', role: 'img', 'aria-label': 'A piece of glass over text and lines' }, h('div', { class: 'figure', 'aria-hidden': 'true' }, 'Forty bends what is behind it'), h('div', { class: 'stripes', 'aria-hidden': 'true' }), drop);
   preview = floatGlass(drop); // the kit draws it as soon as it has a size
   stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); const w = drop.offsetWidth; drop.style.left = `${Math.min(r.width - w - 6, Math.max(6, e.clientX - r.left - w / 2))}px`; });
-  return h('div', { class: 'card' }, stage,
+  return h('div', { class: 'glass-demo' }, stage, h('div', { class: 'lg-card' },
     field('Clear glass', 'Left is milky, right is as clear as it can be while text stays readable. The bar above changes as you move it.', h('div', { class: 'row' }, clear, say)),
-    field('Quality', why, segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: s.glass, onChange: async (v) => { await save({ glass: v }); applyQuality(); showWhy(); } })));
+    field('Quality', why, segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: s.glass, onChange: async (v) => { await save({ glass: v }); applyQuality(); showWhy(); } }))));
 }
 
 function personalSection(save, field) {
@@ -153,11 +153,11 @@ function personalSection(save, field) {
     const range = (k, name, hint, min, max, step = 5, live = true) => { const say = h('span', { class: 'figure' }, `${l[k]}%`); const i = slider({ label: name, min, max, step, value: l[k], onInput: (v) => { say.textContent = `${v}%`; if (live) applyLook({ ...state.settings.look, [k]: v }); } }); i.addEventListener('change', () => save({ look: { [k]: Number(i.value) } })); return field(name, hint, h('div', { class: 'row' }, i, say)); };
     const name = h('input', { type: 'text', placeholder: 'Name this setup', 'aria-label': 'Name this setup', maxlength: 40 }); const { setups } = state.settings;
     fill(box,
-      h('div', { class: 'card' }, accent('accentLife', 'Life’s colour'), accent('accentGym', 'Gym’s colour')),
-      h('div', { class: 'card' }, field('Background', 'Rings adds fine lines, which is where glass looks best.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
+      h('div', { class: 'lg-card' }, accent('accentLife', 'Life’s colour'), accent('accentGym', 'Gym’s colour')),
+      h('div', { class: 'lg-card' }, field('Background', 'Forty is the wallpaper, light or dark with your theme. Plain is one quiet colour.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
         field('Type', 'System uses Windows’ own letters.', h('div', { class: 'type-picks', role: 'radiogroup', 'aria-label': 'Type' }, TYPES.map(([id, n]) => h('button', { type: 'button', role: 'radio', class: `btn type-${id}`, 'aria-checked': String(l.type === id), onclick: () => set({ type: id }) }, `${n} Aa 12`)))),
         range('size', 'Size of everything', 'Text and controls together. It changes when you let go.', 85, 125, 5, false), range('radius', 'Round corners', null, 20, 160), range('space', 'Space between cards', null, 60, 160)),
-      h('div', { class: 'card' }, h('div', { class: 'field' }, h('div', {}, h('div', {}, 'Saved setups'), h('div', { class: 'hint' }, 'Theme, colours, bar and where your cards are, under one name. Today’s cards aren’t part of it.')),
+      h('div', { class: 'lg-card' }, h('div', { class: 'field' }, h('div', {}, h('div', {}, 'Saved setups'), h('div', { class: 'hint' }, 'Theme, colours, bar and where your cards are, under one name. Today’s cards aren’t part of it.')),
         h('div', { class: 'setups' }, setups.map((x, i) => h('div', { class: 'row' }, h('i', { class: 'setup-dot', 'data-theme': x.theme, style: x.look.accentLife ? { background: x.look.accentLife } : null }), h('b', { class: 'grow' }, x.name), pill('Use it', async () => { const { name: _n, ...all } = x; await save(all); applyLook(); draw(); toast(`Now using “${x.name}”.`); }), iconButton('close', `Delete “${x.name}”`, async () => { await save({ setups: setups.filter((_, j) => j !== i) }); draw(); }, { class: 'icon-btn mini' }))),
           h('form', { class: 'row', onsubmit: async (e) => { e.preventDefault(); const n = name.value.trim(); if (!n) { name.focus(); return; } if (setups.length >= 12) { toast('Twelve is the limit. Delete one first.'); return; } const { theme, look, nav, boards } = state.settings; await save({ setups: [...setups.filter((x) => x.name !== n), { name: n, theme, look, nav, boards }] }); draw(); toast(`Saved as “${n}”.`); } }, name, h('button', { class: 'btn small', type: 'submit' }, 'Save this one')))),
       field('Back to how it came', 'Colours, type, corners, spacing and glass. Your cards stay where they are.', pill('Reset the look', () => set({ ...LOOK })))));
@@ -171,7 +171,7 @@ function barSection(save) {
   const draw = () => {
     const nav = cleanNav(state.settings.nav); const at = document.activeElement?.getAttribute('aria-label');
     const put = async (space, list) => { await save({ nav: { ...nav, [space]: list } }); draw(); };
-    fill(box, [['life', 'Life'], ['gym', 'Gym']].map(([space, title]) => h('div', { class: 'card' }, h('h3', {}, title), nav[space].map((n, i) => {
+    fill(box, [['life', 'Life'], ['gym', 'Gym']].map(([space, title]) => h('div', { class: 'lg-card' }, h('h3', {}, title), nav[space].map((n, i) => {
       const move = (d) => { const l = [...nav[space]]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); return put(space, l); }; const name = PAGES[n.id];
       return h('div', { class: 'field bar-row' }, h('div', { class: 'row' }, icon(n.id), name), h('div', { class: 'row' }, iconButton('left', `Move ${name} earlier`, () => move(-1), { class: 'icon-btn mini up', disabled: i === 0 }), iconButton('right', `Move ${name} later`, () => move(1), { class: 'icon-btn mini up', disabled: i === nav[space].length - 1 }),
         ALWAYS.includes(n.id) ? h('span', { class: 'label' }, 'Always there') : h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': `Show ${name}`, checked: !n.off, onchange: (e) => put(space, nav[space].map((x) => (x.id === n.id ? { ...x, off: !e.target.checked } : x))) })));
@@ -183,7 +183,7 @@ function barSection(save) {
 }
 
 async function onlineSection(save) {
-  const box = h('div', { class: 'card' });
+  const box = h('div', { class: 'lg-card' });
   const fmtBytes = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`);
   async function draw() {
     const [{ offline, providers }, size] = await Promise.all([window.api.providers(), window.api.cacheSize()]);
@@ -213,7 +213,7 @@ async function onlineSection(save) {
 
 /** Keys are encrypted by the system (Windows DPAPI) and never shown again, only "set" / "not set". */
 async function keysSection() {
-  const box = h('div', { class: 'card' });
+  const box = h('div', { class: 'lg-card' });
   const help = {
     youtube: ['Lets the Watch step search all of YouTube for a keyword (100 searches a day are free; Forty uses at most 20). Without it, suggestions come from your channels and the Internet Archive.', 'https://developers.google.com/youtube/v3/getting-started'],
     nasa: ['Only needed if the shared demo key runs out (50 requests a day per computer) in the space quiz.', 'https://api.nasa.gov/'],
@@ -250,7 +250,7 @@ async function keysSection() {
 
 /** Curated channels on/off, plus your own (by channel ID). */
 async function channelsSection(save) {
-  const box = h('div', { class: 'card' });
+  const box = h('div', { class: 'lg-card' });
   const domains = await window.api.keywordDomains();
   async function draw() {
     const { curated } = await window.api.channels();
@@ -285,7 +285,7 @@ let redrawAi = () => {};
 window.addEventListener('mg:keys-changed', () => redrawAi());
 
 async function aiSection(save) {
-  const box = h('div', { class: 'card' });
+  const box = h('div', { class: 'lg-card' });
   async function draw() {
     const st = await window.api.aiStatus();
     const toggle = h('input', {
@@ -322,7 +322,7 @@ const START = 'Starts minimized on the taskbar (or hidden in the tray), so remin
 
 /** Two cards that change together: when to remind you, and how Forty stays running. */
 function habitSection(save, field, toggle, number) {
-  const reminders = h('div', { class: 'card' }); const startup = h('div', { class: 'card' });
+  const reminders = h('div', { class: 'lg-card' }); const startup = h('div', { class: 'lg-card' });
   const draw = () => {
     const s = state.settings;
     const set = async (partial) => { await save(partial); draw(); };

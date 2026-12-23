@@ -23,7 +23,7 @@ export async function renderWatch(el, params) {
   const all = await window.api.watchList();
   const items = all.filter((x) => (tab === 'watched' ? x.watchedAt : !x.watchedAt)).sort((a, b) => (b.watchedAt || b.addedAt) - (a.watchedAt || a.addedAt));
   if (!items.length) {
-    body.append(h('div', { class: 'card hero' }, h('p', {}, tab === 'watched'
+    body.append(h('div', { class: 'lg-card hero' }, h('p', {}, tab === 'watched'
       ? 'Nothing watched yet. Mark a video as watched from your list to answer its recall questions.'
       : 'Your list is empty. Add videos from “Latest from your channels”, or from the Watch step of any keyword session.'),
     h('a', { class: 'btn primary', href: '#/watch?tab=latest' }, 'See the latest videos')));
@@ -112,7 +112,7 @@ export async function renderRecall(el, params) {
   } }, 'Save to Things I’ve learned');
   fill(page,
     h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Recall'), h('div', { class: 'muted' }, `${item.title} · ${item.channel}`))),
-    h('div', { class: 'card hero' },
+    h('div', { class: 'lg-card hero' },
       h('p', { class: 'muted' }, 'Answer from memory, without rewatching. Short is fine.'),
       blocks, conf, h('div', { class: 'row', style: { marginTop: '12px' } }, save, h('a', { class: 'btn', href: '#/watch' }, 'Not now'))));
   page.querySelector('textarea')?.focus();
@@ -129,7 +129,7 @@ export async function renderLearned(el) {
   }
   el.append(h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('h1', {}, 'Things I’ve learned')),
-    items.length ? '' : h('div', { class: 'card hero' }, h('p', {}, 'Finished keyword sessions and watched videos (with your own summaries) collect here.')),
+    items.length ? '' : h('div', { class: 'lg-card hero' }, h('p', {}, 'Finished keyword sessions and watched videos (with your own summaries) collect here.')),
     [...byDay].map(([day, list]) => [
       h('h2', { class: 'learned-day' }, day),
       h('ul', { class: 'learned-list' }, list.map((it) => h('li', {},

@@ -62,8 +62,8 @@ export async function renderWhatsNew(el) {
   el.append(h('div', { class: 'page' },
     h('div', { class: 'page-head' }, h('h1', {}, 'What’s new'), h('span', { class: 'muted small' }, `You have Forty ${info.version}`)),
     versions.length ? null : h('p', { class: 'muted' }, 'The changelog isn’t available.'),
-    versions.slice(0, 1).map((v) => h('div', { class: 'card hero' }, h('h2', {}, v.title), renderBody(v.body))),
+    versions.slice(0, 1).map((v) => h('div', { class: 'lg-card hero' }, h('h2', {}, v.title), renderBody(v.body))),
     versions.length > 1 ? h('details', { style: { marginTop: '16px' } },
       h('summary', {}, 'Earlier versions'),
-      versions.slice(1).map((v) => h('div', { class: 'card', style: { marginTop: '10px' } }, h('h2', {}, v.title), renderBody(v.body)))) : null));
+      versions.slice(1).map((v) => h('div', { class: 'lg-card', style: { marginTop: '10px' } }, h('h2', {}, v.title), renderBody(v.body)))) : null));
 }

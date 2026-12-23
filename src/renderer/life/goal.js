@@ -21,7 +21,7 @@ export async function renderGoal(view, params) {
   }
   function month(d, m) {
     const tops = d.steps.filter((s) => !s.parentId && s.period === m); const now = d.today.slice(0, 7) === m;
-    return h('section', { class: `card month ${now ? 'now' : ''} ${m < d.today.slice(0, 7) ? 'past' : ''}` }, h('header', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, monthName(m)), now ? h('span', { class: 'label' }, 'This month') : null),
+    return h('section', { class: `lg-card month ${now ? 'now' : ''} ${m < d.today.slice(0, 7) ? 'past' : ''}` }, h('header', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, monthName(m)), now ? h('span', { class: 'label' }, 'This month') : null),
       tops.map((s) => { const kids = d.steps.filter((k) => k.parentId === s.id); const weeks = weeksOf(m);
         return h('div', { class: 'step-group' }, step(d, s, kids), h('details', { open: open.has(s.id) || (now && kids.length > 0), ontoggle: (e) => (e.target.open ? open.add(s.id) : open.delete(s.id)) }, h('summary', {}, kids.length ? `${kids.filter((k) => k.done).length} of ${plural(kids.length, 'weekly step')}` : 'Split into weeks'),
           weeks.map((w) => h('div', { class: `week-row ${d.today >= w && d.today < addDays(w, 7) ? 'now' : ''}` }, h('div', { class: 'label' }, `Week of ${nice(w).replace(/^\w+, /, '')}`), kids.filter((k) => k.period === w).map((k) => step(d, k, [])), adder(d, w, s.id, 'A step for this week'))))); }),
@@ -30,7 +30,7 @@ export async function renderGoal(view, params) {
   function split(d) {
     const n = h('input', { type: 'number', min: 1, max: 100000, placeholder: '24', 'aria-label': 'How many', style: { width: '96px' } }); const u = h('input', { type: 'text', placeholder: 'books', 'aria-label': 'Of what', maxlength: 60, style: { width: '170px' } });
     const left = monthsLeft(d.goal.year, d.today);
-    return left.length ? h('form', { class: 'card ask-card', onsubmit: act(async (e) => { e.preventDefault(); await life.splitGoal(id, { total: Number(n.value), unit: u.value }); }) }, h('div', { class: 'grow' }, h('b', {}, 'Is it a number?'), h('div', { class: 'small muted' }, `It’s spread evenly over the ${left.length === 1 ? 'month' : `${left.length} months`} left. You can change every step.`)), n, u, h('button', { class: 'btn', type: 'submit' }, 'Split it')) : null;
+    return left.length ? h('form', { class: 'lg-card ask-card', onsubmit: act(async (e) => { e.preventDefault(); await life.splitGoal(id, { total: Number(n.value), unit: u.value }); }) }, h('div', { class: 'grow' }, h('b', {}, 'Is it a number?'), h('div', { class: 'small muted' }, `It’s spread evenly over the ${left.length === 1 ? 'month' : `${left.length} months`} left. You can change every step.`)), n, u, h('button', { class: 'btn', type: 'submit' }, 'Split it')) : null;
   }
   async function draw() {
     const d = await life.path(id); if (gone) return;
@@ -40,7 +40,7 @@ export async function renderGoal(view, params) {
     sig = now;
     const months = [...new Set([...d.steps.filter((s) => !s.parentId).map((s) => s.period), ...monthsLeft(d.goal.year, d.today)])].sort();
     fill(page, h('a', { class: 'back small', href: `#/life/year?y=${d.goal.year}` }, `← ${d.goal.year}`),
-      pageHead(d.goal.title, d.total ? `${d.done} of ${plural(d.total, 'step')} done` : 'Break it into months, then weeks, then today.', ring(d.goal.done_at ? 1 : d.share || 0, 'Progress', h('div', { class: 'figure' }, d.total ? `${Math.round((d.share || 0) * 100)}` : '–'), h('div', { class: 'label' }, '%')),
+      pageHead(d.goal.title, d.total ? `${d.done} of ${plural(d.total, 'step')} done` : 'Break it into months, then weeks, then today.', !d.total && !d.goal.done_at ? null : ring(d.goal.done_at ? 1 : d.share || 0, 'Progress', h('div', { class: 'figure' }, d.total ? `${Math.round((d.share || 0) * 100)}` : '–'), h('div', { class: 'label' }, '%')),
         pill(d.goal.done_at ? 'Not reached yet' : 'Goal reached', act(async () => { await life.saveGoal(d.goal.year, { id, title: d.goal.title, nextAction: d.goal.next_action, done: !d.goal.done_at }); }))),
       d.steps.length ? null : split(d), h('div', { class: 'months' }, months.map((m) => month(d, m))));
     if (key) { const i = page.querySelector(`[data-key="${key}"]`); if (i) { i.value = typed; i.focus(); } }

@@ -32,14 +32,14 @@ export async function renderMorning(view) {
   const go = h('button', { class: 'btn primary big-btn', type: 'button', onclick: start }, 'Start my day', icon('arrow'));
 
   // --- how you are
-  const feel = h('section', { class: 'card m-feel', 'aria-label': 'How are you?' });
+  const feel = h('section', { class: 'lg-card m-feel', 'aria-label': 'How are you?' });
   const set = (kind, v) => act(async () => { await life.metric(d.date, kind, v); d[kind === 'sleep_min' ? 'sleep' : kind] = v; drawFeel(); })();
   function drawFeel() {
     const at = document.activeElement?.closest('.m-feel') && document.activeElement.getAttribute('aria-label');
     const base = d.sleep ?? d.goals.sleepMin; const hours = [300, 360, 420, 480, 540];
     const five = (kind, title, words, pic) => h('div', { class: 'five', role: 'group', 'aria-label': title }, h('div', { class: 'label' }, title, d[kind] ? `: ${words[d[kind] - 1].toLowerCase()}` : ''), h('div', {}, words.map((w, i) => h('button', { type: 'button', 'aria-label': `${title}: ${w}`, title: w, 'aria-pressed': String(d[kind] === i + 1), onclick: () => set(kind, d[kind] === i + 1 ? null : i + 1) }, pic(i)))));
     fill(feel, h('h2', {}, 'How are you?'),
-      h('div', { class: 'm-sleep' }, h('div', { class: 'row side' }, h('div', { class: 'figure' }, d.sleep === null ? '–' : `${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', { class: 'grow' }, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'hours of sleep')), iconButton('minus', '15 minutes less sleep', () => set('sleep_min', Math.max(0, base - 15))), iconButton('plus', '15 minutes more sleep', () => set('sleep_min', Math.min(1440, base + 15)))),
+      h('div', { class: 'm-sleep' }, h('div', { class: 'row side' }, d.sleep === null ? null : h('div', { class: 'figure' }, `${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', { class: 'grow' }, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'hours of sleep')), iconButton('minus', '15 minutes less sleep', () => set('sleep_min', Math.max(0, base - 15))), iconButton('plus', '15 minutes more sleep', () => set('sleep_min', Math.min(1440, base + 15)))),
         h('div', { class: 'row chips' }, hours.map((m) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(d.sleep === m), 'aria-label': `${m / 60} h of sleep`, onclick: () => set('sleep_min', m) }, `${m / 60} h`)))),
       five('mood', 'Mood', ['Awful', 'Low', 'Okay', 'Good', 'Great'], face), five('energy', 'Energy', ['Empty', 'Low', 'Okay', 'High', 'Full'], battery));
     if (at) [...feel.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === at)?.focus();
@@ -58,8 +58,8 @@ export async function renderMorning(view) {
     const n = picks.size + left.size; count.textContent = n ? `${n} picked` : 'Tap what you want to do';
     fill(plan, PARTS.map(([p, title]) => {
       const had = d.plans.filter((x) => partOf(x.time) === p); const mine = [...picks.values()].filter((x) => x.part === p);
-      return h('div', { class: 'm-part' }, h('h3', {}, title),
-        h('div', { class: 'items' }, had.map((x) => h('div', { class: `item ${x.doneAt ? 'done' : ''}` }, h('span', { class: 'figure when' }, x.time || '–'), h('span', { class: 'name' }, x.title))),
+      return h('div', { class: 'm-part lg-inset' }, h('h3', {}, title),
+        h('div', { class: 'items' }, had.map((x) => h('div', { class: `item ${x.doneAt ? 'done' : ''}` }, h('span', { class: 'figure when' }, x.time || ''), h('span', { class: 'name' }, x.title))),
           mine.map((x) => h('div', { class: 'item mine', 'data-pick': x.id }, h('span', { class: 'name' }, x.name),
             h('select', { 'aria-label': `How long: ${x.name}`, onchange: (e) => { x.min = Number(e.target.value); } }, [...new Set([...LENGTHS, x.min])].sort((a, b) => a - b).map((m) => h('option', { value: m, selected: m === x.min }, howLong(m)))),
             iconButton('right', `Move ${x.name} to ${PARTS[(PARTS.findIndex(([q]) => q === x.part) + 1) % PARTS.length][1].toLowerCase()}`, () => at(x)(1), { class: 'icon-btn mini to' }))),
@@ -82,7 +82,7 @@ export async function renderMorning(view) {
   }
 
   // --- the three that matter
-  const three = h('section', { class: 'card m-top', 'aria-label': 'The three that matter' });
+  const three = h('section', { class: 'lg-card m-top', 'aria-label': 'The three that matter' });
   function drawTop() {
     const inputs = [0, 1, 2].map((i) => h('div', { class: 'item' }, h('span', { class: 'figure' }, String(i + 1)), h('input', { type: 'text', class: 'plain', value: top[i], placeholder: ['The one that matters most', 'Then this', 'And this'][i], 'aria-label': `Top ${i + 1}`, maxlength: 200, oninput: (e) => { top[i] = e.target.value; } })));
     const ideas = d.ideas.filter((x) => !top.includes(x.text));
@@ -90,13 +90,13 @@ export async function renderMorning(view) {
   }
 
   // --- habits and doses
-  const habits = h('section', { class: 'card m-habits', 'aria-label': 'Habits today' }); const med = medCard();
+  const habits = h('section', { class: 'lg-card m-habits', 'aria-label': 'Habits today' }); const med = medCard();
   function drawHabits() { fill(habits, h('h2', {}, 'Habits today'), d.habits.length ? h('div', { class: 'items' }, d.habits.map((x) => h('div', { class: `item ${x.done ? 'did' : ''}` }, checkCircle(`${x.name}, done today`, x.done, act(async (on) => { await life.habit(x.id, d.date, on); d = { ...await life.morning(), sleep: d.sleep }; drawHabits(); })), h('span', { class: 'name' }, x.name), x.run.n ? h('span', { class: 'label' }, `${plural(x.run.n, x.run.unit)}`) : null))) : h('p', { class: 'small muted' }, 'None due today. You add habits in Today.')); }
 
   drawFeel(); drawMenu(); drawPlan(); drawTop(); drawHabits();
   view.append(h('div', { class: 'life fills morning' },
     pageHead(`${f.hello.replace(/[.?]$/, '')}${name}${f.hello.slice(-1)}`, `${f.weekday}, ${f.day} ${f.month}. A minute now makes the day easier.`, h('button', { class: 'btn ghost', type: 'button', onclick: skip }, 'Skip today'), go),
-    med.el, h('div', { class: 'm-grid' }, feel, h('section', { class: 'card m-day', 'aria-label': 'Your day' }, h('header', { class: 'row' }, h('h2', { class: 'grow' }, 'What will you do today?'), count), menu, plan), three, habits)));
+    med.el, h('div', { class: 'm-grid' }, feel, h('section', { class: 'lg-card m-day', 'aria-label': 'Your day' }, h('header', { class: 'row' }, h('h2', { class: 'grow' }, 'What will you do today?'), count), menu, plan), three, habits)));
   const off = window.api.onLifeChanged(async () => { const n = await life.morning(); if (!gone) { const plans = JSON.stringify(n.plans) !== JSON.stringify(d.plans); d = n; if (plans) drawPlan(); } });
   return () => { gone = true; off(); med.stop(); };
 }

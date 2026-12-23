@@ -11,7 +11,7 @@ import { medStrip } from './med-strip.js';
 export function nowPanel() {
   const life = window.api.life; let open = false; let run = null; let g = null; let stopMeds = null; let focus = null; let visible = false;
   const word = h('span', {}, 'Now');
-  const tab = h('button', { class: 'now-tab', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'now', onclick: () => set(!open) }, icon('panel'), word);
+  const tab = h('button', { class: 'now-tab lg-card', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'now', onclick: () => set(!open) }, icon('panel'), word);
   const panel = h('aside', { class: 'now-panel lg-sheet', id: 'now', 'aria-label': 'What’s next', inert: true });
   document.body.append(tab, panel);
   const next = h('div', { class: 'now-next' }); const meds = h('div', { class: 'now-meds' }); const timer = h('div', {});
@@ -26,7 +26,7 @@ export function nowPanel() {
     if (!open || !d) return;
     const todo = d.plans.filter((p) => !p.doneAt); const first = todo[0]; const rest = todo.slice(1, 4);
     run?.stop(); run = focus ? runningCard(focus, { small: true }) : null; fill(timer, run?.el);
-    const row = (p) => h('div', { class: 'item' }, checkCircle(`${p.title}, done`, false, act((on) => life.donePlan(p.id, p.date, on))), h('span', { class: 'figure when' }, p.time || '–'), h('span', { class: 'name' }, p.title));
+    const row = (p) => h('div', { class: 'item' }, checkCircle(`${p.title}, done`, false, act((on) => life.donePlan(p.id, p.date, on))), h('span', { class: 'figure when' }, p.time || ''), h('span', { class: 'name' }, p.title));
     fill(next, first ? [h('div', { class: 'label' }, 'Next'), h('div', { class: 'now-first' }, h('b', {}, first.title), h('div', { class: 'small muted' }, first.time ? `at ${first.time}` : 'any time today'),
       h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn small primary', type: 'button', onclick: act(() => life.donePlan(first.id, first.date, true)) }, 'Done'), focus ? null : h('button', { class: 'btn small', type: 'button', onclick: act(async () => { await life.startFocus({ title: first.title, kind: 'plan', refId: first.id, refDate: first.date, plannedMin: first.durationMin || 25 }); toast(`Focus: ${first.durationMin || 25} minutes.`); }) }, 'Focus on it'))), rest.map(row)] : h('p', { class: 'muted' }, d.plans.length ? 'Everything planned for today is done.' : 'Nothing planned for today.'));
   }

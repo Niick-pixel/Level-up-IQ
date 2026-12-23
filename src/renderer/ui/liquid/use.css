@@ -1,10 +1,29 @@
 /* Forty's sizes and colours for the glass kit. The look itself is glass.css, which stays as it is. */
 .lg, .lg[data-on] { --lg-fill: color-mix(in srgb, var(--solid) calc(30% - 20% * var(--clear, 0.6)), transparent); color: var(--text); }
 .lg-sheet, .lg-sheet[data-on] { --lg-fill: color-mix(in srgb, var(--solid) 65%, transparent); color: var(--text); }
-.lg-tint, .lg-tint[data-on] { --tint: var(--accent); --lg-fill: color-mix(in srgb, var(--accent) 86%, transparent); color: var(--accent-ink); }
+.lg-tint, .lg-tint[data-on] { --tint: var(--accent); --lg-fill: color-mix(in srgb, var(--accent) 96%, transparent); color: var(--accent-ink); }
+.lg-tint { --lg-edge: 0.55; }
+[data-theme="light"] .lg-tint.lg-tint { --lg-fill: color-mix(in srgb, color-mix(in srgb, var(--accent) 94%, #000) 96%, transparent); }
 
-/* cards aren't glass: calm and almost solid, so that the glass stands out */
-html:not([data-glass="off"]) :is(.card, .tint) { background: color-mix(in srgb, var(--solid) 88%, transparent); }
+/* Card glass (glass-cards.css), in Forty's inks and corners. */
+.lg-card { --r: calc(28px * var(--round)); --pad: calc(16px * var(--gap-n) / 14); --text: var(--card-ink); --muted: var(--card-soft); --figure: var(--card-ink); --line: var(--card-line); --warn: var(--card-warn); --link: color-mix(in srgb, var(--accent) 72%, var(--card-ink)); }
+.lg-card a:not(.btn, .goal-mini) { color: var(--link); }
+.lg-card .btn:not(.primary) { background: color-mix(in srgb, var(--accent) 14%, transparent); border-color: transparent; color: var(--link); font-weight: 650; }
+.lg-card .btn:not(.primary):hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.lg-card .btn.ghost:not(:hover) { background: none; }
+.lg-card .end-label { paint-order: stroke; stroke: var(--solid); stroke-width: 5px; stroke-linejoin: round; }
+.lg-card .chip { background: none; border-color: transparent; color: var(--muted); }
+.lg-card .chip[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--link); font-weight: 650; }
+.lg-card :is(.meter, .cups i:not(.on), .habit-row i:not(.on), .week-spark i.no) { background: var(--card-track); } .lg-card .ring .track { stroke: var(--card-track); }
+.lg-card :is(h2, .kpi h2) { margin: 0; font-size: 16px; font-weight: 650; color: var(--card-ink); }
+/* a tall card that goes on in the next column: a browser can't blur behind both halves, so it's denser instead */
+.lg-card.split { background: color-mix(in srgb, var(--solid) 82%, transparent); backdrop-filter: none; } .lg-card.split::before { content: none; }
+/* boxes in a card */
+.lg-inset { --r: calc(28px * var(--round)); --pad: 16px; }
+html[data-glass="balanced"] .lg-card { backdrop-filter: blur(24px) saturate(1.2) contrast(.55) brightness(1.24); }
+html[data-glass="balanced"] [data-theme="dark"] .lg-card { backdrop-filter: blur(24px) saturate(1.7) contrast(.7) brightness(.55); }
+html[data-glass] .lg-card.lg-card.split { backdrop-filter: none; }
+html[data-glass="off"] .lg-card.lg-card { background: var(--solid); backdrop-filter: none; }
 
 .lg-tabs { display: inline-flex; flex: none; }
 .lg-switch { height: 48px; padding: 5px; color: var(--text); }
@@ -22,6 +41,15 @@ html:not([data-glass="off"]) :is(.card, .tint) { background: color-mix(in srgb, 
 .bar-right { display: inline-flex; align-items: center; gap: 10px; flex: none; }
 .tools { display: flex; align-items: center; gap: 2px; height: 48px; padding: 5px; border-radius: 99px; }
 .bar .new.lg { min-height: 0; height: 48px; padding: 0 20px 0 15px; display: inline-flex; align-items: center; gap: 7px; }
+/* what a page can do, as one bar. At most one of them stands out: the one for this time of day */
+.toolbar { display: inline-flex; align-items: center; gap: 2px; height: 48px; padding: 5px; border-radius: 99px; }
+.toolbar .btn { min-height: 0; height: 38px; padding: 0 15px; border: 0; background: none; color: var(--text); font-weight: 600; }
+.toolbar .segmented { background: none; box-shadow: none; padding: 0; } .toolbar .segmented .thumb { top: 0; } .toolbar .btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.toolbar .btn:is(.now, [aria-pressed="true"]) { background: color-mix(in srgb, var(--solid) 72%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+.notice { position: fixed; z-index: 43; inset: auto 0 46px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 40px); padding: 8px 10px 8px 20px; border-radius: 26px; }
+body.note-room #view { padding-bottom: 104px; } /* a notice never covers a card */
+.notice.lg { --lg-fill: color-mix(in srgb, var(--solid) 45%, transparent); }
+.notice .btn { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: transparent; color: color-mix(in srgb, var(--accent) 35%, var(--text)); font-weight: 650; white-space: nowrap; }
 dialog.sheet { position: fixed; } dialog.sheet[open] { animation: none; } /* it forms by bending light */
 
 @media (max-width: 1240px) { .dock .lg-switch { width: calc(var(--n) * 36px + 84px); } .dock .lg-switch button { flex-basis: 36px; min-width: 36px; padding: 0 6px; } .bar .new.lg { padding: 0 15px; } }
@@ -30,5 +58,4 @@ dialog.sheet { position: fixed; } dialog.sheet[open] { animation: none; } /* it 
 /* Settings, Appearance: less glass, or none, for slower PCs and for high contrast */
 html[data-glass="balanced"] .lg.lg:not(.lg-thumb) { backdrop-filter: blur(16px) saturate(1.4) !important; }
 html[data-glass="off"] .lg.lg { backdrop-filter: none !important; } html[data-glass="off"] .lg.lg:not(.lg-thumb, .lg-tint) { --lg-fill: var(--solid); }
-html:is([data-backdrop="plain"], [data-glass="off"]) .lg-backdrop { display: none; }
 @media (forced-colors: active) { .lg { border: 1px solid CanvasText !important; } .lg-switch button[aria-checked="true"] { background: Canvas; color: CanvasText; outline: 2px solid Highlight; outline-offset: -4px; } }

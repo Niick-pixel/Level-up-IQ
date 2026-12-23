@@ -52,13 +52,33 @@ export function askDose(d) {
   }, { label: `${d.name}, ${clock(d.at)}` });
 }
 
-function dose(d, open, redraw) {
-  const a = d.answer;
-  const waiting = open.includes(d.key);
-  const state = a?.type === 'taken' ? 'taken' : a ? 'skipped' : waiting ? 'waiting' : d.unconfirmed ? 'unknown' : d.at <= Date.now() ? 'waiting' : 'later';
+const stateOf = (d, open) => (d.answer?.type === 'taken' ? 'taken' : d.answer ? 'skipped' : open.includes(d.key) ? 'waiting' : d.unconfirmed ? 'unknown' : d.at <= Date.now() ? 'waiting' : 'later');
+const until = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `in ${m} min` : m >= 180 || m % 60 === 0 ? `in ${Math.round(m / 60)} h` : `in ${Math.floor(m / 60)} h ${m % 60} min`; };
+/** "2" of what? Only you know, so it's asked and never guessed. */
+export const noUnit = (amount) => /^\s*[\d.,/½¼¾]+\s*$/.test(amount || '');
+
+/** Home: the dose that needs you comes first and large. Everything else today is listed next to it. */
+function homeDoses(p, redraw, title) {
+  const rank = { waiting: 0, unknown: 0, later: 1, taken: 2, skipped: 2 };
+  const all = p.today.map((d) => ({ d, s: stateOf(d, p.open) })).sort((x, y) => rank[x.s] - rank[y.s] || (rank[x.s] === 2 ? y.d.at - x.d.at : x.d.at - y.d.at));
+  const [{ d, s }, ...rest] = all; title.textContent = { waiting: 'Medicine waiting since', unknown: 'Did you take your medicine?', later: 'Next medicine', taken: 'Medicine done. Last one taken at', skipped: 'Medicine done. Last one skipped' }[s];
+  const a = d.answer; const undo = undoButton(a, redraw);
+  return [h('div', { class: `next-dose ${s}` },
+    h('div', { class: 'figure' }, clock(s === 'taken' ? a.takenAt ?? a.at : d.at)),
+    h('div', { class: 'what' }, h('b', {}, d.name, d.strength ? ` ${d.strength}` : ''),
+      h('div', { class: 'small muted' }, [noUnit(d.amount) ? null : d.amount, s === 'later' ? until(d.at - Date.now()) : null].filter(Boolean).join(', ')),
+      noUnit(d.amount) ? h('a', { class: 'small', href: `#/life/meds?edit=${d.medicine_id}` }, `${d.amount.trim()} of what? Add the unit`) : null),
+    undo || (a ? null : h('button', { class: `btn ${s === 'later' ? '' : 'primary'}`, type: 'button', onclick: async () => { await askDose(d); redraw(); } }, s === 'later' ? 'Took it early' : 'Answer'))),
+  rest.length ? h('div', { class: 'strip' }, rest.map((x) => dose(x.d, p.open, redraw, 'lg-inset'))) : null];
+}
+
+const undoButton = (a, redraw) => (a && Date.now() - a.at < 10 * 60000 ? h('button', { class: 'btn small', type: 'button', onclick: async () => { try { await api().undo(a.event); } catch (err) { toast(reason(err)); } redraw(); } }, 'Undo') : null);
+
+function dose(d, open, redraw, cls = '') {
+  const a = d.answer; const state = stateOf(d, open);
   const says = { taken: ['Taken at', a && clock(a.takenAt ?? a.at)], skipped: ['Skipped', clock(d.at)], waiting: ['Waiting since', clock(d.at)], unknown: ['Did you take it?', clock(d.at)], later: ['At', clock(d.at)] }[state];
-  const undo = a && Date.now() - a.at < 10 * 60000 ? h('button', { class: 'btn small', type: 'button', onclick: async () => { try { await api().undo(a.event); } catch (err) { toast(reason(err)); } redraw(); } }, 'Undo') : null;
-  return h('div', { class: `dose ${state}` },
+  const undo = undoButton(a, redraw);
+  return h('div', { class: `dose ${state} ${cls}`.trim() },
     h('span', { class: 'label' }, state === 'taken' ? icon('check') : null, says[0]),
     h('span', { class: 'figure' }, says[1]),
     h('b', {}, d.name), h('span', { class: 'small muted' }, [d.strength, d.amount].filter(Boolean).join(' · ')),
@@ -66,7 +86,7 @@ function dose(d, open, redraw) {
 }
 
 /** Fills `el` and keeps it current. Returns stop(). */
-export function medStrip(el, { emptyText = null, onPage } = {}) {
+export function medStrip(el, { emptyText = null, onPage, home = false, title } = {}) {
   let gone = false; let sig = '';
   async function draw() {
     const p = await api().page();
@@ -75,7 +95,7 @@ export function medStrip(el, { emptyText = null, onPage } = {}) {
     if (now !== sig) {
       sig = now;
       el.hidden = !p.today.length && !emptyText;
-      fill(el, p.today.length ? h('div', { class: 'strip' }, p.today.map((d) => dose(d, p.open, draw))) : emptyText ? h('p', { class: 'muted', style: { margin: 0 } }, emptyText) : null,
+      fill(el, p.today.length && home ? homeDoses(p, draw, title) : p.today.length ? h('div', { class: 'strip' }, p.today.map((d) => dose(d, p.open, draw, 'lg-inset'))) : emptyText ? h('p', { class: 'muted', style: { margin: 0 } }, emptyText) : null,
         p.status.paused ? h('p', { class: 'small', style: { margin: '10px 0 0' } }, `All alarms are paused until ${dayAnd(p.status.paused)}.`) : null);
     }
     onPage?.(p);

@@ -23,7 +23,7 @@ function trend(kind, t, n) {
   const read = h('span', { class: 'small muted' }); const rest = have.length ? `${have.length} of ${n} days noted` : ''; read.textContent = rest;
   const avg = have.reduce((a, b) => a + b, 0) / have.length;
   const head = h('header', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', {}, k.name), have.length ? h('span', { class: 'figure' }, k.say(avg)) : null);
-  if (!have.length) return h('section', { class: 'card trend' }, head, h('p', { class: 'muted small' }, kind === 'habits' ? 'No habits yet. Add one on Today.' : 'Nothing noted in this time.'));
+  if (!have.length) return h('section', { class: 'lg-card trend' }, head, h('p', { class: 'muted small' }, kind === 'habits' ? 'No habits yet. Add one on Today.' : 'Nothing noted in this time.'));
   let d = ''; vals.forEach((v, i) => { if (v !== null) d += `${vals[i - 1] == null ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; });
   const lonely = vals.map((v, i) => (v !== null && vals[i - 1] == null && vals[i + 1] == null ? s('circle', { cx: x(i), cy: y(v), r: 2.5, class: 't-dot' }) : null)).filter(Boolean);
   const dot = s('circle', { r: 5, class: 't-here', visibility: 'hidden' }); const rule = s('line', { y1: 0, y2: H, class: 't-rule', visibility: 'hidden' });
@@ -34,12 +34,12 @@ function trend(kind, t, n) {
   svg.addEventListener('pointerleave', () => show(null)); svg.addEventListener('blur', () => show(null));
   svg.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!by) return; e.preventDefault(); const p = at === null ? known.length - 1 : Math.min(known.length - 1, Math.max(0, known.indexOf(at) + by)); show(known[p]); });
   read.setAttribute('role', 'status');
-  return h('section', { class: 'card trend' }, head, svg, h('footer', { class: 'row', style: { justifyContent: 'space-between' } }, read, goal ? h('span', { class: 'small muted t-key' }, `goal ${k.say(goal)}`) : null));
+  return h('section', { class: 'lg-card trend' }, head, svg, h('footer', { class: 'row', style: { justifyContent: 'space-between' } }, read, goal ? h('span', { class: 'small muted t-key' }, `goal ${k.say(goal)}`) : null));
 }
 
 function patternCard(t) {
   const { found, waiting } = patterns(t.days); const best = waiting.sort((a, b) => b.n - a.n)[0];
-  return h('section', { class: 'card' }, h('h2', {}, 'What goes with what'),
+  return h('section', { class: 'lg-card' }, h('h2', {}, 'What goes with what'),
     found.map((p) => { const X = KINDS[p.x]; const Y = KINDS[p.y]; return h('p', {}, h('b', {}, p.r > 0 ? `${X.more} goes with ${Y.good}.` : `${X.more} goes with ${Y.good.replace(/^a better/, 'a lower').replace(/^more/, 'less')}.`), ` ${Y.name} was ${p.high.toFixed(1)} on days with ${X.on(p.at)} or more, and ${p.low.toFixed(1)} on the others. From ${p.n} days.`); }),
     !found.length ? h('p', {}, waiting.length === 6 ? `Too early to say. A pattern needs at least ${MIN_DAYS} days where both things were noted${best.n ? `; ${KINDS[best.x].name.toLowerCase()} and ${KINDS[best.y].name.toLowerCase()} have ${best.n}` : ''}.` : 'Nothing clear in the last year. That’s an answer too.') : null,
     h('p', { class: 'small muted', style: { margin: 0 } }, 'Two things going together doesn’t say that one leads to the other. Medicine is never part of this.'));
@@ -51,7 +51,7 @@ export async function renderMe(view, params) {
   let d; let cap; let year;
   try { [d, cap, year] = await Promise.all([life.today(), life.captureKey(), life.trends(365)]); } catch (err) { fill(page, h('h1', {}, 'Me'), h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')), data); return undefined; }
   let n = 30; const charts = h('div', { class: 'trends' }); const draw = () => fill(charts, Object.keys(KINDS).map((k) => trend(k, year, n)));
-  fill(page, h('h1', {}, d.me.name || 'Me'), h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '10px' } }, h('h2', { style: { margin: 0 } }, 'How it’s going'), segmented({ label: 'Time', options: [['30', '30 days'], ['90', '90 days'], ['365', 'A year']], value: '30', onChange: (v) => { n = Number(v); draw(); } })), charts, patternCard(year), h('h2', {}, 'You, your goals and reminders'), h('section', { class: 'card' }, lifeOptions(d, cap)), data);
+  fill(page, h('h1', {}, d.me.name || 'Me'), h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '10px' } }, h('h2', { style: { margin: 0 } }, 'How it’s going'), segmented({ label: 'Time', options: [['30', '30 days'], ['90', '90 days'], ['365', 'A year']], value: '30', onChange: (v) => { n = Number(v); draw(); } })), charts, patternCard(year), h('h2', {}, 'You, your goals and reminders'), h('section', { class: 'lg-card' }, lifeOptions(d, cap)), data);
   draw();
   if (params?.get('at') === 'data') setTimeout(() => page.toPage?.(data), 60);
   return undefined;
