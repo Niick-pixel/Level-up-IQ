@@ -1,6 +1,7 @@
 // The Life space: its pages, its navigation and its search.
 import { h } from '../ui/dom.js';
 import { renderToday } from './today.js';
+import { renderMeds } from './meds.js';
 
 // A page joins the menu when it works. The Preview also lists the ones still to come, so the whole
 // menu can be judged, and says so plainly when you open one.
@@ -10,7 +11,7 @@ const PAGES = [
   { id: 'year', label: 'Year', phase: 5 },
   { id: 'maps', label: 'Maps', phase: 6 },
   { id: 'notes', label: 'Notes', phase: 6 },
-  { id: 'meds', label: 'Meds', phase: 3 },
+  { id: 'meds', label: 'Meds', render: renderMeds },
   { id: 'me', label: 'Me', phase: 6 },
 ];
 const unbuilt = (p) => (view) => {

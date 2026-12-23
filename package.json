@@ -19,7 +19,9 @@
     "rushhour:build": "node scripts/build-rush-hour.mjs",
     "smoke": "electron -r ./scripts/smoke.cjs .",
     "dist:preview": "node scripts/dist-preview.mjs --win",
-    "upgrade:check": "node scripts/upgrade/check.mjs"
+    "upgrade:check": "node scripts/upgrade/check.mjs",
+    "alarm:demo": "electron . --alarm-demo",
+    "alarm:check": "electron -r ./scripts/alarm-check.cjs . --alarm-demo"
   },
   "build": {
     "appId": "com.mindgym.app",
@@ -53,6 +55,9 @@
         "owner": "Niick-pixel",
         "repo": "Level-up-IQ"
       }
+    ],
+    "asarUnpack": [
+      "assets/windows/**"
     ]
   },
   "dependencies": {

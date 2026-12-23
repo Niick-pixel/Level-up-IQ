@@ -7,9 +7,9 @@ const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 const FIRST_CHECK_MS = 30 * 1000;
 
 /**
- * @param {{ app: Electron.App, getSettings: () => object, onChange: (state: object) => void }} deps
+ * @param {{ app: Electron.App, getSettings: () => object, onChange: (state: object) => void, hold?: () => boolean }} deps
  */
-function createUpdater({ app, getSettings, onChange, enabled = true }) {
+function createUpdater({ app, getSettings, onChange, enabled = true, hold = () => false }) {
   let state = { status: app.isPackaged && enabled ? 'idle' : 'dev', version: null, progress: 0, error: null };
   const set = (patch) => {
     state = { ...state, ...patch };
@@ -18,7 +18,7 @@ function createUpdater({ app, getSettings, onChange, enabled = true }) {
 
   if (!app.isPackaged || !enabled) {
     // Running from source, or the Preview: there's nothing to update.
-    return { state: () => state, check() {}, install() {}, start() {} };
+    return { state: () => state, check() {}, install: () => true, start() {}, beforeQuit() {} };
   }
 
   const { autoUpdater } = require('electron-updater');
@@ -46,10 +46,15 @@ function createUpdater({ app, getSettings, onChange, enabled = true }) {
       setTimeout(() => getSettings().autoUpdate && check(), FIRST_CHECK_MS);
       timer = setInterval(() => getSettings().autoUpdate && check(), CHECK_EVERY_MS);
     },
+    /** Quitting near a dose must not start an installer: the alarm would be gone until it finishes. */
+    beforeQuit() { autoUpdater.autoInstallOnAppQuit = !hold(); },
+    /** false: it has to wait, because a dose is close. */
     install() {
-      if (state.status !== 'ready') return;
+      if (state.status !== 'ready') return true;
+      if (hold()) return false;
       clearInterval(timer);
       autoUpdater.quitAndInstall(true, true);
+      return true;
     },
   };
 }

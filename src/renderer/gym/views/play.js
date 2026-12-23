@@ -200,7 +200,9 @@ export async function mountGame(el, opts) {
   };
   document.addEventListener('keydown', onKey);
   const offBlur = window.api.onBlur(onBlur);
-  cleanups.push(() => document.removeEventListener('keydown', onKey), offBlur);
+  // a medicine alarm doesn't take the focus, so it pauses the game by itself
+  const offAlarm = window.api.onAlarmActive((on) => { if (on) onBlur(); });
+  cleanups.push(() => document.removeEventListener('keydown', onKey), offBlur, offAlarm);
 
   if (opts.autostart) play();
   else intro();

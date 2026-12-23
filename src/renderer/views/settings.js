@@ -32,7 +32,7 @@ export async function renderSettings(el) {
   showWhy();
 
   const updaterLine = h('span', { class: 'muted small' });
-  const restartBtn = h('button', { class: 'btn small primary', type: 'button', hidden: true, onclick: () => window.api.installUpdate() }, 'Restart to update');
+  const restartBtn = h('button', { class: 'btn small primary', type: 'button', hidden: true, onclick: () => window.api.installUpdate().catch((err) => toast(String(err.message).replace(/^.*Error: /, ''), 6000)) }, 'Restart to update');
   const showUpdater = (u) => {
     restartBtn.hidden = u.status !== 'ready';
     updaterLine.textContent = {

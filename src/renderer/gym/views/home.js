@@ -1,4 +1,4 @@
-import { h, fmtMinutes, plural, clear } from '../../ui/dom.js';
+import { h, fmtMinutes, plural, clear, toast } from '../../ui/dom.js';
 import { GAMES, byId } from '../games/registry.js';
 import { makeRng, localDateKey } from '../../../shared/rng.js';
 import { checkinCard } from './checkin.js';
@@ -152,5 +152,5 @@ function featured() {
 function updateBanner(u) {
   return h('div', { class: 'update-banner', role: 'status' },
     h('span', {}, `Mind Gym ${u.version} is ready. It installs when you quit, or now.`),
-    h('button', { class: 'btn small primary', type: 'button', onclick: () => window.api.installUpdate() }, 'Restart to update'));
+    h('button', { class: 'btn small primary', type: 'button', onclick: () => window.api.installUpdate().catch((err) => toast(String(err.message).replace(/^.*Error: /, ''), 6000)) }, 'Restart to update'));
 }

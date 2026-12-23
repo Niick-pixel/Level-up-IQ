@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const {
-  app, BrowserWindow, Tray, Menu, screen, ipcMain, protocol, shell, dialog, session, net, Notification, nativeImage, safeStorage, powerMonitor,
+  app, BrowserWindow, Tray, Menu, screen, ipcMain, protocol, shell, dialog, session, net, Notification, nativeImage, safeStorage, powerMonitor, powerSaveBlocker,
 } = require('electron');
 const { Store } = require('./core/store');
 const { Stats } = require('./gym/stats');
@@ -26,8 +26,14 @@ const { Srs } = require('./gym/srs');
 const { Ai } = require('./gym/ai');
 const { Reminders } = require('./gym/reminders');
 const { Backups, DB: LIFE_DB } = require('./core/backup');
-const { configureRecovery, report, storageIssues } = require('./core/json-file');
+const { dosesBetween } = require('./core/alarms/schedule');
+const { configureRecovery, report, storageIssues, readJson, writeJson } = require('./core/json-file');
 const { LifeDb } = require('./life/db');
+const { Meds } = require('./life/meds');
+const { registerLifeIpc } = require('./life/ipc');
+const { AlarmService } = require('./core/alarms/service');
+const { createAlarmWindows } = require('./core/alarms/window');
+const { runner, Volume, Wake } = require('./core/alarms/windows-helpers');
 const { exportLife, importLife } = require('./life/transfer');
 const { localDateKey } = require('../shared/rng.js');
 
@@ -50,6 +56,9 @@ const overlay = (theme) => ({ color: process.platform === 'win32' ? '#00000000' 
 
 const ME = pinIdentity(app, require('../../package.json')); // before the lock and before any file
 const DEV = ME.preview || !app.isPackaged;
+// npm run alarm:demo: the real alarm at five times the speed, in a throwaway folder.
+const DEMO = DEV && process.argv.includes('--alarm-demo');
+if (DEMO) app.setPath('userData', fs.mkdtempSync(path.join(require('os').tmpdir(), 'mind-gym-demo-')));
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -76,6 +85,10 @@ let tray = null;
 let quitting = false;
 let reminderTimer = null;
 let reminders = null;
+let meds = null;
+let alarms = null;
+let alarmWindows = null;
+let helpers = null;
 
 const dateKey = (ms = Date.now()) => localDateKey(ms);
 
@@ -178,8 +191,9 @@ function createWindow() {
     // or hidden in the tray. Only "Quit" (or the "quit" setting) really ends it.
     if (quitting) return;
     const action = closeAction();
-    if (action === 'quit') return;
+    if (action === 'quit' && !meds?.list().some((m) => m.status === 'active')) return;
     e.preventDefault();
+    if (action === 'quit') { confirmQuit(); return; } // it names your next dose first
     if (action === 'minimize') {
       win.minimize();
     } else {
@@ -225,9 +239,24 @@ function trayMenu() {
   ]);
 }
 
+const doseTime = (d) => { const t = new Date(d.at); const today = localDateKey(d.at) === dateKey(); return `${d.local.slice(11)}${today ? ' today' : ` on ${t.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}`}`; };
+
 async function confirmQuit() {
   const s = store.get();
-  if (s.dailyReminder) {
+  const open = [...(alarms?.state?.ringing || []), ...(alarms?.state?.snoozed || [])];
+  const next = alarms?.status().next;
+  if (open.length || next) {
+    const lines = [
+      open.length ? `${[...new Set(open.map((d) => meds.describe(d).name))].join(', ')} still needs an answer. It rings again when you open Mind Gym.` : null,
+      next ? `Next dose: ${next.name}, ${doseTime(next)}.` : null,
+      'The medicine alarm can’t ring while Mind Gym is closed.',
+    ].filter(Boolean);
+    const { response } = await dialog.showMessageBox({
+      type: 'warning', buttons: ['Quit anyway', 'Keep running'], defaultId: 1, cancelId: 1, noLink: true,
+      title: `Quit ${ME.name}?`, message: `Quit ${ME.name}?`, detail: lines.join('\n\n'),
+    });
+    if (response !== 0) return;
+  } else if (s.dailyReminder) {
     const { response } = await dialog.showMessageBox({
       type: 'question', buttons: ['Quit', 'Keep running'], defaultId: 1, cancelId: 1, noLink: true,
       title: `Quit ${ME.name}?`, message: `Quit ${ME.name}?`,
@@ -315,6 +344,7 @@ function maybeInstallUpdate() {
   if (updater?.state().status !== 'ready') return;
   const inUse = win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused();
   if (inUse || powerMonitor.getSystemIdleTime() < IDLE_INSTALL_SEC) return;
+  if (alarms?.busy()) return; // never near a dose
   if (installingUpdate) return;
   installingUpdate = true;
   store.set({ relaunchHidden: true });
@@ -346,8 +376,82 @@ function onSettingsChanged(next) {
 }
 
 // ---------------------------------------------------------------------------
+// The medicine alarm. The logic is in core/alarms; this connects it to Windows.
 
-app.on('second-instance', showWindow);
+function startAlarms(dir, { ipcMain: ipc }) {
+  meds = new Meds({ getLife: () => life, dir });
+  const isWindows = process.platform === 'win32';
+  const run = runner({ scripts: path.join(ASSETS, 'windows').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`) });
+  const volumeFile = path.join(dir, 'volume-before.json');
+  helpers = {
+    volume: new Volume({ run, load: () => readJson(volumeFile, null), save: (v) => writeJson(volumeFile, v) }),
+    wake: new Wake({ run, name: `${ME.name} wake`, exe: process.execPath }),
+    /** Keeps the Windows task in step with the next doses. */
+    planWake: async (changed = false) => {
+      if (!isWindows || helpers.testingWake) return;
+      const on = meds.settings().wake;
+      if (!on) { if (changed) await helpers.wake.clear(); return; }
+      const now = Date.now();
+      const doses = meds.scheds.flatMap((s) => dosesBetween(s, now + 3 * 60000, now + 7 * 86400000)).sort((a, b) => a.at - b.at);
+      await helpers.wake.set(doses.map((d) => d.at - 2 * 60000));
+    },
+  };
+  alarmWindows = createAlarmWindows({ BrowserWindow, screen, appUrl, iconPath: path.join(ASSETS, 'icon.png'), isQuitting: () => quitting, theme: () => THEMES[store.get().theme] || THEMES.night });
+  const themed = (v) => ({ ...v, theme: store.get().theme });
+  let blocker = null;
+  let lastPlan = 0;
+  alarms = new AlarmService({
+    pace: DEMO ? 5 : 1,
+    source: meds.source(),
+    window: { ...alarmWindows, show: (v) => alarmWindows.show(themed(v)), update: (v) => alarmWindows.update(themed(v)), restart: (v) => alarmWindows.restart(themed(v)) },
+    note: (d) => {
+      notify({ title: 'Medicine in 5 minutes', body: [d.name, d.strength, d.amount].filter(Boolean).join(', '), silent: true }, () => { showWindow(); broadcast('navigate', '#/life/meds'); });
+      if (isWindows && !meds.settings().volumeAssist) {
+        helpers.volume.get().then((v) => {
+          if (v && (v.muted || v.level < 0.1)) notify({ title: v.muted ? 'Your PC is muted' : 'Your PC’s volume is very low', body: 'You may not hear the medicine alarm in 5 minutes.', silent: true });
+        }).catch(() => {}); // no speaker, or PowerShell is blocked: the alarm still shows
+      }
+    },
+    beep: () => shell.beep(),
+    keepAwake: (on) => {
+      if (on && blocker === null) blocker = powerSaveBlocker.start('prevent-display-sleep');
+      else if (!on && blocker !== null) { powerSaveBlocker.stop(blocker); blocker = null; }
+    },
+    flash: (on) => alarmWindows.flash(on),
+    volume: (on) => {
+      if (!isWindows) return null;
+      return on ? (meds.settings().volumeAssist ? helpers.volume.raise(meds.settings().volumeCap) : null) : helpers.volume.restore();
+    },
+    active: (on) => { // a running game pauses, and isn't penalised
+      broadcast('alarm:active', on);
+      const d = alarms.view().doses[0];
+      if (on && d && !alarms.view().test) notify({ title: `Time for your ${d.local.slice(11)}`, body: 'The alarm rings until you answer it.', silent: true });
+    },
+    changed: () => {
+      broadcast('meds:changed');
+      if (Date.now() - lastPlan > 10 * 60000) { lastPlan = Date.now(); helpers.planWake().catch((err) => console.error('wake task:', err.message)); }
+    },
+  });
+  registerLifeIpc({
+    ipcMain: ipc, meds, alarms, alarmWindows, helpers, isWindows,
+    health: () => {
+      const s = meds.settings();
+      return { ...alarms.status(), packaged: app.isPackaged && !ME.preview, startsWithWindows: isWindows ? app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin : null, soundTestedAt: s.soundTestedAt, wakeTest: s.wakeTest, wake: s.wake, volumeAssist: s.volumeAssist };
+    },
+  });
+
+  // Windows can change its time zone while we run; Node keeps the old one until told to look again.
+  if (!process.env.TZ) setInterval(() => { delete process.env.TZ; }, 15 * 1000);
+  powerMonitor.on('resume', () => { alarms.check(); helpers.onResume?.(); });
+  powerMonitor.on('unlock-screen', () => alarms.check());
+
+  alarmWindows.prepare();
+  if (DEMO) require('./life/demo').startDemo({ meds, life });
+  alarms.start();
+  helpers.volume.restore().catch(() => {}); // if we were closed while it was raised
+}
+
+app.on('second-instance', (_e, argv) => { if (argv.includes('--hidden')) alarms?.check(); else showWindow(); }); // --hidden: the wake task
 
 app.whenReady().then(() => {
   const dir = app.getPath('userData'); // %APPDATA%/Mind Gym
@@ -427,13 +531,14 @@ app.whenReady().then(() => {
   updater = createUpdater({
     app,
     enabled: !ME.preview,
+    hold: () => Boolean(alarms?.busy()),
     getSettings: () => store.get(),
     onChange: (s) => {
       broadcast('updater:state', s);
       // one quiet notification per downloaded version; it installs when you quit
       if (s.status === 'ready' && updateNotified !== s.version) {
         updateNotified = s.version;
-        notify({ title: `Mind Gym ${s.version} is ready`, body: 'It installs when you quit, or click to restart now.', silent: true }, () => updater.install());
+        notify({ title: `Mind Gym ${s.version} is ready`, body: 'It installs when you quit, or click to restart now.', silent: true }, () => { if (!updater.install()) notify({ title: 'The update waits', body: 'A medicine dose is close. It installs after that.', silent: true }); });
       }
     },
   });
@@ -455,6 +560,7 @@ app.whenReady().then(() => {
     relaunch: () => { quitting = true; app.relaunch({ args: process.argv.slice(1).filter((a) => a !== '--hidden') }); app.quit(); },
   });
   registerGymIpc(deps);
+  startAlarms(dir, deps);
   powerMonitor.on('on-battery', () => broadcast('power:battery', true));
   powerMonitor.on('on-ac', () => broadcast('power:battery', false));
 
@@ -469,6 +575,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   quitting = true;
+  updater?.beforeQuit();
   clearInterval(reminderTimer);
 });
 
@@ -477,4 +584,4 @@ app.on('window-all-closed', () => {
   if (!store || quitting || closeAction() === 'quit') app.quit();
 });
 
-app.on('will-quit', () => life?.close());
+app.on('will-quit', () => { alarms?.stop(); alarmWindows?.destroy(); life?.close(); });

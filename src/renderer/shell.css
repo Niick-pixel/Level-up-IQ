@@ -43,3 +43,40 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .date-hero .hello { font-size: 18px; color: var(--muted); margin: 0; }
 .date-hero .ring { width: 138px; height: 138px; flex: none; }
 .date-hero .ring .figure { font-size: 44px; line-height: 0.95; }
+
+/* medicine */
+.meds { display: grid; gap: 16px; }
+.meds > * { margin: 0; }
+.meds .card h2 { margin: 0 0 12px; }
+.strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.strip .dose { flex: 0 0 176px; display: grid; gap: 2px; align-content: start; justify-items: start; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.strip .dose .figure { font-size: 40px; line-height: 1; }
+.strip .dose .label { display: flex; align-items: center; gap: 5px; }
+.strip .dose .label .icon { width: 14px; height: 14px; color: var(--ok); }
+.strip .dose .btn { margin-top: 8px; }
+.strip .dose.waiting { box-shadow: inset 0 0 0 2px var(--accent); }
+.strip .dose.unknown { box-shadow: inset 0 0 0 2px var(--warn); }
+.strip .dose.later .figure, .strip .dose.skipped .figure { color: var(--muted); }
+.med-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.med-grid:empty { display: none; }
+.med-top { display: flex; gap: 12px; align-items: center; }
+.med-top > div { flex: 1; min-width: 0; }
+.med h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.pill { width: 30px; height: 30px; flex: none; border-radius: 50%; box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.5), inset 0 -4px 7px rgba(0, 0, 0, 0.22); }
+.pill.oval { width: 38px; height: 25px; } .pill.capsule { width: 42px; height: 20px; border-radius: 99px; } .pill.square { border-radius: 8px; }
+.health { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.lamp { width: 11px; height: 11px; flex: none; border-radius: 50%; border: 2px solid var(--muted); }
+.lamp.ok { background: var(--ok); border-color: var(--ok); } .lamp.bad { background: var(--bad); border-color: var(--bad); }
+.fill-in { display: grid; gap: 8px; max-height: 320px; overflow: auto; }
+.taken-back td:not(:last-child) { text-decoration: line-through; opacity: 0.65; }
+.taken-back b { text-decoration: none; }
+.sheet.wide { width: min(680px, 94vw); }
+.med-form { display: grid; gap: 14px; max-height: 78vh; overflow: auto; padding-right: 6px; }
+.med-form h2 { margin: 0; }
+.med-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.med-form .f { display: grid; gap: 5px; align-content: start; font-size: 14px; }
+.med-form .f > :is(input, select) { width: 100%; }
+.med-form details .two { margin: 12px 0; }
+.med-form input[type="number"] { width: 90px; }
+.med-form .f > input[type="number"] { width: 100%; }
+.med-form summary { cursor: pointer; }

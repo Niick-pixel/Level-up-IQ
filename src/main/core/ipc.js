@@ -72,7 +72,7 @@ function registerCoreIpc({ ipcMain, app, shell, store, secrets, cache, updater, 
   });
   handle('updater:state', () => updater.state());
   handle('updater:check', () => updater.check());
-  handle('updater:install', () => updater.install());
+  handle('updater:install', () => { if (!updater.install()) throw new Error('A medicine dose is close, so the update waits. It installs after that.'); return true; });
   handle('window:fullscreen', (on) => guard.setFullscreen(Boolean(on)));
   handle('window:toggleMaximize', () => guard.toggleMaximize());
   handle('app:changelog', () => {

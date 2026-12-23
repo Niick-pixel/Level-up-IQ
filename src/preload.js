@@ -104,6 +104,16 @@ contextBridge.exposeInMainWorld('api', {
   exportStats: call('stats:export'),
   resetStats: call('stats:reset'),
 
+  // medicine
+  meds: {
+    page: call('meds:page'), health: call('meds:health'), save: call('meds:save'), setStatus: call('meds:setStatus'), removeDraft: call('meds:removeDraft'),
+    taken: call('meds:taken'), skip: call('meds:skip'), takeNow: call('meds:takeNow'), undo: call('meds:undo'), correct: call('meds:correct'), history: call('meds:history'),
+    pauseUntil: call('meds:pauseUntil'), settings: call('meds:settings'), parse: call('meds:parse'),
+    testAlarm: call('meds:testAlarm'), heardIt: call('meds:heardIt'), readVolume: call('meds:readVolume'), wakeTest: call('meds:wakeTest'),
+  },
+  onMedsChanged: on('meds:changed'),
+  onAlarmActive: on('alarm:active'),
+
   // your data
   dataStatus: call('data:status'),
   backupNow: call('data:backup'),

@@ -1,7 +1,8 @@
-// Today. For now it holds the date hero; the plan, medicine and the other tiles join in Phases 3 and 4.
+// Today. For now it holds the date and the medicine strip; the plan and the other tiles join in Phase 4.
 import { h } from '../ui/dom.js';
 import { motion } from '../ui/motion.js';
 import { ring } from '../ui/kit.js';
+import { medStrip } from './med-strip.js';
 import { dateFacts } from '../../shared/date-facts.js';
 
 export function dateHero(now = new Date()) {
@@ -18,17 +19,21 @@ export function dateHero(now = new Date()) {
 
 export function renderToday(view) {
   const page = h('div', { class: 'life' });
+  const hero = h('div', {});
+  const meds = h('section', { class: 'card', 'aria-label': 'Medicine today', style: { marginTop: '16px' }, hidden: true });
   let shown = '';
   const draw = () => {
     const now = new Date();
     const key = `${now.toDateString()} ${dateFacts(now).hello}`;
     if (key === shown) return;
     shown = key;
-    page.replaceChildren(dateHero(now));
-    motion.settle(page.children);
+    hero.replaceChildren(dateHero(now));
+    motion.settle(hero.children);
   };
   draw();
+  page.append(hero, meds);
   view.append(page);
+  const stop = medStrip(meds);
   const timer = setInterval(draw, 30 * 1000); // a new day appears by itself
-  return () => clearInterval(timer);
+  return () => { clearInterval(timer); stop(); };
 }

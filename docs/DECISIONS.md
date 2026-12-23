@@ -28,3 +28,19 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **"Your data" sits in Settings** for now. It also appears on Me in Phase 6, as the brief asks.
 - **A newer `life.db` is refused, not opened**, so an older app can't damage it.
 - **Quick capture never guesses silently.** An open hour ("at 7"), a date read as day/month, or a made-up default time appears as a question in the preview. Medicine is only ever a draft to confirm. It's tested on 110+ lines, half of them Spanish.
+
+## Phase 3: the medicine alarm
+
+- **State comes only from the event history**, so there is nothing to lose in a crash. Two open states besides ringing: snoozed, and *unconfirmed* (overtaken by a newer dose while the app was off). Neither is an answer.
+- **If saving fails, it rings anyway** and the window says so. If `life.db` can't be opened, a copy of the schedules in `alarms.json` keeps the alarm working, and your answers are merged back later.
+- **"Every 8 hours" counts real hours.** Set times follow the clock on the wall.
+- **After a snooze or a call the alarm starts gently again.** After "Quiet for 2 minutes" it comes back at full strength.
+- **If the clock goes back** while it rings, it stays loud. During a snooze, it rings now rather than an hour later.
+- **"Logged recently"** means within the gap you typed in, or else within 4 hours or three quarters of the medicine's shortest interval, whichever is less. It only shows the time and asks. It never says what is safe.
+- **Changing a medicine starts a new schedule**, so old doses keep their meaning. A dose already taken early isn't asked for again.
+- **Stock is counted from the history**, so undo puts a tablet back.
+- **The alarm window is plain and solid, not glass.** It has to be readable half asleep and must not depend on effects or animation.
+- **Volume and wake helpers are off at first.** The volume is written down before it changes and restored even after a crash. Headphones, or a device that won't say what it is, are never raised.
+- **Five minutes before a dose on Windows** the volume is read once, to warn you if the PC is muted. This uses the same small PowerShell script. If it's blocked, nothing else changes.
+- **Quitting near a dose doesn't start an update.** It installs at a later quit.
+- **An unanswered mandatory check-in now survives midnight** until you train or the new day's first one takes over.

@@ -3,7 +3,7 @@ module.exports = `
 -- ---- medicine
 CREATE TABLE medicines (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, strength TEXT, form TEXT, colour TEXT, shape TEXT, notes TEXT,
-  stock REAL, refill_at REAL,
+  stock REAL, stock_at INTEGER, refill_at REAL,
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'paused', 'ended')),
   created_at INTEGER NOT NULL
 ) STRICT;
@@ -12,7 +12,8 @@ CREATE TABLE med_schedules (
   id TEXT PRIMARY KEY, medicine_id TEXT NOT NULL REFERENCES medicines(id),
   kind TEXT NOT NULL CHECK (kind IN ('daily', 'weekdays', 'every_n_days', 'every_n_hours', 'cycle', 'as_needed')),
   rule_json TEXT NOT NULL CHECK (json_valid(rule_json)),
-  amount TEXT NOT NULL, instructions TEXT, valid_from TEXT NOT NULL, valid_to TEXT, min_gap_min INTEGER
+  amount TEXT NOT NULL, instructions TEXT, valid_from TEXT NOT NULL, valid_to TEXT, min_gap_min INTEGER,
+  from_at INTEGER NOT NULL, to_at INTEGER -- the exact moments it was switched on and off
 ) STRICT;
 CREATE INDEX med_schedules_medicine ON med_schedules(medicine_id);
 -- What happened, in order. Nothing here is ever changed or removed; "undone" is an event too.

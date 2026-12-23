@@ -44,7 +44,11 @@ class Reminders {
   }
 
   #roll(day) {
-    if (this.state.day !== day) this.state = { day, slots: {} };
+    if (this.state.day === day) return;
+    // a check-in you haven't answered doesn't vanish at midnight: it moves to the new day
+    const [time, x] = Object.entries(this.state.slots).filter(([, v]) => v.firedAt && !v.done && !v.missed).at(-1) || [];
+    const carry = x && this.now() - x.firedAt < 24 * 3600 * 1000 ? { time, ...x, baseMs: 0 } : this.state.carry && this.now() - this.state.carry.firedAt < 24 * 3600 * 1000 ? this.state.carry : null;
+    this.state = { day, slots: {}, carry };
   }
 
   #goalMs(s) {
@@ -67,11 +71,17 @@ class Reminders {
     this.#roll(c.day);
     if (!s.dailyReminder) return { fire: null };
     const days = Array.isArray(s.reminderDays) ? s.reminderDays : [0, 1, 2, 3, 4, 5, 6];
-    if (!days.includes(c.weekday)) return { fire: null };
-
     const today = this.deps.todayMs();
     const goal = this.#goalMs(s);
-    const due = this.#times(s).filter((t) => toMin(t) <= c.min);
+    const due = days.includes(c.weekday) ? this.#times(s).filter((t) => toMin(t) <= c.min) : [];
+    const old = this.state.carry;
+    if (old && (!s.checkinMandatory || due.length || today >= goal)) { this.state.carry = null; this.#save(); } // done, or today's first one takes over
+    else if (old && !inQuiet(c.min, s.quietStart, s.quietEnd) && c.t - old.lastFireAt >= Math.max(1, s.snoozeMinutes || 10) * 60 * 1000) {
+      old.lastFireAt = c.t;
+      this.#save();
+      return { fire: { time: old.time, mandatory: true, repeat: true } };
+    }
+    if (!days.includes(c.weekday)) return { fire: null };
     let changed = false;
     let prevBase = 0;
     // settle what's due: done, missed, or "already trained enough since the last one"
@@ -110,7 +120,7 @@ class Reminders {
   /** Puts off the current check-in until the next repeat (mandatory mode limits how often). */
   snooze(time) {
     const s = this.deps.getSettings();
-    const slot = this.state.slots[time];
+    const slot = this.state.carry?.time === time && !this.state.slots[time]?.firedAt ? this.state.carry : this.state.slots[time];
     if (!slot?.firedAt || slot.done || slot.missed) return this.status();
     const max = s.checkinMandatory ? Math.max(0, s.maxSnoozes ?? 2) : Infinity;
     if ((slot.snoozes || 0) >= max) throw new Error('No snoozes left for this check-in.');
@@ -140,7 +150,9 @@ class Reminders {
         snoozesLeft: s.checkinMandatory ? Math.max(0, (s.maxSnoozes ?? 2) - (x.snoozes || 0)) : null,
       };
     });
-    const due = activeToday ? slots.find((x) => x.state === 'due') || null : null;
+    const old = s.dailyReminder && s.checkinMandatory ? this.state.carry : null;
+    const due = (activeToday && slots.find((x) => x.state === 'due'))
+      || (old && today < goal ? { time: old.time, state: 'due', yesterday: true, progress: Math.min(1, today / goal), snoozesLeft: Math.max(0, (s.maxSnoozes ?? 2) - (old.snoozes || 0)) } : null);
     const next = activeToday ? slots.find((x) => x.state === 'upcoming') || null : null;
     return {
       enabled: Boolean(s.dailyReminder),

@@ -22,12 +22,13 @@ if (process.env.SMOKE_DAMAGE) { // see what you'd see after a disk problem
   fs.writeFileSync(path.join(dir, 'life.db'), 'this is not a database at all, only text');
 }
 const pages = process.argv.slice(2).filter((a) => a.startsWith('/'));
-const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/week', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/licenses', '/whats-new'];
+const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/week', '/life/meds', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/licenses', '/whats-new'];
 const problems = [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 setTimeout(() => { console.error('smoke: took too long'); app.exit(2); }, 100 * 1000);
 
 app.on('browser-window-created', (_e, win) => {
+  if (win.getTitle() === 'Medicine') { win.webContents.on('console-message', (m) => { if (m.level === 'error') problems.push(`alarm window: ${m.message}`); }); return; }
   win.webContents.on('console-message', (m) => { if (m.level === 'error') problems.push(`${m.message}`); });
   win.webContents.on('render-process-gone', (_x, d) => problems.push(`page crashed: ${d.reason}`));
   win.webContents.once('did-finish-load', () => walk(win).catch((e) => problems.push(String(e))).then(done));
