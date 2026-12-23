@@ -6,7 +6,7 @@ import { paintAurora, hexToRgb, daylight } from '../src/shared/aurora.js';
 import { lensShape, lensPixels, bendAt, roundedRect } from '../src/shared/lens-map.js';
 
 const css = fs.readFileSync(new URL('../src/renderer/theme.css', import.meta.url), 'utf8');
-const THEMES = ['night', 'dusk', 'forest', 'sand'];
+const THEMES = ['night', 'dusk', 'forest', 'sand', 'day'];
 function tokens(theme) {
   const out = {};
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
@@ -59,6 +59,14 @@ for (const theme of THEMES) {
         say(`muted on lens over ${c}`, t.muted, lens, 4.5);
       }
     }
+    // "Clear glass" all the way up is the least there ever is between text and what's behind it
+    for (const c of hull) for (const [layer, clear] of [['tint-a', 'clear-a'], ['tint-b', 'clear-b'], ['lens-dim', 'clear-lens']]) {
+      const [r, g, b] = rgba(t[layer]); assert.ok(Number(t[clear]) <= rgba(t[layer])[3], `${theme}: ${clear} is clearer than ${layer}`);
+      for (const sat of layer === 'lens-dim' ? [1, 1.5] : [1]) { const bg = over(`rgba(${r}, ${g}, ${b}, ${t[clear]})`, saturate(c, sat)); say(`text on the clearest ${layer} over ${c}`, t.text, bg, 4.5); say(`muted on the clearest ${layer} over ${c}`, t.muted, bg, 4.5); }
+    }
+    // the fine rings, drawn over the aurora, also pass behind titles
+    const ink = Number(css.match(/--ring-ink:\s*([\d.]+)/)[1]); const [rr, rg, rb] = hexToRgb(t.ribbon);
+    for (const c of [lo, hi]) { const line = over(`rgba(${rr}, ${rg}, ${rb}, ${ink})`, c); say('title over a ring', t.text, line, 4.5); say('muted over a ring', t.muted, line, 4.5); }
     say('text on solid', t.text, hexToRgb(t.solid), 7);
     say('muted on solid', t.muted, hexToRgb(t.solid), 4.5);
     say('Gym accent ink', t['gym-ink'], hexToRgb(t['gym-accent']), 4.5);
@@ -82,6 +90,14 @@ test('lens: the bend never folds, whatever the size', () => {
         last = at;
       }
     }
+  }
+});
+
+test('lens: a pressed button magnifies without folding', () => {
+  for (const zoom of [0.05, 0.12, 0.25]) {
+    const s = lensShape(120, 40, { rim: 14, depth: 6, zoom }); let last = -Infinity;
+    for (let x = 0; x <= 60; x += 0.5) { const at = x + bendAt(x, s) + (60 - x) * zoom; assert.ok(at > last, `zoom ${zoom} folds at ${x}`); last = at; }
+    const { data } = lensPixels(120, 40, 20, s); assert.ok(Math.max(...data) <= 255 && s.peak > s.depth);
   }
 });
 

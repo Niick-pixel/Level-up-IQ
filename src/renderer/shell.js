@@ -5,7 +5,7 @@ import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/rout
 import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { startAurora, readPalette, still } from './ui/glass/aurora.js';
 import { glass } from './ui/glass/lens.js';
-import { segmented, iconButton, sheet, slideThumb } from './ui/kit.js';
+import { segmented, iconButton, sheet, slideThumb, BAR } from './ui/kit.js';
 import { icon } from './ui/icons.js';
 import { motion } from './ui/motion.js';
 import { playSound } from './ui/sounds.js';
@@ -17,12 +17,16 @@ import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
 import { renderWelcome } from './views/welcome.js';
 import { note } from './ui/notice.js';
+import { applyLook } from './ui/look.js';
+import { startPress } from './ui/press.js';
+import { openAdd } from './life/add.js';
+import { nowPanel } from './life/now.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
 const spaces = {}; // life, gym → { nav, routes, search }
 let routes = [
-  [/^\/settings$/, 'settings', renderSettings],
+  [/^\/settings(?:\/([a-z]+))?$/, 'settings', renderSettings],
   [/^\/licenses$/, 'settings', renderLicenses],
   [/^\/whats-new$/, 'settings', renderWhatsNew],
   [/^\/welcome$/, 'settings', renderWelcome],
@@ -48,28 +52,42 @@ const dock = h('nav', { class: 'dock', 'aria-label': 'Pages' });
 const placeDock = () => slideThumb(dock, dockThumb, dock.querySelector('[aria-current="page"]'));
 const settingsBtn = iconButton('settings', 'Settings', () => go('/settings'));
 
+// Life: anything on your mind, in one line. Gym: today's training.
+const newBtn = h('button', { class: 'btn primary small new', type: 'button', onclick: () => (space === 'gym' ? go('/gym/train/mix?go=1') : openAdd()) }, icon('plus'), h('span', {}, 'New'));
+
+function fillDock() {
+  const order = state.settings.nav[space].filter((n) => !n.off).map((n) => spaces[space].nav.find((p) => p.id === n.id)).filter(Boolean);
+  fill(dock, dockThumb, order.map((n) => h('a', { href: n.href, 'data-nav': n.id, title: n.label }, icon(n.id), h('span', {}, n.label))));
+  delete dockThumb.dataset.placed;
+}
+
 function buildBar() {
-  const tools = h('div', { class: 'tools' }, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
+  const tools = h('div', { class: 'tools' }, newBtn, iconButton('search', 'Search (Ctrl+K)', () => openSearch()), settingsBtn);
   const bar = document.querySelector('.bar');
-  bar.append(sw, h('span', { class: 'gap' }), dock, h('span', { class: 'gap' }), tools);
+  bar.append(sw, dock, tools);
   bar.addEventListener('dblclick', (e) => { if (!e.target.closest('.lens')) window.api.toggleMaximize(); });
-  glass(dock, { rim: 16, depth: 7.5, blur: 6 });
-  glass(tools, { rim: 16, depth: 7.5, blur: 6 });
+  glass(dock, BAR);
+  glass(tools, BAR);
   new ResizeObserver(placeDock).observe(dock);
 }
 
 function showSpace(s, navId) {
   if (space !== s || !dock.childElementCount) {
+    document.querySelectorAll('.toast').forEach((t) => t.remove()); // a note from one space never shows in the other
     space = s;
     root.dataset.space = s;
-    delete dockThumb.dataset.placed;
-    fill(dock, dockThumb, spaces[s].nav.map((n) => h('a', { href: n.href, 'data-nav': n.id, title: n.label }, icon(n.id), h('span', {}, n.label))));
+    fillDock();
     sw.set(s);
+    fill(newBtn, icon(s === 'gym' ? 'play' : 'plus'), h('span', {}, s === 'gym' ? 'Train' : 'New'));
+    newBtn.setAttribute('aria-label', s === 'gym' ? 'Start today’s training' : 'Add something');
+    applyLook();
   }
   dock.querySelectorAll('a').forEach((a) => (a.dataset.nav === navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   if (navId === 'settings') settingsBtn.setAttribute('aria-current', 'page'); else settingsBtn.removeAttribute('aria-current');
   placeDock();
+  tab.show(space === 'life' && navId !== 'settings' && state.settings.welcomed);
 }
+const tab = nowPanel();
 
 // ---- updates and other notes about the app, in both spaces
 let update = null;
@@ -97,6 +115,7 @@ async function route() {
   motion.stopAll(); // nothing keeps moving after its page is gone
   clear(view);
   page = path;
+  if (!path.startsWith('/settings')) state.cameFrom = `#${full}`; // where Done in Settings goes back to
   const s = spaceOf(path);
   showSpace(s || space, found?.nav);
   if (s && found) last.set(s, full);
@@ -120,7 +139,7 @@ async function route() {
     view.append(h('div', { class: 'page' }, h('p', { class: 'g-msg bad' }, `Something went wrong: ${err.message}`)));
   }
   view.focus({ preventScroll: true });
-  view.scrollTop = 0;
+  if (!/^\/settings/.test(path)) view.scrollTop = 0;
 }
 
 // ---- search: Ctrl+K looks in this space, Ctrl+Shift+K in both
@@ -191,16 +210,20 @@ async function main() {
 
   startQuality(info);
   startAurora();
+  applyLook();
+  startPress();
   buildBar();
   still('battery', info.onBattery);
   window.api.onBattery((on) => still('battery', on));
   window.api.onBlur(() => { still('unfocused', true); root.dataset.idle = ''; });
   window.api.onFocus(() => { still('unfocused', false); delete root.dataset.idle; });
   window.api.onSettings((s) => {
-    const themed = s.theme !== root.dataset.theme;
+    const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify(s.nav) !== JSON.stringify(state.settings.nav);
     state.settings = s;
     root.dataset.theme = s.theme;
+    applyLook();
     if (themed) readPalette();
+    if (barred) { const now = dock.querySelector('[aria-current]')?.dataset.nav; fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : now); }
     applyQuality();
     showNote();
   });

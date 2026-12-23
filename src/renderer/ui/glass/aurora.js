@@ -29,7 +29,7 @@ function draw() {
 }
 
 function run() {
-  const moving = !why.size && !calm.matches && level() !== 'off';
+  const moving = !['still', 'plain'].includes(document.documentElement.dataset.backdrop) && !why.size && !calm.matches && level() !== 'off';
   if (moving && !timer) timer = setInterval(() => { clock += FRAME_MS / 1000; draw(); }, FRAME_MS);
   if (!moving && timer) { clearInterval(timer); timer = 0; }
 }
@@ -39,8 +39,22 @@ export function still(reason, on) {
   if (on) why.add(reason); else why.delete(reason);
   run();
 }
+export const refresh = run;
 export const auroraState = () => ({ moving: Boolean(timer), stoppedBy: [...why] });
 export function setHour(hour) { fixed = hour; draw(); }
+
+/** Ripples: fine lines behind everything, so that the glass has something to bend. Never moves. */
+function rings() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(NS, 'svg');
+  s.id = 'rings'; s.setAttribute('viewBox', '0 0 1600 1000'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice'); s.setAttribute('aria-hidden', 'true');
+  for (const [cx, cy, n, step] of [[250, -60, 17, 58], [1420, 960, 15, 64]]) for (let i = 1; i <= n; i++) {
+    const c = document.createElementNS(NS, 'circle');
+    for (const [k, v] of Object.entries({ cx, cy, r: i * step + i * i * 0.9, 'stroke-width': i % 4 ? 1.4 : 5, opacity: (1 - (i / n) * 0.6).toFixed(2) })) c.setAttribute(k, v);
+    s.append(c);
+  }
+  return s;
+}
 
 export function startAurora() {
   // grain hides the faint steps that an 8-bit screen shows in slow dark gradients
@@ -51,7 +65,7 @@ export function startAurora() {
   const grain = Object.assign(document.createElement('div'), { id: 'grain' });
   grain.setAttribute('aria-hidden', 'true');
   grain.style.backgroundImage = `url(${g.toDataURL()})`;
-  document.body.prepend(canvas, grain);
+  document.body.prepend(canvas, rings(), grain);
   readPalette();
   document.addEventListener('visibilitychange', () => still('hidden', document.hidden));
   calm.addEventListener('change', run);

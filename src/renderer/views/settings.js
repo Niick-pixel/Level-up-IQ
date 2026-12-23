@@ -1,11 +1,28 @@
 import { h, toast, fill, fieldRow } from '../ui/dom.js';
 import { state } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
-import { segmented } from '../ui/kit.js';
+import { segmented, iconButton, slider, pill } from '../ui/kit.js';
+import { icon } from '../ui/icons.js';
 import { applyQuality, resolve } from '../ui/glass/quality.js';
+import { applyLook } from '../ui/look.js';
+import { glass } from '../ui/glass/lens.js';
+import { lifeOptions } from '../life/options.js';
+import { dataSection } from './data.js';
+import { LOOK, BACKDROPS, TYPES, ALWAYS, cleanNav } from '../../shared/look.js';
 import { MODE_LABELS } from '../../shared/difficulty.js';
 
-export async function renderSettings(el) {
+const THEMES = [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand'], ['day', 'Day']];
+const SWATCHES = ['#b6a6ff', '#7db7ff', '#4cc9e0', '#5fd6a0', '#a6d35c', '#ffd166', '#ffa552', '#ff7f6b', '#ff8fb8', '#d18cff', '#0f6f8f', '#2f6b4f', '#8a5a00', '#a63d2f', '#6a4c93', '#5b6472'];
+const PAGES = { home: 'Home', today: 'Today', week: 'Week', calendar: 'Calendar', focus: 'Focus', year: 'Year', maps: 'Maps', notes: 'Notes', meds: 'Meds', me: 'Me', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
+// [id, name, what's in it, icon]; the groups are the headings on the left
+const GROUPS = [
+  ['Look', [['look', 'Appearance', 'Theme and glass.', 'palette'], ['personal', 'Personalization', 'Colours, background, type, corners, spacing and saved setups.', 'sliders'], ['bar', 'Bar and pages', 'The order of the pages, and which ones you see.', 'panel']]],
+  ['Life', [['life', 'Goals and reminders', 'Your day, your goals, and what may remind you.', 'target'], ['medicine', 'Medicine alarm', 'How it rings, and your phone as a backup.', 'meds']]],
+  ['Gym', [['training', 'Training', 'Length, difficulty and games.', 'train'], ['reviews', 'Reviews and streaks', 'How often cards come back, and rest days.', 'review'], ['checkins', 'Reminders and check-ins', 'When Forty asks you to train.', 'bell'], ['channels', 'YouTube channels', 'Where Watch finds its videos.', 'video']]],
+  ['App', [['window', 'Window and startup', 'Taskbar, tray, start with Windows, Focus Point.', 'window'], ['sources', 'Online sources', 'What Forty may look up, and offline mode.', 'globe'], ['keys', 'Keys and Claude', 'Optional API keys and the Claude features.', 'key'], ['keyboard', 'Keyboard', 'Every shortcut.', 'keyboard'], ['data', 'Your data', 'Backups, export, and starting over.', 'data'], ['about', 'Updates and about', 'Version, what’s new, licenses.', 'refresh']]],
+];
+
+export async function renderSettings(el, params) {
   const s = state.settings;
   const info = await window.api.info();
   const save = async (partial) => { state.settings = await window.api.setSettings(partial); };
@@ -46,88 +63,119 @@ export async function renderSettings(el) {
   showUpdater(await window.api.updaterState());
   const off = window.api.onUpdater(showUpdater);
 
-  el.append(h('div', { class: 'page' },
-    h('div', { class: 'page-head' }, h('h1', {}, 'Settings'), h('span', { class: 'muted small' }, `${info.name} ${info.version}`)),
-
-    h('h2', {}, 'Appearance'),
-    h('div', { class: 'card' },
-      field('Theme', 'The same four themes as Focus Point.', select('theme', [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand']])),
-      field('Glass', glassWhy, segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: s.glass, onChange: async (v) => { await save({ glass: v }); applyQuality(); showWhy(); } })),
-      info.dev ? field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open')) : null),
-
-    h('h2', { style: { marginTop: '22px' } }, 'Training'),
-    h('div', { class: 'card' },
+  const card = (...rows) => h('div', { class: 'card' }, rows);
+  const lifeCard = async () => { try { const [d, cap] = await Promise.all([window.api.life.today(), window.api.life.captureKey()]); return card(lifeOptions(d, cap)); } catch (err) { return card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, ''))); } };
+  const [life, online, keys, ai, channels, data] = await Promise.all([lifeCard(), onlineSection(save), keysSection(), aiSection(save), channelsSection(save), dataSection(field)]);
+  const { reminders, startup } = habitSection(save, field, toggle, number);
+  const key = (k, what) => field(what, null, h('span', {}, k.split(' ').map((x) => [h('kbd', {}, x), ' '])));
+  const content = {
+    look: [card(field('Theme', 'Day and Sand are light, the others dark.', h('div', { class: 'theme-picks', role: 'radiogroup', 'aria-label': 'Theme' }, THEMES.map(([id, name]) => h('button', { type: 'button', role: 'radio', class: 'theme-pick', 'data-theme': id, 'aria-checked': String(s.theme === id), onclick: async (e) => { for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-checked', String(b === e.currentTarget)); await save({ theme: id }); } }, h('i', {}), name))))), glassCard(save, field, glassWhy, showWhy, s), info.dev ? card(field('Glass gallery', 'Every material and component, with a frame counter.', h('a', { class: 'btn small', href: '#/dev/glass' }, 'Open'))) : null],
+    personal: [personalSection(save, field)],
+    bar: [barSection(save)],
+    life: [life],
+    medicine: [card(field('Alarm sound, escalation, waking the PC', 'They sit next to your medicines, with a test for each one.', h('a', { class: 'btn small', href: '#/life/meds' }, 'Open Meds')), field('Your phone as a backup', 'A PC can’t ring when it’s off. Your phone can.', h('a', { class: 'btn small', href: '#/life/meds' }, 'Set it up in Meds')))],
+    training: [card(
       field('Daily Mix length', 'Minutes. The mix adds rounds for your weakest skills until it’s full. The shortest mix is about 9 minutes.', number('sessionMinutes', 3, 60)),
-      field('Difficulty', 'Adaptive follows your skill ratings across all 10 levels. Easy, Medium, Hard and Expert keep levels in that band and still adjust to you inside it. You can always change the level before a game.',
-        select('difficultyMode', Object.entries(MODE_LABELS))),
-      field('Difficulty bias', 'Levels aim for about 75 % success. Harder aims lower, easier aims higher.',
-        select('difficultyBias', [[-2, 'Much easier'], [-1, 'Easier'], [0, 'Balanced'], [1, 'Harder'], [2, 'Much harder']], Number)),
+      field('Difficulty', 'Adaptive follows your skill ratings across all 10 levels. Easy, Medium, Hard and Expert keep levels in that band and still adjust to you inside it. You can always change the level before a game.', select('difficultyMode', Object.entries(MODE_LABELS))),
+      field('Difficulty bias', 'Levels aim for about 75 % success. Harder aims lower, easier aims higher.', select('difficultyBias', [[-2, 'Much easier'], [-1, 'Easier'], [0, 'Balanced'], [1, 'Harder'], [2, 'Much harder']], Number)),
       field('Thinking timer', 'Seconds before hints and "show solution" unlock in a puzzle.', number('thinkingTimerSec', 0, 300, 5)),
-      field('Word games language', 'Spanish support comes later.', select('wordLanguage', [['en', 'English']])),
-      field('Review: target recall', 'How much of what you review you want to remember. Higher means more frequent reviews.',
-        select('srsRetention', [[0.8, '80 %'], [0.85, '85 %'], [0.9, '90 % (recommended)'], [0.95, '95 %']], Number)),
-      field('Review: new cards per day', 'New cards introduced each day; the rest wait for tomorrow.', number('srsNewPerDay', 0, 100)),
-      field('Show streaks', 'Days trained in a row, on Home and in Stats.', toggle('showStreaks')),
-      field('Rest days per week', 'Days off that don’t break a streak (rolling 7 days). Rest is part of training.', select('restDaysPerWeek', [[0, 'None'], [1, 'One'], [2, 'Two'], [3, 'Three']], Number)),
-      field('Colour-blind mode', 'Stroop switches to a spatial version that never relies on colour.', toggle('colorblind')),
-      field('Game sounds', 'Tones in games like Simon.', toggle('gameSounds'))),
+      field('Word games language', 'The word games are in English.', select('wordLanguage', [['en', 'English']]))),
+    card(field('Colour-blind mode', 'Stroop switches to a spatial version that never relies on colour.', toggle('colorblind')), field('Game sounds', 'Tones in games like Simon.', toggle('gameSounds')), field('Species quiz: Costa Rica only', 'Off: species from anywhere in the world.', toggle('speciesCostaRica')))],
+    reviews: [card(
+      field('Target recall', 'How much of what you review you want to remember. Higher means more frequent reviews.', select('srsRetention', [[0.8, '80 %'], [0.85, '85 %'], [0.9, '90 % (recommended)'], [0.95, '95 %']], Number)),
+      field('New cards per day', 'New cards introduced each day; the rest wait for tomorrow.', number('srsNewPerDay', 0, 100))),
+    card(field('Show streaks', 'Days trained in a row, on Home, Train and in Stats.', toggle('showStreaks')), field('Rest days per week', 'Days off that don’t break a streak (rolling 7 days). Rest is part of training.', select('restDaysPerWeek', [[0, 'None'], [1, 'One'], [2, 'Two'], [3, 'Three']], Number)))],
+    checkins: [reminders],
+    channels: [channels],
+    window: [startup, h('h3', {}, 'Focus Point'), card(
+      field('Keep Focus Point breaks working when maximized', 'With an auto-hidden taskbar, a maximized window looks "fullscreen" to Focus Point and it would hold your breaks. This keeps Forty one pixel short of that.', toggle('safeMaximize')),
+      field('Allow fullscreen (F11)', 'Warning: true fullscreen makes Focus Point postpone its breaks while you train. Forty is screen time, not rest.', toggle('allowFullscreen'), 'warn'))],
+    sources: [online],
+    keys: [h('h3', {}, 'API keys (optional)'), keys, h('h3', {}, 'Claude features (optional)'), ai],
+    keyboard: [card(key('Ctrl K', 'Search this space'), key('Ctrl Shift K', 'Search Life and Gym'), key('Ctrl 1', 'Go to Life'), key('Ctrl 2', 'Go to Gym'), key('Ctrl Z', 'Undo on Today'), key('Ctrl Enter', 'Sort or add what you wrote'), key('F11', 'Fullscreen, if you allow it'), field('Quick capture, from anywhere in Windows', 'You choose the keys.', h('a', { class: 'btn small', href: '#/settings/life' }, 'Goals and reminders')))],
+    data: [data, h('h3', {}, 'Start over'), card(
+      field('Reset stats', 'Deletes your Gym history, personal bests and skill ratings. Can’t be undone.', h('button', { class: 'btn small danger', type: 'button', onclick: async () => { if (!confirm('Delete all stats, history and ratings?')) return; await window.api.resetStats(); toast('Stats reset.'); } }, 'Reset stats')),
+      field('Reset settings', 'Everything on these pages goes back to how it came. Your data stays.', h('button', { class: 'btn small', type: 'button', onclick: async () => { if (!confirm('Put all settings back to how they came?')) return; state.settings = await window.api.resetSettings(); location.reload(); } }, 'Reset settings')))],
+    about: [card(field(`${info.name} ${info.version}`, updaterLine, h('div', { class: 'row' }, h('button', { class: 'btn small', type: 'button', onclick: () => window.api.checkForUpdates() }, 'Check now'), restartBtn)), field('Update by itself', 'Downloads in the background and installs when you quit.', toggle('autoUpdate')),
+      field('What’s new', null, h('a', { class: 'btn small', href: '#/whats-new' }, 'Open')), field('Attributions and licenses', null, h('a', { class: 'btn small', href: '#/licenses' }, 'Open')))],
+  };
 
-    h('h2', { style: { marginTop: '22px' } }, 'Online sources'),
-    await onlineSection(save),
-    h('div', { class: 'card', style: { marginTop: '10px' } },
-      field('Species quiz: Costa Rica only', 'Off: species from anywhere in the world.', toggle('speciesCostaRica'))),
+  const leave = () => { if (state.cameFrom) location.hash = state.cameFrom; else location.hash = '#/life/home'; };
+  const all = GROUPS.flatMap(([, xs]) => xs); let at = all.some(([id]) => id === params?.id) ? params.id : 'look';
+  const nav = new Map(all.map(([id, name, , ic]) => [id, h('a', { href: `#/settings/${id}` }, icon(ic), name)]));
+  const parts = new Map(all.map(([id, name, about]) => [id, h('section', { class: 'set-part', 'aria-label': name }, h('header', { class: 'row' }, h('div', { class: 'grow' }, h('h2', {}, name), h('p', { class: 'muted' }, about)), h('button', { class: 'btn primary', type: 'button', onclick: leave }, 'Done')), content[id])]));
+  const none = h('p', { class: 'muted', hidden: true, role: 'status' }, 'Nothing found. Try another word.');
+  const find = h('input', { type: 'search', placeholder: 'Search settings', 'aria-label': 'Search settings', oninput: () => show() });
+  function show() {
+    const q = find.value.trim().toLowerCase(); let hits = 0;
+    for (const [id, part] of parts) {
+      const rows = [...part.querySelectorAll('.field')]; const whole = q && part.querySelector('h2').textContent.toLowerCase().includes(q); let any = Boolean(whole);
+      for (const r of rows) { const on = !q || whole || r.textContent.toLowerCase().includes(q); r.hidden = !on; any ||= Boolean(q && on); }
+      part.hidden = q ? !any : id !== at; part.classList.toggle('found', Boolean(q)); if (any) hits++;
+      const a = nav.get(id); a.classList.toggle('faint', Boolean(q && !any)); if (!q && id === at) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    none.hidden = !q || hits > 0;
+  }
+  const page = h('div', { class: 'page settings' }, h('aside', { class: 'card set-nav' }, h('h1', {}, 'Settings'), find, h('nav', { 'aria-label': 'Settings' }, GROUPS.map(([name, xs]) => [h('div', { class: 'label' }, name), xs.map(([id]) => nav.get(id))]))), h('div', { class: 'set-body' }, none, [...parts.values()]));
+  page.addEventListener('click', (e) => { // switching stays on this page, so nothing has to load again
+    const id = e.target.closest('a')?.getAttribute('href')?.match(/^#\/settings\/([a-z]+)$/)?.[1];
+    if (!id || !parts.has(id)) return;
+    e.preventDefault(); at = id; find.value = ''; history.replaceState(null, '', `#/settings/${id}`); show(); document.getElementById('view').scrollTop = 0;
+  });
+  show();
+  el.append(page);
+  return () => { off(); applyLook(); }; // a preview that wasn't saved is taken back
+}
 
-    h('h2', { style: { marginTop: '22px' } }, 'API keys (optional)'),
-    await keysSection(),
+/** Glass: how much of it, and how clear, with something behind to try it on. */
+function glassCard(save, field, why, showWhy, s) {
+  const drop = h('div', { class: 'glass-drop' }, 'Glass'); const say = h('span', { class: 'figure' }, `${s.look.clarity}`);
+  const clear = slider({ label: 'Clear glass', min: 0, max: 100, step: 5, value: s.look.clarity, onInput: (v) => { say.textContent = String(v); applyLook({ ...state.settings.look, clarity: v }); } });
+  clear.addEventListener('change', () => save({ look: { clarity: Number(clear.value) } }));
+  const stage = h('div', { class: 'glass-stage', role: 'img', 'aria-label': 'A piece of glass over text and lines' }, h('div', { class: 'figure', 'aria-hidden': 'true' }, 'Forty bends what is behind it'), h('div', { class: 'stripes', 'aria-hidden': 'true' }), drop);
+  glass(drop, { rim: 46, depth: 24, blur: 1.4 });
+  stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); const w = drop.offsetWidth; drop.style.left = `${Math.min(r.width - w - 6, Math.max(6, e.clientX - r.left - w / 2))}px`; });
+  return h('div', { class: 'card' }, stage,
+    field('Clear glass', 'Left is milky, right is as clear as it can be while text stays readable. The bar above changes as you move it.', h('div', { class: 'row' }, clear, say)),
+    field('Quality', why, segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: s.glass, onChange: async (v) => { await save({ glass: v }); applyQuality(); showWhy(); } })));
+}
 
-    h('h2', { style: { marginTop: '22px' } }, 'Claude features (optional)'),
-    await aiSection(save),
+function personalSection(save, field) {
+  const box = h('div', { class: 'personal' });
+  const draw = () => {
+    const l = state.settings.look; const set = async (patch) => { await save({ look: patch }); applyLook(); draw(); };
+    const accent = (k, name) => field(name, 'Any colour works: Forty shifts it until text on it is readable.', h('div', { class: 'swatches', role: 'group', 'aria-label': name }, h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!l[k]), onclick: () => set({ [k]: '' }) }, 'The theme’s'),
+      SWATCHES.map((c) => h('button', { class: 'swatch', type: 'button', 'aria-label': `Colour ${c}`, 'aria-pressed': String(l[k] === c), style: { background: c }, onclick: () => set({ [k]: c }) })), h('label', { class: 'row small' }, 'Any', h('input', { type: 'color', value: l[k] || '#b6a6ff', 'aria-label': `${name}, any colour`, onchange: (e) => set({ [k]: e.target.value }) }))));
+    const range = (k, name, hint, min, max, step = 5, live = true) => { const say = h('span', { class: 'figure' }, `${l[k]}%`); const i = slider({ label: name, min, max, step, value: l[k], onInput: (v) => { say.textContent = `${v}%`; if (live) applyLook({ ...state.settings.look, [k]: v }); } }); i.addEventListener('change', () => save({ look: { [k]: Number(i.value) } })); return field(name, hint, h('div', { class: 'row' }, i, say)); };
+    const name = h('input', { type: 'text', placeholder: 'Name this setup', 'aria-label': 'Name this setup', maxlength: 40 }); const { setups } = state.settings;
+    fill(box,
+      h('div', { class: 'card' }, accent('accentLife', 'Life’s colour'), accent('accentGym', 'Gym’s colour')),
+      h('div', { class: 'card' }, field('Background', 'Rings adds fine lines, which is where glass looks best.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
+        field('Type', 'System uses Windows’ own letters.', h('div', { class: 'type-picks', role: 'radiogroup', 'aria-label': 'Type' }, TYPES.map(([id, n]) => h('button', { type: 'button', role: 'radio', class: `btn type-${id}`, 'aria-checked': String(l.type === id), onclick: () => set({ type: id }) }, `${n} Aa 12`)))),
+        range('size', 'Size of everything', 'Text and controls together. It changes when you let go.', 85, 125, 5, false), range('radius', 'Round corners', null, 20, 160), range('space', 'Space between cards', null, 60, 160)),
+      h('div', { class: 'card' }, h('div', { class: 'field' }, h('div', {}, h('div', {}, 'Saved setups'), h('div', { class: 'hint' }, 'Theme, colours, bar and where your cards are, under one name. Today’s cards aren’t part of it.')),
+        h('div', { class: 'setups' }, setups.map((x, i) => h('div', { class: 'row' }, h('i', { class: 'setup-dot', 'data-theme': x.theme, style: x.look.accentLife ? { background: x.look.accentLife } : null }), h('b', { class: 'grow' }, x.name), pill('Use it', async () => { const { name: _n, ...all } = x; await save(all); applyLook(); draw(); toast(`Now using “${x.name}”.`); }), iconButton('close', `Delete “${x.name}”`, async () => { await save({ setups: setups.filter((_, j) => j !== i) }); draw(); }, { class: 'icon-btn mini' }))),
+          h('form', { class: 'row', onsubmit: async (e) => { e.preventDefault(); const n = name.value.trim(); if (!n) { name.focus(); return; } if (setups.length >= 12) { toast('Twelve is the limit. Delete one first.'); return; } const { theme, look, nav, boards } = state.settings; await save({ setups: [...setups.filter((x) => x.name !== n), { name: n, theme, look, nav, boards }] }); draw(); toast(`Saved as “${n}”.`); } }, name, h('button', { class: 'btn small', type: 'submit' }, 'Save this one')))),
+      field('Back to how it came', 'Colours, type, corners, spacing and glass. Your cards stay where they are.', pill('Reset the look', () => set({ ...LOOK })))));
+  };
+  draw();
+  return box;
+}
 
-    h('h2', { style: { marginTop: '22px' } }, 'YouTube channels'),
-    await channelsSection(save),
-
-    h('h2', { style: { marginTop: '22px' } }, 'Window and Focus Point'),
-    h('div', { class: 'card' },
-      field('Keep Focus Point breaks working when maximized',
-        'With an auto-hidden taskbar, a maximized window looks "fullscreen" to Focus Point and it would hold your breaks. This keeps Forty one pixel short of that.',
-        toggle('safeMaximize')),
-      field('Allow fullscreen (F11)',
-        'Warning: true fullscreen makes Focus Point postpone its breaks while you train. Forty is screen time, not rest.',
-        toggle('allowFullscreen'), 'warn')),
-
-    h('h2', { style: { marginTop: '22px' } }, 'Habit: reminders and check-ins'),
-    habitSection(save, field, toggle, number),
-    h('h2', { style: { marginTop: '22px' } }, 'Your data'),
-    h('div', { class: 'card' }, field('Backup, restore, export', 'For both Life and Gym.', h('a', { class: 'btn small', href: '#/life/me?at=data' }, 'Open in Me'))),
-
-    h('h2', { style: { marginTop: '22px' } }, 'App'),
-    h('div', { class: 'card' },
-      field('Updates', updaterLine, h('div', { class: 'row' },
-        toggle('autoUpdate'),
-        h('button', { class: 'btn small', type: 'button', onclick: () => window.api.checkForUpdates() }, 'Check now'),
-        restartBtn)),
-      field('Reset stats', 'Deletes your history, personal bests and skill ratings. Can\'t be undone.',
-        h('button', {
-          class: 'btn small',
-          type: 'button',
-          onclick: async () => {
-            if (!confirm('Delete all stats, history and ratings?')) return;
-            await window.api.resetStats();
-            toast('Stats reset.');
-          },
-        }, 'Reset stats')),
-      field('Reset settings', null, h('button', {
-        class: 'btn small',
-        type: 'button',
-        onclick: async () => {
-          state.settings = await window.api.resetSettings();
-          location.reload();
-        },
-      }, 'Reset settings')),
-      field('What’s new', null, h('a', { class: 'btn small', href: '#/whats-new' }, 'Open')),
-      field('Attributions and licenses', null, h('a', { class: 'btn small', href: '#/licenses' }, 'Open'))),
-  ));
-  return off;
+function barSection(save) {
+  const box = h('div', { class: 'bar-lists' });
+  const draw = () => {
+    const nav = cleanNav(state.settings.nav); const at = document.activeElement?.getAttribute('aria-label');
+    const put = async (space, list) => { await save({ nav: { ...nav, [space]: list } }); draw(); };
+    fill(box, [['life', 'Life'], ['gym', 'Gym']].map(([space, title]) => h('div', { class: 'card' }, h('h3', {}, title), nav[space].map((n, i) => {
+      const move = (d) => { const l = [...nav[space]]; const [x] = l.splice(i, 1); l.splice(i + d, 0, x); return put(space, l); }; const name = PAGES[n.id];
+      return h('div', { class: 'field bar-row' }, h('div', { class: 'row' }, icon(n.id), name), h('div', { class: 'row' }, iconButton('left', `Move ${name} earlier`, () => move(-1), { class: 'icon-btn mini up', disabled: i === 0 }), iconButton('right', `Move ${name} later`, () => move(1), { class: 'icon-btn mini up', disabled: i === nav[space].length - 1 }),
+        ALWAYS.includes(n.id) ? h('span', { class: 'label' }, 'Always there') : h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': `Show ${name}`, checked: !n.off, onchange: (e) => put(space, nav[space].map((x) => (x.id === n.id ? { ...x, off: !e.target.checked } : x))) })));
+    }), h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, 'A hidden page still opens from search (Ctrl K).'))));
+    if (at) [...box.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === at)?.focus({ preventScroll: true });
+  };
+  draw();
+  return box;
 }
 
 async function onlineSection(save) {
@@ -141,7 +189,7 @@ async function onlineSection(save) {
       onchange: async (e) => { await save({ offlineMode: e.target.checked }); draw(); },
     });
     const rows = providers.map((p) => {
-      const status = p.id === 'youtubeapi' && s.providers[p.id] !== false && !p.enabled ? 'Needs your API key (below)' : !p.enabled ? 'Off' : p.lockedFor ? 'Resting (asked us to slow down)' : p.lastError ? `Last try failed: ${p.lastError}` : p.requests ? 'Working' : 'Ready';
+      const status = p.id === 'youtubeapi' && s.providers[p.id] !== false && !p.enabled ? 'Needs your API key (see Keys and Claude)' : !p.enabled ? 'Off' : p.lockedFor ? 'Resting (asked us to slow down)' : p.lastError ? `Last try failed: ${p.lastError}` : p.requests ? 'Working' : 'Ready';
       const toggle = h('input', {
         type: 'checkbox', class: 'switch', role: 'switch', checked: s.providers[p.id] !== false, disabled: offline || null,
         onchange: async (e) => { await save({ providers: { [p.id]: e.target.checked } }); draw(); },
@@ -264,9 +312,13 @@ async function aiSection(save) {
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** Always-on mode, reminder times, days, sound, check-ins, quiet hours, goal, tray, startup. */
+const CLOSE = 'Reminders only work while Forty is running. “Minimize” keeps its button (and today’s progress) on the taskbar; “Hide in the tray” keeps only the tray icon.';
+const TRAY = 'Right-click it for a check-in, the Daily Mix or reviews. Windows 11 may tuck new tray icons behind the ^ arrow: drag it onto the taskbar to keep it visible.';
+const START = 'Starts minimized on the taskbar (or hidden in the tray), so reminders work from the moment you log in. To pin it, right-click Forty on the taskbar and choose “Pin to taskbar” (Windows only lets you do that yourself).';
+
+/** Two cards that change together: when to remind you, and how Forty stays running. */
 function habitSection(save, field, toggle, number) {
-  const box = h('div', { class: 'card' });
+  const reminders = h('div', { class: 'card' }); const startup = h('div', { class: 'card' });
   const draw = () => {
     const s = state.settings;
     const set = async (partial) => { await save(partial); draw(); };
@@ -290,12 +342,20 @@ function habitSection(save, field, toggle, number) {
 
     const sound = h('select', { 'aria-label': 'Reminder sound', onchange: (e) => { set({ reminderSound: e.target.value }); playSound(e.target.value, s.reminderVolume); } },
       SOUND_NAMES.map((n) => h('option', { value: n, selected: n === s.reminderSound }, n === 'none' ? 'No sound' : n[0].toUpperCase() + n.slice(1))));
-    const volume = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: s.reminderVolume, 'aria-label': 'Volume', style: { width: '110px' },
-      onchange: (e) => { set({ reminderVolume: Number(e.target.value) }); playSound(s.reminderSound, Number(e.target.value)); } });
+    const volume = slider({ label: 'Volume', min: 0, max: 1, step: 0.05, value: s.reminderVolume });
+    volume.addEventListener('change', () => { set({ reminderVolume: Number(volume.value) }); playSound(s.reminderSound, Number(volume.value)); });
+    const closing = h('select', { 'aria-label': 'When you close the window', onchange: (e) => set({ closeAction: e.target.value }) },
+          [['minimize', 'Minimize to the taskbar'], ['tray', 'Hide in the tray'], ['quit', 'Quit (no reminders)']]
+            .map(([v, label]) => h('option', { value: v, selected: s.closeAction === v }, label)));
     const timeField = (key) => h('input', { type: 'time', value: s[key], 'aria-label': key, onchange: (e) => set({ [key]: e.target.value }) });
 
-    fill(box,
+    fill(startup,
       field('Always on', 'One switch for reminders, the tray icon and start with Windows. Forty then stays running all day and reminds you at your times. On by default.', master),
+      field('When you close the window', CLOSE, closing),
+      field('Tray icon', TRAY, toggle('trayIcon', draw)),
+      field('Start with Windows', START, toggle('launchAtLogin', draw)),
+      field('Progress on the taskbar button', 'Fills toward today’s goal; turns yellow with an orange dot when a check-in is waiting.', toggle('taskbarProgress')));
+    fill(reminders,
       field('Reminders', 'A notification with Forty’s own sound at each time below. Training already done since the last reminder counts, so it only asks when you haven’t.', toggle('dailyReminder', draw)),
       s.dailyReminder ? h('div', {},
         field('Times', 'Up to 6 a day.', times),
@@ -308,15 +368,8 @@ function habitSection(save, field, toggle, number) {
         s.checkinMandatory ? field('Remind again every', 'Minutes, while a check-in is waiting.', number('snoozeMinutes', 2, 60)) : null,
         s.checkinMandatory ? field('Snoozes per check-in', null, number('maxSnoozes', 0, 10)) : null,
         field('Quiet hours', 'No reminders in this window. Clear both to turn quiet hours off.', h('div', { class: 'row' }, timeField('quietStart'), h('span', { class: 'muted' }, 'to'), timeField('quietEnd')))) : null,
-      field('Daily goal', 'Minutes a day. Shown on Home, in the tray and as a progress bar on the taskbar button.', number('dailyGoalMinutes', 1, 240)),
-      field('Progress on the taskbar button', 'Fills toward today’s goal; turns yellow with an orange dot when a check-in is waiting.', toggle('taskbarProgress')),
-      field('When you close the window', 'Reminders only work while Forty is running. “Minimize” keeps its button (and today’s progress) on the taskbar; “Hide in the tray” keeps only the tray icon.',
-        h('select', { 'aria-label': 'When you close the window', onchange: (e) => set({ closeAction: e.target.value }) },
-          [['minimize', 'Minimize to the taskbar'], ['tray', 'Hide in the tray'], ['quit', 'Quit (no reminders)']]
-            .map(([v, label]) => h('option', { value: v, selected: s.closeAction === v }, label)))),
-      field('Tray icon', 'Right-click it for a check-in, the Daily Mix or reviews. Windows 11 may tuck new tray icons behind the ^ arrow: drag it onto the taskbar to keep it visible.', toggle('trayIcon', draw)),
-      field('Start with Windows', 'Starts minimized on the taskbar (or hidden in the tray), so reminders work from the moment you log in. To pin it, right-click Forty on the taskbar and choose “Pin to taskbar” (Windows only lets you do that yourself).', toggle('launchAtLogin', draw)));
+      field('Daily goal', 'Minutes a day. Shown on Home, in the tray and as a progress bar on the taskbar button.', number('dailyGoalMinutes', 1, 240)));
   };
   draw();
-  return box;
+  return { reminders, startup };
 }

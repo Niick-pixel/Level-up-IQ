@@ -81,6 +81,26 @@
   color-scheme: light;
 }
 
+/* 2.2: a cool, light theme. */
+[data-theme="day"] {
+  --chart-1: #0f6f8f;
+  --chart-2: #b0602a;
+  --bg: #e6e9ee;
+  --bg-2: #f7f8fa;
+  --surface: rgba(30, 45, 70, 0.04);
+  --surface-2: rgba(30, 45, 70, 0.08);
+  --line: rgba(30, 45, 70, 0.12);
+  --text: #1b2230;
+  --muted: #4a5363;
+  --accent: #0f6f8f;
+  --accent-ink: #ffffff;
+  --blob-1: #cfe0ef;
+  --blob-2: #ddd6ef;
+  --blob-3: #d2e8df;
+  --overlay: rgba(246, 248, 251, 0.95);
+  color-scheme: light;
+}
+
 /* ---- Forty additions ---- */
 :root, [data-theme] {
   --radius: 14px;
@@ -97,6 +117,7 @@
 [data-theme="night"], :root { --ok: #7ed9a6; --bad: #ff8f8f; --warn: #ffd27a; }
 [data-theme="dusk"] { --ok: #8fe0b0; --bad: #ff9aa8; --warn: #ffd48a; }
 [data-theme="forest"] { --ok: #9be7b7; --bad: #ff9c8f; --warn: #f5d58a; }
+[data-theme="day"] { --ok: #1f7447; --bad: #b3261e; --warn: #835400; }
 [data-theme="sand"] { --ok: #2e7d4f; --bad: #b3261e; --warn: #8a5a00; }
 
 /* Sand's muted text and accent are a little darker than Focus Point's so small text
@@ -117,7 +138,7 @@
   --solid: #1b1b2e;
   --edge-hi: rgba(255, 255, 255, 0.5);
   --edge-lo: rgba(255, 255, 255, 0.09);
-  --muted: #b6b3d1;
+  --muted: #c3c0db;
   --shadow: rgba(4, 4, 14, 0.42);
 }
 [data-theme="dusk"] {
@@ -131,7 +152,7 @@
   --solid: #281c36;
   --edge-hi: rgba(255, 240, 248, 0.5);
   --edge-lo: rgba(255, 255, 255, 0.09);
-  --muted: #cfbdcb;
+  --muted: #d8c8d5;
   --shadow: rgba(4, 4, 14, 0.42);
 }
 [data-theme="forest"] {
@@ -145,7 +166,7 @@
   --solid: #162622;
   --edge-hi: rgba(236, 255, 246, 0.46);
   --edge-lo: rgba(255, 255, 255, 0.08);
-  --muted: #a9c4b9;
+  --muted: #b9d1c7;
   --shadow: rgba(4, 4, 14, 0.42);
 }
 [data-theme="sand"] {
@@ -163,8 +184,32 @@
   --shadow: rgba(96, 66, 38, 0.16);
 }
 
+[data-theme="day"] {
+  --ribbon: #ffffff;
+  --figure: #1b2230;
+  --gym-accent: #5a4bb0;
+  --gym-ink: #ffffff;
+  --tint-a: rgba(255, 255, 255, 0.82);
+  --tint-b: rgba(251, 252, 254, 0.7);
+  --lens-dim: rgba(255, 255, 255, 0.6);
+  --solid: #fbfcfe;
+  --muted: #4a5363;
+  --edge-hi: rgba(255, 255, 255, 1);
+  --edge-lo: rgba(40, 60, 90, 0.13);
+  --shadow: rgba(44, 62, 92, 0.24);
+}
+
+/* How see-through each layer may get when "Clear glass" is all the way up (ui/look.js mixes between
+   this and the values above). test/glass.test.mjs proves that text still passes AA here. */
+[data-theme="night"], :root { --clear-a: 0.5; --clear-b: 0.36; --clear-lens: 0.42; }
+[data-theme="dusk"] { --clear-a: 0.36; --clear-b: 0.26; --clear-lens: 0.34; }
+[data-theme="forest"] { --clear-a: 0.47; --clear-b: 0.34; --clear-lens: 0.38; }
+[data-theme="sand"] { --clear-a: 0.3; --clear-b: 0.2; --clear-lens: 0.12; }
+[data-theme="day"] { --clear-a: 0.42; --clear-b: 0.28; --clear-lens: 0.12; }
+
 /* Gym has its own accent; everything else about the theme stays. */
 html[data-space="gym"] { --accent: var(--gym-accent); --accent-ink: var(--gym-ink); }
+html[data-space="gym"] .board { --chart-1: var(--accent); }
 
 :root, [data-theme] {
   --font-text: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -172,6 +217,18 @@ html[data-space="gym"] { --accent: var(--gym-accent); --accent-ink: var(--gym-in
   --font-label: "Spline Sans Mono", ui-monospace, Consolas, monospace;
   /* a damped spring: overshoots a little, then settles */
   --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  /* set by Personalization (ui/look.js) */
+  --r: 1;
+  --pill: 999px;
+  --gap: 14px;
+  --gap-n: 14;
+  --ring-ink: 0.34;
   --fast: 180ms;
   --settle: 340ms;
 }
+
+/* the typefaces to choose from; Windows has Segoe UI, Georgia and Consolas, the rest is bundled */
+html[data-type="system"] { --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --font-figure: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+html[data-type="serif"] { --font-text: Georgia, "Times New Roman", serif; --font-figure: Georgia, "Times New Roman", serif; }
+html[data-type="rounded"] { --font-text: "Nunito", system-ui, sans-serif; --font-figure: "Nunito", system-ui, sans-serif; }
+html[data-type="mono"] { --font-text: "Spline Sans Mono", Consolas, monospace; --font-figure: "Spline Sans Mono", Consolas, monospace; }

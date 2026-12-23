@@ -50,7 +50,7 @@ export async function renderWatch(el, params) {
       h('option', { value: '' }, 'All topics'), domains.filter((d) => d.count).map((d) => h('option', { value: d.id }, d.label)));
     const status = h('p', { class: 'muted small' });
     const grid = h('div', { class: 'vid-grid' });
-    body.append(h('div', { class: 'row' }, select, h('a', { class: 'btn small ghost', href: '#/settings' }, 'Choose channels')), status, grid);
+    body.append(h('div', { class: 'row' }, select, h('a', { class: 'btn small ghost', href: '#/settings/channels' }, 'Choose channels')), status, grid);
     async function load(domain) {
       status.textContent = 'Checking your channels…';
       clear(grid);

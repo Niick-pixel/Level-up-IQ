@@ -3,6 +3,8 @@ const { Plans, LEVELS, TIME } = require('./plans');
 const { Day } = require('./day');
 const { Notes } = require('./notes');
 const { Maps } = require('./maps');
+const { Goals } = require('./goals');
+const { Focus } = require('./focus');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
@@ -11,18 +13,32 @@ const { addDays, keyOf, isDate, cleanRule, occursOn, weekday } = require('../../
 const HOUR = 3600 * 1000;
 const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', closeOut: '21:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false };
 const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year'];
-const FIRST = [['hero', 'L'], ['meds', 'L'], ['plan', 'L'], ['dump', 'S'], ['water', 'S'], ['habits', 'S'], ['list', 'S']];
+const FIRST = [['hero', 20, 0], ['meds', 20, 0], ['plan', 10, 14], ['dump', 5, 7], ['water', 5, 7], ['habits', 5, 7], ['list', 5, 7]];
+/** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
+const OLD = { S: [5, 7], M: [7, 7], L: [10, 14] };
+const sized = (t) => { const [w, h] = OLD[t.size] || [5, 7]; const n = (v, d, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d); return ['hero', 'meds'].includes(t.id) ? { id: t.id, w: 20, h: 0 } : { id: t.id, w: n(t.w, w, 4, 20), h: n(t.h, h, 0, 40) }; };
 const str = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 class LifeSpace {
   /** @param {{ life: LifeDb, meds: Meds, now?: () => number, changed?: () => void }} deps */
-  constructor({ life, meds, now = Date.now, changed = () => {} }) {
+  constructor({ life, meds, now = Date.now, changed = () => {}, onFocusTime = () => {} }) {
     Object.assign(this, { life, meds, now, changed });
     this.plans = new Plans(life, { now });
     this.day = new Day(life, { now });
     this.notes = new Notes(life, { now });
     this.maps = new Maps(life, { now });
+    this.goals = new Goals(life, this.plans, { now });
+    this.focus = new Focus(life, { now, onTime: (s) => { this.changed(); onFocusTime(s); }, complete: (s) => this.#focusDone(s) });
     this.version = 0;
+  }
+
+  /** Finishing a focus session can tick the task it was about. If the task is gone, that's fine. */
+  #focusDone({ kind, ref_id: ref, ref_date: on }) {
+    try {
+      if (kind === 'plan') this.plans.setDone(ref, on);
+      else if (kind === 'list') this.day.editItem(ref, { done: true });
+      else if (kind === 'top') this.day.setTop(on, Number(ref), { done: true });
+    } catch (err) { console.error('focus:', err.message); }
   }
 
   touch() { this.version++; this.cache = null; this.changed(); }
@@ -48,15 +64,15 @@ class LifeSpace {
 
   layout() {
     const saved = this.life.getSetting('today', null);
-    const list = (Array.isArray(saved) ? saved : FIRST.map(([id, size]) => ({ id, size }))).filter((t) => TILES.includes(t.id));
-    if (!list.some((t) => t.id === 'meds')) list.splice(1, 0, { id: 'meds', size: 'M' }); // never hidden; empty without medicine
-    return list;
+    const list = (Array.isArray(saved) ? saved : FIRST.map(([id, w, h]) => ({ id, w, h }))).filter((t) => TILES.includes(t.id));
+    if (!list.some((t) => t.id === 'meds')) list.splice(1, 0, { id: 'meds', w: 20, h: 0 }); // never hidden; empty without medicine
+    return list.map(sized);
   }
 
   setLayout(list) {
     if (!Array.isArray(list)) throw new Error('Unexpected layout.');
     const seen = new Set();
-    const clean = list.filter((t) => TILES.includes(t?.id) && !seen.has(t.id) && seen.add(t.id)).map((t) => ({ id: t.id, size: ['S', 'M', 'L'].includes(t.size) ? t.size : 'M' }));
+    const clean = list.filter((t) => TILES.includes(t?.id) && !seen.has(t.id) && seen.add(t.id)).map(sized);
     this.life.setSetting('today', clean);
     this.touch();
     return this.layout();
@@ -83,7 +99,7 @@ class LifeSpace {
       sleepWeek: week.map((d) => ({ date: d, value: nums.find((x) => x.kind === 'sleep_min' && x.date === d)?.value ?? null })),
       habits: this.day.habits(day), reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
       year: this.day.year(Number(day.slice(0, 4))), inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
-      canUndo: this.plans.undos.length > 0,
+      canUndo: this.plans.undos.length > 0, focus: this.focus.current(),
     };
   }
 
@@ -111,7 +127,7 @@ class LifeSpace {
     };
   }
 
-  yearPage(y) { return { ...this.day.year(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
+  yearPage(y) { return { ...this.day.year(y), paths: this.goals.shares(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
 
   /** One day in short, for the heatmap. */
   dayView(d) {
@@ -132,6 +148,34 @@ class LifeSpace {
       if (due.length && (d < to || due.every((h) => h.done.has(d)))) at(d).habits = due.filter((h) => h.done.has(d)).length / due.length; // today isn't over
     }
     return { from, to, days: out, goals: this.day.goals() };
+  }
+
+  /**
+   * Every day of a stretch, for Home, the calendar, the score and "what affects what":
+   * { 'YYYY-MM-DD': { sleep_min?, water?, ..., habits?, plans?: [done, all], done } }. No medicine in it.
+   */
+  history(from, to) {
+    const today = this.day.today(); const end = to > today ? today : to;
+    const span = Math.round((Date.parse(`${today}T12:00Z`) - Date.parse(`${from}T12:00Z`)) / 86400000) + 1;
+    const t = this.trends(Math.max(7, span)); const out = {};
+    const at = (d) => (out[d] ||= { done: 0 });
+    for (const [d, v] of Object.entries(t.days)) if (d >= from && d <= end) Object.assign(at(d), v);
+    if (from <= end) for (const p of this.plans.between(from, end)) { const o = at(p.on); o.plans ||= [0, 0]; o.plans[1]++; if (p.doneAt) { o.plans[0]++; o.done++; } }
+    const count = (sql, ...a) => { for (const r of this.life.db.prepare(sql).all(...a)) if (r.d >= from && r.d <= end) at(r.d).done += r.n; };
+    count('SELECT date d, count(*) n FROM habit_log GROUP BY date');
+    count('SELECT date d, count(*) n FROM top_three WHERE done_at IS NOT NULL GROUP BY date');
+    for (const r of this.life.db.prepare('SELECT done_at FROM list_items WHERE done_at IS NOT NULL').all()) { const d = keyOf(new Date(r.done_at)); if (d >= from && d <= end) at(d).done++; }
+    return { from, to: end, today, days: out, goals: t.goals };
+  }
+
+  /** The Home page: today, a year of days, and the goals with their paths. */
+  home() { const d = this.today(); const y = Number(d.date.slice(0, 4)); return { ...d, history: this.history(addDays(d.date, -364), d.date), paths: this.goals.shares(y), minutes: this.focus.page().days }; }
+
+  calendar(month) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('That isn’t a month.');
+    const from = `${month}-01`; const to = addDays(addDays(from, 31).slice(0, 8) + '01', -1); const today = this.day.today();
+    const ahead = {}; for (const p of to > today ? this.plans.between(from > today ? from : addDays(today, 1), to) : []) ahead[p.on] = (ahead[p.on] || 0) + 1;
+    return { month, from, to, ...this.history(from, to), to, ahead, year: this.history(addDays(today, -364), today).days, me: this.me() };
   }
 
   /** Searches everything in Life. Accents and capitals don't matter. */

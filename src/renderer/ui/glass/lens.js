@@ -16,6 +16,7 @@ document.body.prepend(defs);
 
 const cache = new Map(); // "w×h×r×…" → filter id (oldest first)
 const live = new Map(); // element → options
+let clarity = 0.6; // 0: milky, 1: as clear as text allows
 let serial = 0;
 
 function mapUrl(w, h, radius, shape) {
@@ -26,22 +27,30 @@ function mapUrl(w, h, radius, shape) {
   return c.toDataURL();
 }
 
+/** How clear the glass is, 0 to 1 (Settings, Appearance). */
+export function setClarity(x) {
+  if (x === clarity) return;
+  clarity = x;
+  live.forEach((_o, el) => (el.isConnected ? paint(el) : release(el)));
+}
+
 function filterFor(w, h, radius, opts) {
+  const blur = Math.round(opts.blur * (opts.zoom ? 1 : 1.9 - 1.5 * clarity) * 10) / 10;
   const shape = lensShape(w, h, opts);
-  const key = [w, h, radius, shape.rim, shape.depth, opts.blur].join();
+  const key = [w, h, radius, shape.rim, shape.depth, shape.zoom, blur].join();
   if (cache.has(key)) return cache.get(key);
   const id = `lens-${++serial}`;
   const box = { x: 0, y: 0, width: w, height: h };
   const bend = (scale, result) => svg('feDisplacementMap', { in: 'soft', in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G', result });
   const only = (from, row, result) => svg('feColorMatrix', { in: from, type: 'matrix', values: [0, 1, 2].map((i) => (i === row ? [0, 1, 2].map((j) => (j === row ? 1 : 0)).join(' ') : '0 0 0') + ' 0 0').join(' ') + ' 0 0 0 1 0', result });
-  const s = 2 * shape.depth;
+  const s = 2 * shape.peak;
   // red bends a little more than blue: the thin colour fringe at a real glass edge
   defs.append(svg('filter', { id, ...box, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' },
     svg('feImage', { href: mapUrl(w, h, radius, shape), ...box, preserveAspectRatio: 'none', result: 'map' }),
-    svg('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: opts.blur, result: 'soft' }),
+    svg('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: blur, result: 'soft' }),
     bend(s, 'dr'), only('dr', 0, 'r'),
-    bend(s * 0.965, 'dg'), only('dg', 1, 'g'),
-    bend(s * 0.93, 'db'), only('db', 2, 'b'),
+    bend(s * 0.94, 'dg'), only('dg', 1, 'g'),
+    bend(s * 0.88, 'db'), only('db', 2, 'b'),
     svg('feBlend', { in: 'r', in2: 'g', mode: 'screen', result: 'rg' }),
     svg('feBlend', { in: 'rg', in2: 'b', mode: 'screen' })));
   cache.set(key, id);
@@ -59,7 +68,7 @@ function paint(el) {
   const w = el.offsetWidth; const h = el.offsetHeight;
   if (w < 8 || h < 8) return;
   o.id = filterFor(w, h, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, o);
-  el.style.backdropFilter = `url(#${o.id}) saturate(1.45)`;
+  el.style.backdropFilter = `url(#${o.id}) saturate(1.5)`;
 }
 
 let waiting = null;
@@ -77,9 +86,9 @@ export function release(el) {
   live.delete(el);
 }
 
-export function glass(el, { rim = 24, depth = 11, blur = 2.2 } = {}) {
+export function glass(el, { rim = 24, depth = 11, blur = 2.2, zoom = 0 } = {}) {
   el.classList.add('lens');
-  live.set(el, { rim, depth, blur, id: null });
+  live.set(el, { rim, depth, blur, zoom, id: null });
   sizes.observe(el);
   return el;
 }

@@ -3,9 +3,9 @@
 
 // [old pattern, new path]. $1 is the captured part.
 const MOVED = [
-  [/^\/$/, '/life/today'],
-  [/^\/life$/, '/life/today'],
-  [/^\/gym$/, '/gym/train'],
+  [/^\/$/, '/life/home'],
+  [/^\/life$/, '/life/home'],
+  [/^\/gym$/, '/gym/home'],
   [/^\/mix$/, '/gym/train/mix'],
   [/^\/checkin$/, '/gym/train/checkin'],
   [/^\/marathon$/, '/gym/train/marathon'],
@@ -53,4 +53,4 @@ export const isTraining = (path) => /^\/gym\/(play\/|chess|review|learn\/keyword
 /** The page to reopen when you come back to a space. A game in progress becomes the games list. */
 export const resumePath = (path) => (/^\/gym\/play\//.test(path) ? '/gym/games' : path);
 
-export const HOME = { life: '/life/today', gym: '/gym/train' };
+export const HOME = { life: '/life/home', gym: '/gym/home' };

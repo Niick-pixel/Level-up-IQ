@@ -1,7 +1,7 @@
 // Today: the one screen of the day. Every tile is a function of today's data; a tile is only redrawn
 // when its own part changed, and what you're typing stays where it is.
 import { h, fill, toast, plural } from '../ui/dom.js';
-import { motion } from '../ui/motion.js';
+import { makeBoard } from '../ui/board.js';
 import { ring, checkCircle, iconButton, segmented, dots, sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { waterGlass } from '../ui/water.js';
@@ -185,16 +185,7 @@ const svg = (inner) => { const s = document.createElementNS('http://www.w3.org/2
 const face = (i) => svg(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 9.5v.5', 'M15 9.5v.5', `M8 ${[16.5, 16, 15, 14.2, 13.6][i]} Q12 ${[12.5, 14, 15, 17, 19][i]} 16 ${[16.5, 16, 15, 14.2, 13.6][i]}`]);
 const battery = (i) => svg(['M3 8h16v8H3z', 'M22 11v2', ...(i ? [`M6 12h${[0, 2, 5, 7.5, 10][i]}`] : [])]);
 
-/** Replaces a tile's content but keeps what's being typed, and the cursor. */
-function swap(el, content) {
-  const typed = new Map([...el.querySelectorAll('[data-keep]')].filter((i) => i === document.activeElement || (i.value !== i.defaultValue && i.closest('form'))).map((i) => [i.dataset.keep, { v: i.value, on: i === document.activeElement, at: i.type === 'text' ? i.selectionStart : null }]));
-  const focused = el.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
-  fill(el, content);
-  for (const i of el.querySelectorAll('[data-keep]')) { const k = typed.get(i.dataset.keep); if (k) { i.value = k.v; if (k.on) { i.focus(); if (k.at !== null) i.setSelectionRange(k.at, k.at); } } }
-  if (focused && !el.contains(document.activeElement)) [...el.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === focused)?.focus({ preventScroll: true });
-}
-
-function closeOut(d) {
+export function closeOut(d) {
   const plans = d.plans.filter((p) => !p.doneAt); const sent = d.sent.filter((x) => !x.done_at);
   return sheet((close) => {
     const what = new Map();
@@ -209,7 +200,7 @@ function closeOut(d) {
 }
 
 /** What wants an answer: reminders that are nagging, and things put off three times. */
-function asks(d) {
+export function asks(d) {
   const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else closeOut(d); });
   const word = { plan: 'Done', habit: 'Done', water: 'Drank one', bed: 'Good night', close: 'Plan it' };
   return [d.nags.map((n) => h('div', { class: 'card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, word[n.done[0]]), small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
@@ -219,31 +210,24 @@ function asks(d) {
       small('Delete it', async () => { if (s.kind === 'plan') { await life.removePlan(s.id, s.date, 'all'); undoToast('Deleted.', () => life.undo()); } else { const r = await life.removeItem(s.id); undoToast('Deleted.', () => life.restoreItem(r)); } })))];
 }
 
+/** Today's doses as a card. It's hidden only when there is nothing to take. */
+export function medCard(emptyText = null) {
+  const body = h('div', { class: 'body' }); const el = h('section', { class: 'card slab', 'aria-label': 'Medicine today' }, body);
+  const stop = medStrip(body, { emptyText, onPage: () => { el.hidden = body.hidden; } });
+  return { el, stop };
+}
+
+const SIZE = { plan: [10, 14], move: [5, 7], line: [7, 7], streaks: [7, 7] };
+const CARDS = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { name, w: (SIZE[id] || [5])[0], h: (SIZE[id] || [0, 7])[1], whole: ['hero', 'meds'].includes(id), must: id === 'meds', ...TILES[id] }]));
+const FIRST = [['hero', 20, 0], ['meds', 20, 0], ['plan', 10, 14], ['dump', 5, 7], ['water', 5, 7], ['habits', 5, 7], ['list', 5, 7]].map(([id, w, h_]) => ({ id, w, h: h_ }));
+
 export function renderToday(view) {
-  const nags = h('div', { class: 'asks' }); const grid = h('div', { class: 'tiles' });
-  const page = h('div', { class: 'life' }, nags, grid);
-  const boxes = new Map(); let d = null; let arranging = false; let gone = false; let turn = 0; let asked = ''; let arrived = false;
-  const strip = h('section', { class: 'card slab', 'data-tile': 'meds', 'aria-label': 'Medicine today' });
-  const stopMeds = medStrip(strip);
-
-  const save = act((l) => life.layout(l));
-  const move = (id, to) => { const l = d.layout.filter((t) => t.id !== id); l.splice(to, 0, d.layout.find((t) => t.id === id)); return save(l); };
-  function handles(t, i) {
-    return h('div', { class: 'handles' }, h('span', { class: 'grip', title: 'Drag to move' }, icon('grip')), h('b', { class: 'grow' }, NAMES[t.id]),
-      iconButton('left', `Move ${NAMES[t.id]} earlier`, () => move(t.id, Math.max(0, i - 1)), { class: 'icon-btn mini' }), iconButton('right', `Move ${NAMES[t.id]} later`, () => move(t.id, i + 1), { class: 'icon-btn mini' }),
-      ['hero', 'meds'].includes(t.id) ? null : segmented({ label: `Size of ${NAMES[t.id]}`, options: [['S', 'S'], ['M', 'M'], ['L', 'L']], value: t.size, onChange: (size) => save(d.layout.map((x) => (x.id === t.id ? { ...x, size } : x))) }),
-      t.id === 'meds' ? null : iconButton('eyeoff', `Hide ${NAMES[t.id]}`, () => save(d.layout.filter((x) => x.id !== t.id)), { class: 'icon-btn mini' }));
-  }
-
-  function box(t) {
-    if (t.id === 'meds') return { el: strip, body: null };
-    if (!boxes.has(t.id)) {
-      const T = TILES[t.id]; const body = h('div', { class: 'body' }); const side = h('span', {});
-      const el = h('section', { class: T.bare ? 'slab bare' : 'card slab', 'data-tile': t.id, 'aria-label': NAMES[t.id] }, T.bare ? null : h('header', {}, h('h2', {}, NAMES[t.id]), side), body);
-      boxes.set(t.id, { el, body, side, keep: {}, sig: null });
-    }
-    return boxes.get(t.id);
-  }
+  const nags = h('div', { class: 'asks' });
+  let d = null; let gone = false; let turn = 0; let asked = '';
+  const { el: strip, stop: stopMeds } = medCard();
+  const board = makeBoard({ id: 'life-today', cards: { ...CARDS, meds: { ...CARDS.meds, el: strip } }, first: FIRST, save: act((l) => life.layout(l)) });
+  const head = h('div', { class: 'row pills today-pills' }, h('button', { class: 'btn small', type: 'button', onclick: () => d && closeOut(d) }, 'Plan tomorrow'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), board.button);
+  const page = h('div', { class: 'life' }, head, nags, board.el);
 
   async function draw() {
     const mine = ++turn;
@@ -251,41 +235,16 @@ export function renderToday(view) {
     try { next = await life.today(); } catch (err) { if (!gone) { fill(page, dateHero(), h('div', { class: 'card', style: { marginTop: '16px' } }, h('p', { class: 'g-msg bad', style: { margin: 0 } }, err.message.replace(/^.*?Error: /, ''))), strip); } return; }
     if (gone || mine !== turn) return;
     d = next;
-    const order = d.layout.map((t, i) => {
-      const b = box(t); const T = TILES[t.id];
-      b.el.dataset.size = ['hero', 'meds'].includes(t.id) ? 'full' : t.size;
-      if (T) {
-        const sig = JSON.stringify(T.part(d));
-        if (sig !== b.sig) { b.sig = sig; swap(b.body, [T.draw(d, b.keep)].flat(Infinity).filter(Boolean)); if (T.actions) fill(b.side, T.actions(d)); }
-      }
-      b.el.querySelector(':scope > .handles')?.remove();
-      b.el.draggable = arranging;
-      if (arranging) b.el.prepend(handles(t, i));
-      return b.el;
-    });
-    if (order.length !== grid.childElementCount || order.some((el, i) => grid.children[i] !== el)) { const f = document.activeElement; grid.replaceChildren(...order); if (grid.contains(f)) f.focus(); }
-    const a = JSON.stringify([d.nags, d.stuck, arranging && d.layout]);
-    if (a !== asked) {
-      asked = a;
-      fill(nags, asks(d).flat(), arranging ? h('div', { class: 'card ask-card' }, h('div', { class: 'grow' }, h('b', {}, 'Arrange your tiles'), h('div', { class: 'small muted' }, 'Drag them, or use the arrows. Medicine always stays.')), d.tiles.filter((id) => !d.layout.some((t) => t.id === id)).map((id) => h('button', { class: 'chip', type: 'button', onclick: () => save([...d.layout, { id, size: 'S' }]) }, icon('plus'), NAMES[id])), h('button', { class: 'btn small primary', type: 'button', onclick: () => { arranging = false; draw(); } }, 'Done')) : null);
-    }
-    foot.hidden = arranging;
-    if (!arrived) { arrived = true; motion.settle(order); }
+    board.update(d, d.layout);
+    const a = JSON.stringify([d.nags, d.stuck]);
+    if (a !== asked) { asked = a; fill(nags, asks(d).flat()); }
   }
 
-  let dragged = null;
-  grid.addEventListener('dragstart', (e) => { dragged = e.target.closest('.slab')?.dataset.tile; e.dataTransfer.effectAllowed = 'move'; });
-  grid.addEventListener('dragover', (e) => { if (dragged) e.preventDefault(); });
-  grid.addEventListener('drop', (e) => { const to = e.target.closest('.slab')?.dataset.tile; if (dragged && to && to !== dragged) { e.preventDefault(); move(dragged, d.layout.findIndex((t) => t.id === to)); } dragged = null; });
   const keys = (e) => { if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea') && !document.querySelector('dialog[open]')) { e.preventDefault(); act(async () => { const w = await life.undo(); toast(w ? `Took back: ${w}.` : 'Nothing to undo.'); })(); } };
   document.addEventListener('keydown', keys);
-
-  const foot = h('div', { class: 'row foot' }, h('button', { class: 'btn small', type: 'button', onclick: () => { arranging = true; draw(); view.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Arrange tiles'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), h('button', { class: 'btn small', type: 'button', onclick: () => d && closeOut(d) }, 'Plan tomorrow'));
-  page.append(foot);
   view.append(page);
   draw();
   const offs = [window.api.onLifeChanged(draw), window.api.onMedsChanged(draw)];
   const timer = setInterval(draw, 30 * 1000); // time passes; a new day appears by itself
-  return () => { gone = true; clearInterval(timer); stopMeds(); offs.forEach((f) => f()); document.removeEventListener('keydown', keys); };
+  return () => { gone = true; clearInterval(timer); stopMeds(); board.stop(); offs.forEach((f) => f()); document.removeEventListener('keydown', keys); };
 }
-

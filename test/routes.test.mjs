@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { canonical, spaceOf, isTraining, resumePath, HOME } from '../src/shared/routes.js';
 
 const OLD = {
-  '#/': '/life/today', '': '/life/today', '#/mix': '/gym/train/mix', '#/checkin': '/gym/train/checkin',
+  '#/': '/life/home', '': '/life/home', '#/mix': '/gym/train/mix', '#/checkin': '/gym/train/checkin',
   '#/marathon': '/gym/train/marathon', '#/playlists': '/gym/train/playlists', '#/playlist/my-list': '/gym/train/playlist/my-list',
   '#/skill/deep-thinking': '/gym/train/skill/deep-thinking', '#/games': '/gym/games', '#/play/stroop': '/gym/play/stroop',
   '#/play/stroop?d=4&seed=k9x2mf': '/gym/play/stroop?d=4&seed=k9x2mf', '#/chess': '/gym/chess', '#/chess/mate-in-2': '/gym/chess/mate-in-2',
@@ -22,6 +22,7 @@ test('routes: new links are stable', () => {
   for (const to of Object.values(OLD)) assert.equal(canonical(`#${to}`), to);
   assert.equal(canonical('#/gym'), HOME.gym);
   assert.equal(canonical('#/life'), HOME.life);
+  assert.deepEqual(HOME, { life: '/life/home', gym: '/gym/home' });
 });
 
 test('routes: spaces, training pages and what is reopened', () => {

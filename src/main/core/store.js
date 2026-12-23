@@ -2,7 +2,9 @@
 const path = require('path');
 const { readJson, writeJson } = require('./json-file');
 
-const THEMES = ['night', 'dusk', 'forest', 'sand'];
+const { LOOK, cleanLook, cleanNav, cleanBoards, cleanSetups } = require('../../shared/look.js');
+
+const THEMES = ['night', 'dusk', 'forest', 'sand', 'day'];
 const GLASS = ['auto', 'full', 'balanced', 'off'];
 const SOUNDS = ['chime', 'bell', 'marimba', 'soft', 'none'];
 const DIFFICULTY_MODES = ['adaptive', 'easy', 'medium', 'hard', 'expert'];
@@ -14,6 +16,10 @@ const HABIT_DEFAULTS = 2;
 const DEFAULTS = {
   theme: 'night',
   glass: 'auto', // auto | full | balanced | off
+  look: { ...LOOK }, // accents, background, clarity, corners, spacing, size, type
+  nav: cleanNav({}), // the order of each bar, and what's hidden
+  boards: {}, // where the cards are: { 'life-home': [{ id, w, h }], ... }; Today's is in life.db
+  setups: [], // everything above under a name
   sessionMinutes: 10, // Daily Mix length
   difficultyBias: 0, // -2 (easier) .. +2 (harder); shifts the target success rate
   wordLanguage: 'en', // Spanish arrives later
@@ -89,6 +95,10 @@ function sanitize(partial) {
     if (!(k in DEFAULTS)) continue;
     switch (k) {
       case 'glass': if (GLASS.includes(v)) out[k] = v; break;
+      case 'look': out[k] = v; break; // merged with what's there in set()
+      case 'nav': out[k] = cleanNav(v); break;
+      case 'boards': out[k] = cleanBoards(v); break;
+      case 'setups': out[k] = cleanSetups(v, THEMES); break;
       case 'theme': if (THEMES.includes(v)) out[k] = v; break;
       case 'sessionMinutes': out[k] = clampInt(v, 3, 60); break;
       case 'difficultyBias': out[k] = clampInt(v, -2, 2); break;
@@ -179,6 +189,7 @@ class Store {
     this.file = dir ? path.join(dir, 'settings.json') : null;
     const raw = readJson(this.file, {});
     const saved = sanitize(raw);
+    if (saved.look) saved.look = cleanLook(saved.look);
     // settings from 1.0 had one reminder time
     if (!raw.reminderTimes && raw.dailyReminder && saved.dailyReminderTime) saved.reminderTimes = [saved.dailyReminderTime];
     const migrate = Object.keys(raw).length > 0 && (Number(raw.habitDefaults) || 0) < HABIT_DEFAULTS;
@@ -202,6 +213,8 @@ class Store {
   set(partial) {
     const clean = sanitize(partial);
     if (clean.providers) clean.providers = { ...this.data.providers, ...pickBooleans(partial.providers) };
+    if (clean.look) clean.look = cleanLook(clean.look, this.data.look);
+    if (clean.boards) clean.boards = { ...this.data.boards, ...clean.boards };
     this.data = { ...this.data, ...clean };
     writeJson(this.file, this.data);
     return this.get();

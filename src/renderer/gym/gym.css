@@ -21,7 +21,7 @@
 .checkin-slots .slot.done { color: var(--ok); }
 .checkin-slots .slot.due { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
 
-.page.wide { max-width: 1240px; }
+.page.wide { max-width: 1480px; }
 .game-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .game-filter input { flex: 1 1 200px; max-width: 300px; }
 .game-filter .btn svg { width: 16px; height: 16px; }

@@ -7,7 +7,8 @@
 
 /* see-through, so the glass behind shows; a frame is only transparent when both colour schemes match */
 :root { color-scheme: dark; }
-:root[data-theme="sand"] { color-scheme: light; }
+:root[data-theme="day"] { --paper: #f7f8fa; --chrome: #e6e9ee; --chrome-text: #1b2230; --line: rgba(30,45,70,0.16); }
+:root[data-theme="day"], :root[data-theme="sand"] { color-scheme: light; }
 html, body { margin: 0; background: transparent; color: var(--chrome-text);
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; font-size: 13px; }
 .hidden { display: none !important; }
