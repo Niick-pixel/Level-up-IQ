@@ -116,6 +116,16 @@ import { meta as rhythmTap } from './rhythm-tap/logic.js';
 import { meta as hueSort } from './hue-sort/logic.js';
 import { meta as doubleTask } from './double-task/logic.js';
 import { meta as countCrowd } from './count-crowd/logic.js';
+import { meta as wordSearch } from './word-search/logic.js';
+import { meta as spellingHive } from './spelling-hive/logic.js';
+import { meta as letterGrid } from './letter-grid/logic.js';
+import { meta as hangman } from './hangman/logic.js';
+import { meta as wordGroups } from './word-groups/logic.js';
+import { meta as synonymSprint } from './synonym-sprint/logic.js';
+import { meta as sentenceScramble } from './sentence-scramble/logic.js';
+import { meta as idioms } from './idioms/logic.js';
+import { meta as spotTypo } from './spot-typo/logic.js';
+import { meta as spanishPairs } from './spanish-pairs/logic.js';
 import { TATHAM } from './tatham/logic.js';
 
 const G = (meta, load) => ({ meta, load });
@@ -206,6 +216,16 @@ export const GAMES = [
   G(crossword, () => import('./crossword/index.js')),
   G(etymology, () => import('./etymology/index.js')),
   G(remoteAssociates, () => import('./remote-associates/index.js')),
+  G(wordSearch, () => import('./word-search/index.js')),
+  G(spellingHive, () => import('./spelling-hive/index.js')),
+  G(letterGrid, () => import('./letter-grid/index.js')),
+  G(hangman, () => import('./hangman/index.js')),
+  G(wordGroups, () => import('./word-groups/index.js')),
+  G(synonymSprint, () => import('./synonym-sprint/index.js')),
+  G(sentenceScramble, () => import('./sentence-scramble/index.js')),
+  G(idioms, () => import('./idioms/index.js')),
+  G(spotTypo, () => import('./spot-typo/index.js')),
+  G(spanishPairs, () => import('./spanish-pairs/index.js')),
   // spatial
   G(mentalRotation, () => import('./mental-rotation/index.js')),
   G(fifteen, () => import('./fifteen/index.js')),

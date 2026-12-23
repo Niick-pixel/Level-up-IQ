@@ -12,6 +12,8 @@
 //   key(p, s, name) → state                              arrows for games without a cursor
 //   solved(p, s) → bool, over?(p, s) → text when stuck, wrong?(p, s) → cells to mark
 //   answer?(p) → state               shown by "Show solution"
+//   lost(p, s) → text                the game is over and lost
+//   once: true                       no undo and no start over (guessing games)
 //   best?(p) → fewest moves; otherwise par(p) → seconds
 import { h, fill } from '../../../ui/dom.js';
 import { clock, clamp01 } from './common.js';
@@ -49,10 +51,10 @@ export function puzzleGame(G) {
       const pad = n ? h('div', { class: 'pz-pad' }, Array.from({ length: n + 1 }, (_, k) => btn(k === n ? 'Clear' : String(k + 1), () => act(G.digit(p, s, cur, k === n ? 0 : k + 1))))) : null;
       const note = h('div', { class: 'pz-note' }); const extra = h('div', { class: 'row pz-extra' });
       const giveUp = G.answer ? null : btn('Give up', () => { if (!done && ctx.hints.lockedFor() <= 0) finish(false, 'Not this time.'); });
-      root.append(h('div', { class: 'g-center pz' }, note, board, pad, extra, h('div', { class: 'row pz-tools' }, undo, again, check, show, giveUp, count), msg));
+      root.append(h('div', { class: 'g-center pz' }, note, board, pad, extra, h('div', { class: 'row pz-tools' }, G.once ? null : undo, G.once ? null : again, check, show, giveUp, count), msg));
       const say = (t, cls = '') => { msg.textContent = t || ''; msg.className = `g-msg ${cls}`; };
-      const act = (next) => { if (done || paused || !next || next === s) return; past.push(s); s = next; marks.clear(); say(''); draw(); if (G.solved(p, s)) finish(true, G.won?.(p, s, past.length) || 'Solved!'); else { const stuck = G.over?.(p, s); if (stuck) say(stuck, 'bad'); } };
-      function back() { if (done || !past.length) return; s = past.pop(); marks.clear(); say(''); draw(); }
+      const act = (next) => { if (done || paused || !next || next === s) return; past.push(s); s = next; marks.clear(); say(''); draw(); if (G.solved(p, s)) finish(true, G.won?.(p, s, past.length) || 'Solved!'); else if (G.lost?.(p, s)) { const last = G.answer?.(p); if (last) s = last; finish(false, G.lost(p, s) || 'Not this time.'); } else { const stuck = G.over?.(p, s); if (stuck) say(stuck, 'bad'); } };
+      function back() { if (done || G.once || !past.length) return; s = past.pop(); marks.clear(); say(''); draw(); }
       function preview(a, b) { const box = new Set(boxCells(cols, a, b)); cells.forEach((c, i) => c.classList.toggle('pre', box.has(i))); }
       function draw() {
         cells.forEach((el, i) => {

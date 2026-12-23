@@ -1,0 +1,22 @@
+// Find as many words as you can: type them, or click letters. For Spelling hive and Letter grid.
+//   load() → data, make(rng, d, data) → p, with p.goal (words) and p.seconds (0: no clock)
+//   draw(p, word, add(letter, index)) → node     the letters; word: what is typed so far
+//   judge(p, word) → '' or why it doesn't count, points(word) → n, missed(p, found) → words shown at the end
+import { h, fill } from '../../../ui/dom.js';
+import { clock } from './common.js';
+
+export function wordHunt({ meta, load, make, draw, judge, points = () => 1, missed, tools }) {
+  return { meta, start(root, ctx) {
+    const d = ctx.difficulty; const time = clock(); let p = null; let word = ''; let path = []; let paused = false; let over = false; let tick = 0; let end = 0; const found = [];
+    const note = h('div', { class: 'pz-note' }); const typed = h('div', { class: 'wh-word', 'aria-live': 'polite' }); const letters = h('div', { class: 'wh-letters' }); const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' }); const list = h('div', { class: 'wh-found' }); const row = h('div', { class: 'row' }); root.append(h('div', { class: 'g-center wh' }, note, h('div', { class: 'wh-main' }, h('div', { class: 'wh-play' }, typed, letters, row), h('div', { class: 'wh-side' }, list)), msg));
+    const say = (t, c = '') => { msg.textContent = t; msg.className = `g-msg ${c}`; }; const add = (c, i) => { if (over || paused) return; word += c; path.push(i); show(); }; const back = () => { word = word.slice(0, -1); path.pop(); show(); };
+    const show = () => { typed.textContent = word.toUpperCase() || ' '; fill(letters, draw(p, word, add, path)); const left = p.seconds ? Math.max(0, Math.ceil(p.seconds - time.ms() / 1000)) : null; note.textContent = `${found.length} of ${p.goal} words${left === null ? '' : ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}`; };
+    const send = () => { if (!word || over) return; const why = found.includes(word) ? 'You already have that one.' : judge(p, word); if (why) say(why, 'bad'); else { found.push(word); list.prepend(h('span', { class: 'chip' }, word)); say(points(word) > 2 ? 'Great word!' : 'Yes!', 'ok'); } word = ''; path = []; if (found.length >= p.goal) finish(); else show(); };
+    function finish() { if (over) return; over = true; clearInterval(tick); time.pause(); word = ''; show(); const rest = missed(p, found); say(`${found.length} words${found.length >= p.goal ? ': goal reached!' : '.'}${rest.length ? ` There was also: ${rest.slice(0, 8).join(', ')}.` : ''}`, found.length >= p.goal ? 'ok' : ''); fill(row, h('button', { type: 'button', class: 'btn primary', onclick: done }, 'Continue')); row.firstChild.focus(); end = setTimeout(done, 12000); }
+    let sent = false; function done() { if (sent) return; sent = true; clearTimeout(end); const share = Math.min(1, found.length / p.goal); ctx.onFinish({ score: Math.round(found.reduce((a, w) => a + points(w), 0) * 12 * (1 + d / 5)), accuracy: share, performance: share, timeMs: time.ms(), difficulty: d }); }
+    const onKey = (e) => { if (paused || over || !p || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return; const k = e.key.toLowerCase(); if (/^[a-z]$/.test(k)) { e.preventDefault(); if (word.length < 16) { word += k; path = []; show(); } } else if (e.key === 'Backspace') { e.preventDefault(); back(); } else if (e.key === 'Enter' && !(e.target.closest?.('button') && !word)) { e.preventDefault(); send(); } };
+    Promise.resolve(load?.()).then((data) => { if (over) return; p = make(ctx.rng, d, data); fill(row, h('button', { type: 'button', class: 'btn', onclick: back }, 'Delete'), tools?.(p, () => { if (!over) show(); }), h('button', { type: 'button', class: 'btn primary', onclick: send }, 'Enter'), h('button', { type: 'button', class: 'btn', onclick: () => { if (ctx.hints.lockedFor() > 0) say(`Give it ${Math.ceil(ctx.hints.lockedFor() / 1000)} more seconds.`); else finish(); } }, 'I’m done')); show(); tick = setInterval(() => { if (paused || over) return; show(); if (p.seconds && time.ms() / 1000 >= p.seconds) finish(); }, 500); }).catch(() => say('The word list could not be read.', 'bad'));
+    document.addEventListener('keydown', onKey);
+    return { pause() { paused = true; time.pause(); root.style.visibility = 'hidden'; }, resume() { paused = false; if (!over) time.resume(); root.style.visibility = ''; }, destroy() { over = true; sent = true; clearInterval(tick); clearTimeout(end); document.removeEventListener('keydown', onKey); } };
+  } };
+}
