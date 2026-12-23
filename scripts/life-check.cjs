@@ -2,15 +2,19 @@
 // PART=1 is Today, Week and quick capture; PART=2 is Year, Maps, Notes, search and Me;
 // PART=3 is Gym's own pages, and phone backup against a small server that stands in for ntfy.
 // PART=4 is what 2.2 added: Home, arranging cards, Calendar, Focus, goal paths, the Now panel, settings and looks.
+// PART=5 is the morning check-in, and turning pages.
 // LIFE_OUT=folder for screenshots, SIZE=1920x1080, THEME=sand
 const { app, BrowserWindow } = require('electron'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const OUT = process.env.LIFE_OUT || path.join(__dirname, '..', 'smoke', 'life'); fs.mkdirSync(OUT, { recursive: true });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgt-')); app.setPath('userData', dir); const set = app.setPath.bind(app); app.setPath = (n, p) => (n === 'userData' ? undefined : set(n, p));
 if (process.env.PART > '1') require('electron').globalShortcut.register = () => false; // another part, running at the same time, owns it
 const [W, H] = (process.env.SIZE || '1280x820').split('x').map(Number);
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, knowsName: true, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night' }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, morningCheckin: process.env.PART === '5', knowsName: true, windowBounds: { x: 0, y: 0, width: W, height: H }, theme: process.env.THEME || 'night' }));
 if (process.env.PART === '3' && process.platform === 'linux') Object.assign(require('electron').safeStorage, { isEncryptionAvailable: () => true, encryptString: (x) => Buffer.from(x).reverse(), decryptString: (b) => Buffer.from(b).reverse().toString() }); // no keyring on a build machine
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let good = 0; const PART = process.env.PART;
+if (process.env.PART === '5') { // the check-in, at any hour of the day the check happens to run
+  const { Morning } = require('../src/main/life/morning.js'); Morning.prototype.due = function due() { return Boolean(global.itIsMorning) && this.life.getSetting('morning', {}).done !== this.day.today(); };
+}
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 80000);
 let started = false;
 app.on('browser-window-created', (_e, win) => { win.webContents.on('console-message', (m) => { if (m.level === 'error' || m.level === 'warning') { console.log('page:', m.message); bad++; } }); if (started || ['Medicine', 'Quick capture'].includes(win.getTitle())) return; started = true; win.webContents.once('did-finish-load', () => go(win).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
@@ -27,7 +31,7 @@ async function go(win) {
     await l.addItem('Fix the shelf'); await l.addItem('Comprar flores'); await l.top(t, 1, { text: 'Finish the report' }); await l.metric(t, 'water', 3);
     for (let i = 0; i < 7; i++) await l.metric(day(-i), 'sleep_min', 390 + ((i * 47) % 120)); await l.addMetric(t, 'move_min', 15); await l.metric(t, 'mood', 4); await l.addCounter('No scrolling in bed'); await l.addBook({ title: 'A long book', pages: 400 }); await l.line(day(-1), 'Rain all day, and it was fine.'); await l.word(new Date().getFullYear(), 'Steady'); await l.saveGoal(new Date().getFullYear(), { title: 'Learn the piano', nextAction: 'Book a first lesson' });
     await api.meds.save({ active: true, name: 'Sample', strength: '10 mg', schedule: { kind: 'daily', times: ['23:58'], amount: '1 tablet', instructions: 'with food', valid_from: t } }); return 1; })()`);
-  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks }[PART] || dayAndWeek)();
+  await ({ 1: dayAndWeek, 2: yearAndMore, 3: gymAndPhone, 4: homeAndLooks, 5: morning }[PART] || dayAndWeek)();
   console.log(`done: ${good} good, ${bad} bad`);
 
   async function gymAndPhone() {
@@ -53,10 +57,10 @@ async function go(win) {
     ok('asks once about the check-ins', await click('Just one')); await wait(400); ok('and keeps the answer', await js('api.getSettings().then((s) => s.checkinCountAsked && s.reminderTimes.length === 1 && !document.querySelector(".ask-count"))'));
     await click('Start today'); await wait(900); ok('the big button starts training at once', await js('Boolean(document.querySelector(".play-stage"))')); await shot('train-go');
     // --- Games
-    await at('#/gym/play/nim'); await at('#/games'); ok('93 games with covers', await js('document.querySelectorAll(".game-grid .game-card svg.cover").length === 93')); await shot('games');
-    await js('document.querySelector(".game-grid .fav").click()'); await wait(400); ok('favourites are kept', await js('api.getSettings().then((s) => s.favourites.length === 1 && [...document.querySelectorAll("h2")].some((x) => x.textContent === "Favourites"))'));
-    await js('(() => { const [, l, m] = document.querySelectorAll(".game-filter select"); l.value = "quick"; l.dispatchEvent(new Event("change")); m.value = "awake"; m.dispatchEvent(new Event("change")); })()'); await wait(200); await shot('games-filtered');
-    ok('filters narrow it down', await js('(() => { const n = document.querySelectorAll(".game-card").length; return n > 2 && n < 20 && document.querySelector("#view .muted[role=status]").textContent === n + " of 93 games"; })()'));
+    await at('#/gym/play/nim'); await at('#/games'); ok('93 games with covers', await js('/^93 of 93 games$/.test(document.querySelector(".page-head [role=status]").textContent) && document.querySelectorAll(".shelf .game-card svg.cover").length > 11 && !document.querySelector(".pager").hidden')); await shot('games');
+    await js('document.querySelector(".shelf .fav").click()'); await wait(400); ok('favourites are kept', await js('api.getSettings().then((s) => s.favourites.length === 1 && [...document.querySelectorAll(".game-tabs button")].some((x) => x.textContent === "Favourites 1"))'));
+    await js('(() => { const [l, m] = document.querySelectorAll(".game-filter select"); l.value = "quick"; l.dispatchEvent(new Event("change")); m.value = "awake"; m.dispatchEvent(new Event("change")); })()'); await wait(200); await shot('games-filtered');
+    ok('filters narrow it down', await js('(() => { const n = document.querySelectorAll(".game-card").length; return n > 2 && n < 25 && document.querySelector(".page-head [role=status]").textContent === n + " of 93 games"; })()'));
     await at('#/gym/train'); ok('continue where you left off', await js('/Nim/.test(document.querySelector(".train-three").innerText)'));
     await at('#/chess'); await shot('chess'); ok('Chess has the Academy, puzzles and Stockfish', await js('/Today’s puzzles[\\s\\S]*Play Stockfish[\\s\\S]*Chess Academy/.test(document.getElementById("view").innerText)'));
     await js('document.querySelector(".chess-ways a").click()'); await wait(700); ok('today’s puzzles open', await js('/seed=daily-/.test(location.hash) && Boolean(document.querySelector(".play-stage"))'));
@@ -84,7 +88,7 @@ async function go(win) {
   await js('[...document.querySelectorAll(".today-pills .btn")][2].click()'); await wait(500); await shot('arrange');
   await js('api.life.today().then((d) => api.life.layout(d.tiles.map((id) => ({ id, size: ["plan"].includes(id) ? "L" : "S" }))))'); await wait(300); await js('[...document.querySelectorAll(".ask-card .btn.primary")].at(-1).click()'); await wait(600);
   ok('all fourteen tiles', await js('document.querySelectorAll(".slab").length === 14')); await shot('all'); await js('document.getElementById("view").scrollTop = 620; 0'); await wait(400); await shot('all-2');
-  ok('no two tiles overlap', await js(`(() => { const r = [...document.querySelectorAll('.slab')].map((e) => e.getBoundingClientRect()); return r.every((a, i) => a.width > 150 && r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()`));
+  ok('no two tiles overlap', await js(`(() => { const r = [...document.querySelectorAll('.slab:not(.away)')].map((e) => e.getBoundingClientRect()); return r.every((a, i) => a.width > 150 && r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()`));
   ok('nothing scrolls sideways', await js('document.getElementById("view").scrollWidth <= innerWidth'));
   ok('at most six glass surfaces', await js('[...document.querySelectorAll(".lens, .frost")].length <= 6'));
   // --- week: mouse, keyboard, repeating plans
@@ -156,7 +160,7 @@ async function go(win) {
     const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(800)); const middle = (sel) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width, r.height]; })()`);
     const press = (text, where = '#view') => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' :is(button, a)')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)})); b?.click(); return Boolean(b); })()`);
     const drag = async (x, y, x2, y2) => { mouse('mouseMove', x, y); mouse('mouseDown', x, y); for (let i = 1; i <= 8; i++) { mouse('mouseMove', x + ((x2 - x) * i) / 8, y + ((y2 - y) * i) / 8); await wait(45); } mouse('mouseUp', x2, y2); await wait(500); };
-    const apart = () => js(`(() => { const r = [...document.querySelectorAll('.slab')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); return r.every((a, i) => a.width > 150 && r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()`);
+    const apart = () => js(`(() => { const r = [...document.querySelectorAll('.slab:not(.away)')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect()); return r.every((a, i) => a.width > 150 && r.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); })()`);
     const fits = () => js(`[...document.querySelectorAll('.slab .kpi')].every((e) => e.scrollHeight <= e.clientHeight + 1 && e.parentNode.scrollHeight <= e.parentNode.clientHeight + 1)`);
     // --- Home
     await at('#/life/home'); await shot('home'); ok('Life opens on Home', await js('document.querySelectorAll(".slab").length === 11 && /Walk/.test(document.getElementById("view").innerText)'));
@@ -164,8 +168,8 @@ async function go(win) {
     await js('document.querySelector("[data-tile=water] [aria-label=\\"One more glass\\"]").click()'); await wait(500); ok('a number changes at once', await js('/^4/.test(document.querySelector("[data-tile=water] .figure").textContent)'));
     await press('Customize'); await wait(500); await shot('home-edit'); const ids = () => js('api.getSettings().then((s) => (s.boards["life-home"] || []).map((c) => [c.id, c.w, c.h]))');
     const a = await middle('[data-tile=done] .handles b'); const b = await middle('[data-tile=water]'); await drag(a[0], a[1], b[0] + 30, b[1]); const moved = (await ids()).map((x) => x[0]); ok(`dragging moves a card (${moved.slice(0, 4)})`, moved.indexOf('done') === 2);
-    const z = await middle('[data-tile=sleep] .sizer'); await drag(z[0], z[1], z[0] + 170, z[1] + 84); const sized = (await ids()).find((x) => x[0] === 'sleep'); const narrow = await js('getComputedStyle(document.querySelector(".slab")).getPropertyValue("--narrow").trim() === "1"'); ok(`its corner resizes it (${sized}${narrow ? ', a narrow window only changes the height' : ''})`, (narrow || sized[1] > 5) && sized[2] > 4); ok('and still nothing overlaps', await apart());
-    await js('document.querySelector("[data-tile=streaks] .sizer").focus()'); win.focus(); await key('Right'); await wait(300); ok('the arrow keys resize it too', (await ids()).find((x) => x[0] === 'streaks')[1] === 6 && await js('/Habit by habit/.test(document.activeElement.getAttribute("aria-label"))'));
+    const z = await middle('[data-tile=sleep] .sizer'); await drag(z[0], z[1], z[0] + 170, z[1] + 84); const sized = (await ids()).find((x) => x[0] === 'sleep'); const narrow = await js('document.querySelector(".tiles").clientWidth <= 1080'); ok(`its corner resizes it (${sized}${narrow ? ', a narrow window only changes the height' : ''})`, (narrow || sized[1] > 5) && sized[2] > 4); ok('and still nothing overlaps', await apart());
+    await js('document.querySelector("[data-tile=water] .sizer").focus()'); win.focus(); await key('Right'); await wait(300); ok('the arrow keys resize it too', (await ids()).find((x) => x[0] === 'water')[1] === 6 && await js('/Water/.test(document.activeElement.getAttribute("aria-label"))'));
     await js('document.querySelector("[aria-label=\\"Hide Goals\\"]").click()'); await wait(300); ok('hidden', !(await ids()).some((x) => x[0] === 'goals') && await press('What affects what', '.board-panel')); await wait(400); ok('and another one added', (await ids()).at(-1)[0] === 'affects'); await press('Done', '.board-panel');
     await at('#/life/week'); await at('#/life/home'); ok('the page stays the way you left it', await js('document.querySelectorAll("[data-tile=goals]").length === 0 && document.querySelectorAll("[data-tile=affects]").length === 1')); await shot('home-mine');
     // --- Calendar
@@ -191,5 +195,22 @@ async function go(win) {
     await js('(() => { const i = document.querySelector("[aria-label=\\"Name this setup\\"]"); i.value = "Mine"; i.form.requestSubmit(); })()'); await wait(400); await press('Reset the look'); await wait(400); ok('back to the theme’s', await js('document.documentElement.style.getPropertyValue("--accent") === ""')); await press('Use it'); await wait(500); ok('a saved setup comes back', await js('api.getSettings().then((s) => s.look.accentLife === "#4cc9e0")')); await shot('settings-personal');
     await press('Bar and pages'); await wait(200); await js('document.querySelector("[aria-label=\\"Show Maps\\"]").click()'); await wait(400); ok('a page leaves the bar', await js('![...document.querySelectorAll("#view, .bar a")].some((x) => x.dataset?.nav === "maps")')); ok('Home, Today and Meds can’t be hidden', await js('!document.querySelector("[aria-label=\\"Show Meds\\"], [aria-label=\\"Show Today\\"]")')); await js('document.querySelector("[aria-label=\\"Show Maps\\"]").click()'); await wait(200);
     await press('Appearance'); await wait(200); await js('(() => { const i = document.querySelector("[aria-label=\\"Clear glass\\"]"); i.value = 10; i.dispatchEvent(new Event("input")); })()'); ok('the glass changes while you drag', await js('Number(document.documentElement.style.getPropertyValue("--lens-dim").match(/[\\d.]+(?=\\))/)[0]) > 0.5')); await press('Done'); await wait(700); ok('Done goes back, and a change you didn’t keep is undone', await js('/goal/.test(location.hash) && Number(document.documentElement.style.getPropertyValue("--lens-dim").match(/[\\d.]+(?=\\))/)[0]) < 0.5'));
+  }
+
+  async function morning() {
+    const at = (hash) => js(`location.hash = ${JSON.stringify(hash)}; 0`).then(() => wait(700)); const press = (text, where = '#view') => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(where)} + ' button')].find((x) => x.textContent.trim().startsWith(${JSON.stringify(text)})); b?.click(); return Boolean(b); })()`);
+    const hash = () => js('location.hash'); const fits = () => js('(() => { const v = document.getElementById("view"); return v.scrollHeight <= v.clientHeight + 1 && v.scrollWidth <= v.clientWidth + 1; })()');
+    global.itIsMorning = true; await at('#/gym/home'); ok('it never opens in Gym', await hash() === '#/gym/home'); win.focus(); await wait(200);
+    await at('#/life/home'); await wait(500); ok(`it opens in Life (${await hash()})`, await hash() === '#/life/morning'); await shot('morning'); ok('on one screen', await fits());
+    await js('document.querySelector("[aria-label=\\"Mood: Great\\"]").click()'); await wait(300); await js('document.querySelector("[aria-label=\\"7 h of sleep\\"]")?.click()'); await wait(300); ok('how you are is kept at once', await js('api.life.today().then((d) => d.mood === 5 && d.sleep === 420)'));
+    await press('Exercise', '.m-menu'); await press('Read', '.m-menu'); await press('Send the form', '.m-menu'); await wait(200); ok('picks show in the day', await js('document.querySelectorAll(".m-plan .mine").length === 3 && /^3 picked/.test(document.querySelector(".m-day [role=status]").textContent)'));
+    await press('Something else'); await wait(300); await js('(() => { const i = document.querySelector("dialog input"); i.value = "Water the plants"; i.form.requestSubmit(); })()'); await wait(500); ok('your own joins the menu, picked', await js('/^4 picked/.test(document.querySelector(".m-day [role=status]").textContent) && [...document.querySelectorAll(".m-menu [aria-pressed=true]")].some((x) => /Water the plants/.test(x.textContent))'));
+    await js('document.querySelector(".m-habits [role=checkbox][aria-checked=false], .m-habits input:not(:checked), .m-habits [aria-pressed=false]")?.click()'); await wait(400); await shot('morning-picked'); ok('still on one screen', await fits());
+    await at('#/life/week'); await at('#/life/morning'); ok('what you picked waits for you', await js('/^4 picked/.test(document.querySelector(".m-day [role=status]").textContent)'));
+    await press('Start my day'); await wait(900); ok('and becomes today’s plan', await hash() === '#/life/today' && await js('api.life.today().then((d) => ["Exercise", "Read", "Send the form", "Water the plants"].every((t) => d.plans.filter((p) => p.title === t).length === 1))'));
+    await at('#/life/home'); await wait(400); ok('it doesn’t open twice', await hash() === '#/life/home');
+    // --- pages
+    const dots = () => js('document.querySelectorAll(".pager:not([hidden]) .dots-row button").length'); const n = await dots(); ok(`Home turns pages in a small window (${n})`, n > 1); await key('PageDown'); await wait(500);
+    ok('Page Down turns one', await js('[...document.querySelectorAll(".dots-row button")].findIndex((x) => x.getAttribute("aria-current")) === 1')); ok('what’s on another page can’t be reached by accident', await js('[...document.querySelectorAll(".slab.away")].length > 0 && [...document.querySelectorAll(".slab.away")].every((x) => getComputedStyle(x).display === "none")')); await shot('page-2');
   }
 }

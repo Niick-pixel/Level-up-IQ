@@ -55,3 +55,26 @@ export function cleanSetups(v, themes) {
 /** Moves or resizes one card and returns a new list. */
 export const moveCard = (list, id, to) => { const c = list.find((x) => x.id === id); if (!c) return list; const rest = list.filter((x) => x.id !== id); rest.splice(Math.max(0, Math.min(rest.length, to)), 0, c); return rest; };
 export const sizeCard = (list, id, patch) => cleanBoard(list.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+
+/**
+ * Places cards on pages that never scroll. Each card goes to the highest free spot, in order; a card
+ * that doesn't fit any more starts the next page. cards: [{ id, w, h }], h in rows.
+ * → [{ rows, cards: [{ id, x, y, w, h }] }]
+ */
+export function pageOut(cards, budget) {
+  const pages = []; let page = null; let top = [];
+  const open = () => { page = { rows: 0, cards: [] }; top = Array(COLS).fill(0); pages.push(page); };
+  for (const c of cards) {
+    const w = Math.min(COLS, c.w); let h = Math.max(1, Math.min(budget, c.h));
+    const spot = () => { let best = null; for (let x = 0; x + w <= COLS; x++) { const y = Math.max(...top.slice(x, x + w)); if (!best || y < best.y) best = { x, y }; } return best; };
+    if (!page) open();
+    let at = spot();
+    const left = budget - at.y;
+    if (h > left && c.h >= 10 && left >= Math.max(6, c.min || c.h / 2)) h = left; // a tall card gives up some height rather than leave half a page empty
+    if (at.y + h > budget) { open(); at = spot(); }
+    top.fill(at.y + h, at.x, at.x + w);
+    page.cards.push({ id: c.id, ...at, w, h });
+    page.rows = Math.max(page.rows, at.y + h);
+  }
+  return pages;
+}

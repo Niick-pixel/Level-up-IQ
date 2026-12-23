@@ -78,3 +78,14 @@ export function icon(name, cls = '') {
   }
   return s;
 }
+
+/** The logo: a ring, 40 percent lit. */
+export function logo() {
+  const s = icon('', 'logo'); const C = 2 * Math.PI * 8.6;
+  for (const [cls, dash] of [['track', ''], ['lit', `${C * 0.4} ${C}`]]) {
+    const c = document.createElementNS(NS, 'circle');
+    for (const [k, v] of Object.entries({ cx: 12, cy: 12, r: 8.6, class: cls, transform: 'rotate(-90 12 12)', ...(dash && { 'stroke-dasharray': dash }) })) c.setAttribute(k, v);
+    s.append(c);
+  }
+  return s;
+}

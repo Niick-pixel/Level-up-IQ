@@ -1,5 +1,5 @@
 /* Maps, Notes and Me. */
-.maps { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; height: calc(100vh - 100px); min-height: 480px; }
+.maps { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
 .map-title { margin: 0; font-size: 34px; } .map-head { gap: 14px; }
 .map-card { position: relative; padding: 0; overflow: hidden; min-height: 0; }
 .map-stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; outline-offset: -3px; }
@@ -22,7 +22,7 @@
 textarea.map-edit { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100% + 12px, 210px); min-height: 0; resize: none; overflow: hidden; padding: 8px 12px; border-radius: 12px; font-size: 15px; text-align: inherit; cursor: text; user-select: text; background: var(--solid); color: var(--text); }
 .map-tools { position: absolute; left: 14px; bottom: 14px; gap: 8px; } .maps > p { margin: 0; }
 
-.notes { display: grid; grid-template-columns: 300px 1fr; gap: 14px; height: calc(100vh - 100px); min-height: 440px; }
+.notes { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
 .notes aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .note-tags { max-height: 68px; overflow: hidden; } .note-tags:empty { display: none; }
 .note-list { overflow-y: auto; flex: 1; display: grid; gap: 4px; align-content: start; padding: 3px; }

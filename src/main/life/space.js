@@ -5,6 +5,7 @@ const { Notes } = require('./notes');
 const { Maps } = require('./maps');
 const { Goals } = require('./goals');
 const { Focus } = require('./focus');
+const { Morning } = require('./morning');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
@@ -29,6 +30,7 @@ class LifeSpace {
     this.maps = new Maps(life, { now });
     this.goals = new Goals(life, this.plans, { now });
     this.focus = new Focus(life, { now, onTime: (s) => { this.changed(); onFocusTime(s); }, complete: (s) => this.#focusDone(s) });
+    this.morning = new Morning(life, { plans: this.plans, day: this.day, me: () => this.me(), now });
     this.version = 0;
   }
 

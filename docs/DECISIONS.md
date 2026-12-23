@@ -128,3 +128,14 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Settings is a page, not a dialog**, so the back button, links to a section and small windows all work. *Done* goes back to where you were.
 - **In a narrow window cards take half or the full width.** Your widths come back when it's wide again.
 - **Tests changed on purpose:** `routes.test.mjs` (the start page is Home), `life-data.test.mjs` (tiles have a width and height instead of S, M and L), and the in-app checks for the same reasons.
+
+## 2.3: a morning check-in and no scrolling
+
+- **What may still scroll, inside its own box:** text you read or write, lists you search in, the hours of the week, and lists inside a card. Shrinking them until they fit would make them unreadable. `scripts/fit-check.cjs` holds the exact list, and opens every page and game at 1920×1040 and 1366×728.
+- **What doesn't fit gets a next page, never smaller text.** Only games and training pages are scaled, and never below 60 %.
+- **In windows smaller than 1366×728** a card's content can still scroll a little.
+- **The check-in opens in Life, between 04:00 and 17:00, once a day.** It never pulls you out of Gym, a dialog or another page. Skipping counts as done.
+- **It never plans in the past or over something else.** When a part of the day is full, the thing gets no time, and it says so.
+- **Doses are shown there as a reminder only.** The alarm doesn't know the check-in exists.
+- **Doing it twice doesn't plan anything twice.**
+- **Checks changed on purpose:** the Life check and the smoke check look only at cards on the current page, find favourites in a tab, and resize a card on the first page.

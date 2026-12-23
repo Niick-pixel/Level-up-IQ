@@ -66,21 +66,24 @@ const CARDS = {
     return h('a', { class: `goal-mini ${g.done_at ? 'done' : ''}`, href: `#/life/year/goal/${g.id}` }, h('span', { class: 'row', style: { justifyContent: 'space-between', flexWrap: 'nowrap' } }, h('b', {}, g.title), h('span', { class: 'figure' }, g.done_at || p?.total ? `${Math.round(at * 100)} %` : '')), h('span', { class: 'meter' }, h('div', { style: { width: `${at * 100}%` } })), h('span', { class: 'small muted' }, g.done_at ? 'Reached' : p?.total ? `${p.done} of ${plural(p.total, 'step')}` : 'No path yet. Split it into months')); })) : [h('p', { class: 'muted' }, 'What would make this a good year?'), h('a', { class: 'btn small', href: '#/life/year' }, 'Set a goal')]) },
   heat: { name: 'Last 20 weeks', w: 10, h: 6, part: (d) => [d.date, last(d, 146)], draw(d) { const from = addDays(weekStart(d.date), -19 * 7); const days = Array.from({ length: 140 }, (_, i) => addDays(from, i));
     return h('div', { class: 'heat heat-20', role: 'group', 'aria-label': 'The last 20 weeks' }, days.map((x) => { const n = d.history.days[x]?.done || 0; return h('button', { type: 'button', tabindex: x === d.date ? 0 : -1, class: `l${level(n)} ${x > d.date ? 'ahead' : ''} ${x === d.date ? 'today' : ''}`, title: `${nice(x)}: ${x > d.date ? 'still to come' : `${n} done`}`, 'aria-label': `${nice(x)}, ${n} done`, disabled: x > d.date, onclick: act(() => showDay(x)) }); })); } },
-  affects: { name: 'What affects what', w: 20, h: 0, part: (d) => d.history.days, draw: (d) => affects(d.history.days) },
+  affects: { name: 'What affects what', w: 20, h: 8, part: (d) => d.history.days, draw: (d) => affects(d.history.days) },
   focus: { name: 'Focus', w: 7, h: 9, part: (d) => [d.focus && { ...d.focus, ms: 0, at: 0 }, d.focus ? 0 : [d.plans, d.top, d.sent, d.list]], actions: () => h('a', { class: 'btn small ghost', href: '#/life/focus' }, 'Open'), draw(d, keep) { keep.run?.stop(); keep.stop = () => keep.run?.stop(); keep.run = d.focus ? runningCard(d.focus, { small: true }) : null; return keep.run ? keep.run.el : startForm(d, { few: 3 }); } },
   mood: { name: 'Mood', w: 5, h: 4, quiet: true, part: (d) => last(d, 14).map((x) => x.mood), draw(d) { const m = last(d, 14).map((x) => x.mood ?? null); const known = m.filter((x) => x !== null); return kpi('Mood, two weeks', known.length ? (known.reduce((a, b) => a + b, 0) / known.length).toFixed(1) : '–', known.length ? `of 5, from ${plural(known.length, 'day')}` : 'Note it in Today’s check-in', spark(m, 'Mood, last 14 days')); } },
 };
-const FIRST = [['done', 5, 4], ['sleep', 5, 4], ['water', 5, 4], ['habits', 5, 4], ['meds', 20, 0], ['trend', 13, 9], ['week', 7, 9], ['plan', 5, 9], ['score', 5, 9], ['streaks', 5, 9], ['goals', 5, 9]].map(([id, w, x]) => ({ id, w, h: x }));
+const FIRST = [['done', 5, 4], ['sleep', 5, 4], ['water', 5, 4], ['habits', 5, 4], ['meds', 20, 3], ['trend', 10, 7], ['plan', 5, 7], ['score', 5, 7], ['week', 8, 7], ['streaks', 6, 7], ['goals', 6, 7]].map(([id, w, x]) => ({ id, w, h: x }));
+
+/** Until it's done, the morning check-in stays one click away. */
+function morningPill() { const b = pill('Morning check-in', () => { location.hash = '#/life/morning'; }); b.hidden = true; life.morningDue().then((on) => { b.hidden = !on; }).catch(() => {}); return b; }
 
 export async function renderHome(view) {
   const med = medCard(); let d = null; let gone = false;
-  const board = makeBoard({ id: 'life-home', cards: { ...CARDS, meds: { name: 'Medicine', w: 20, h: 0, whole: true, el: med.el } }, first: FIRST });
+  const board = makeBoard({ id: 'life-home', cards: { ...CARDS, meds: { name: 'Medicine', w: 20, h: 3, whole: true, el: med.el } }, first: FIRST });
   const f = dateFacts(new Date()); const title = h('div', {}); const page = h('div', { class: 'life home' }, title, board.el);
   view.append(page);
   async function draw() {
     const next = await life.home(); if (gone) return;
     const named = next.me.name; const say = `${f.hello.replace(/[.?]$/, '')}${named ? `, ${named}` : ''}${f.hello.slice(-1)}`;
-    if (!d) title.replaceChildren(pageHead(`${f.weekday}, ${f.day} ${f.month}`, say, pill('Plan tomorrow', () => closeOut(d)), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button));
+    if (!d) title.replaceChildren(pageHead(`${f.weekday}, ${f.day} ${f.month}`, say, morningPill(), pill('Plan tomorrow', () => closeOut(d)), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button));
     d = next; board.update(d);
   }
   try { await draw(); } catch (err) { page.replaceChildren(h('h1', {}, 'Home'), h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')), med.el); } // medicine still works without life.db's other parts

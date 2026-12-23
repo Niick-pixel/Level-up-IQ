@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.0: A good morning, and nothing to scroll
+
+- **Morning check-in.** The first time you're in Life each morning, one screen asks how you are and what the day holds. Tap what you want to do, pick your top three, tick habits, see your doses. *Start my day* turns it into a plan, at times that are still free. It remembers what you pick, takes your own activities, and *Skip today* is always there. It never opens in Gym. You can turn it off in *Settings, Goals and reminders*.
+- **Nothing scrolls.** Every page fits the window. Cards grow and shrink with it, and what doesn't fit goes to a next page: click the dots, use the wheel, or press Page Up and Page Down. Long lists and long texts scroll inside their own box.
+- **Wider.** Pages use up to 1680 pixels, on every page alike.
+- **The logo and name** are in the top left corner.
+- **Games in tabs:** by skill, recent and favourites, with a count for each.
+
+Your medicine, alarms, history and settings come along unchanged. Cards you arranged keep their order and size, and may be spread over more pages.
+
 ## 2.2.0: Clear glass, and a page of your own
 
 - **Real liquid glass.** Clear, with thick edges that bend what's behind them and light that moves with the pointer. A button becomes a lens while you press it, and you can drag along the bar. *Clear glass* in Settings sets how clear it is, with a live preview.

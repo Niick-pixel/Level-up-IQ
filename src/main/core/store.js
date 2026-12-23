@@ -55,6 +55,7 @@ const DEFAULTS = {
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert
 
+  morningCheckin: true, // Life opens with the morning check-in, once a day
   welcomed: false, // the short tour of 2.0 was finished or skipped
   knowsName: false, // was told once that Mind Gym is now called Forty
   lastSeenVersion: '', // for "What's new" after an update

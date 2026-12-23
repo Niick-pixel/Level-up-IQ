@@ -29,6 +29,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The runner's own screen is 1024×768. bash stops at the first command that fails; PowerShell would only look at the last one.
+      - name: A normal screen size
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Walk through the app
         run: npm run smoke
         timeout-minutes: 4
@@ -41,19 +45,25 @@ jobs:
           name: screenshots
           path: smoke/
       - name: Medicine alarm in the real app, and its Windows helpers
+        shell: bash
         run: |
           npm run alarm:check
           npm run life:check
           node scripts/windows-check.mjs
         timeout-minutes: 5
       - name: Accessibility and speed
+        shell: bash
         run: |
           npm run a11y:check
           npm run perf:check
         timeout-minutes: 4
         env:
           MAX_START: '6000' # a shared build machine without a graphics card; the goal on a PC is 2000
+      - name: Nothing scrolls
+        run: npm run fit:check
+        timeout-minutes: 12
       - name: Upgrade a real 1.3.0 data folder
+        shell: bash
         run: |
           git fetch --depth 1 origin tag v1.3.0
           npm run upgrade:check

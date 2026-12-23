@@ -1,3 +1,4 @@
+import { book } from '../ui/pages.js';
 import { h, toast, fill, fieldRow } from '../ui/dom.js';
 import { state } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
@@ -64,7 +65,7 @@ export async function renderSettings(el, params) {
   const off = window.api.onUpdater(showUpdater);
 
   const card = (...rows) => h('div', { class: 'card' }, rows);
-  const lifeCard = async () => { try { const [d, cap] = await Promise.all([window.api.life.today(), window.api.life.captureKey()]); return card(lifeOptions(d, cap)); } catch (err) { return card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, ''))); } };
+  const lifeCard = async () => { try { const [d, cap] = await Promise.all([window.api.life.today(), window.api.life.captureKey()]); return card(lifeOptions(d, cap, toggle('morningCheckin'))); } catch (err) { return card(h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, ''))); } };
   const [life, online, keys, ai, channels, data] = await Promise.all([lifeCard(), onlineSection(save), keysSection(), aiSection(save), channelsSection(save), dataSection(field)]);
   const { reminders, startup } = habitSection(save, field, toggle, number);
   const key = (k, what) => field(what, null, h('span', {}, k.split(' ').map((x) => [h('kbd', {}, x), ' '])));
@@ -115,16 +116,18 @@ export async function renderSettings(el, params) {
       const a = nav.get(id); a.classList.toggle('faint', Boolean(q && !any)); if (!q && id === at) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
     none.hidden = !q || hits > 0;
+    unbook?.(); if (main.isConnected) unbook = book(q ? main : parts.get(at)); // it fits, or turns into pages
   }
-  const page = h('div', { class: 'page settings' }, h('aside', { class: 'card set-nav' }, h('h1', {}, 'Settings'), find, h('nav', { 'aria-label': 'Settings' }, GROUPS.map(([name, xs]) => [h('div', { class: 'label' }, name), xs.map(([id]) => nav.get(id))]))), h('div', { class: 'set-body' }, none, [...parts.values()]));
+  const main = h('div', { class: 'set-main' }, none, [...parts.values()]); let unbook = null;
+  const page = h('div', { class: 'page settings fills' }, h('aside', { class: 'card set-nav' }, h('h1', {}, 'Settings'), find, h('nav', { 'aria-label': 'Settings' }, GROUPS.map(([name, xs]) => [h('div', { class: 'label' }, name), xs.map(([id]) => nav.get(id))]))), main);
   page.addEventListener('click', (e) => { // switching stays on this page, so nothing has to load again
     const id = e.target.closest('a')?.getAttribute('href')?.match(/^#\/settings\/([a-z]+)$/)?.[1];
     if (!id || !parts.has(id)) return;
-    e.preventDefault(); at = id; find.value = ''; history.replaceState(null, '', `#/settings/${id}`); show(); document.getElementById('view').scrollTop = 0;
+    e.preventDefault(); at = id; find.value = ''; history.replaceState(null, '', `#/settings/${id}`); show();
   });
-  show();
   el.append(page);
-  return () => { off(); applyLook(); }; // a preview that wasn't saved is taken back
+  show();
+  return () => { unbook?.(); off(); applyLook(); }; // a preview that wasn't saved is taken back
 }
 
 /** Glass: how much of it, and how clear, with something behind to try it on. */

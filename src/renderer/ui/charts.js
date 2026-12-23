@@ -168,8 +168,8 @@ export function fit(draw, { min = 90 } = {}) {
 }
 
 /** The big one: a running total or a daily value, filled below. data: [{ label, value }] */
-export const areaChart = (data, o = {}) => fit((w, hh) => lineChart(data, { ...o, width: w, height: hh, table: false, big: true }), { min: 160 });
-export const barsChart = (data, o = {}) => fit((w, hh) => columnChart(data, { ...o, width: w, height: hh, table: false }), { min: 120 });
+export const areaChart = (data, o = {}) => fit((w, hh) => lineChart(data, { ...o, width: w, height: hh, table: false, big: true }), { min: 90 });
+export const barsChart = (data, o = {}) => fit((w, hh) => columnChart(data, { ...o, width: w, height: hh, table: false }), { min: 80 });
 
 /** A small line without axes. null = nothing noted. */
 export function spark(values, label) {

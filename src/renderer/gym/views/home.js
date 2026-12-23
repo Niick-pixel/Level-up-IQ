@@ -44,7 +44,7 @@ export const CARDS = {
   top: { name: 'Most played', w: 5, h: 9, draw(d) { const t = Object.entries(d.extra.gameCounts).filter(([id]) => id !== 'keyword-session').sort((a, b) => b[1] - a[1]).slice(0, 7); return t.length ? h('div', { class: 'weak' }, t.map(([id, n]) => h('a', { href: `#/gym/play/${id}` }, h('span', { class: 'row', style: { justifyContent: 'space-between' } }, h('b', {}, nameOf(id)), h('span', { class: 'figure' }, String(n))), h('span', { class: 'meter' }, h('div', { style: { width: `${(n / t[0][1]) * 100}%` } }))))) : h('p', { class: 'muted' }, 'Nothing yet.'); } },
 };
 CARDS.days.name = 'Last 14 weeks';
-const FIRST = [['time', 5, 4], ['streak', 5, 4], ['accuracy', 5, 4], ['reviews', 5, 4], ['trend', 13, 9], ['start', 7, 9], ['score', 5, 9], ['weak', 5, 9], ['week', 5, 9], ['days', 5, 9]].map(([id, w, x]) => ({ id, w, h: x }));
+const FIRST = [['time', 5, 4], ['streak', 5, 4], ['accuracy', 5, 4], ['reviews', 5, 4], ['trend', 13, 8], ['start', 7, 8], ['score', 5, 8], ['weak', 5, 8], ['week', 5, 8], ['days', 5, 8]].map(([id, w, x]) => ({ id, w, h: x }));
 
 export async function renderHome(view) {
   let range = 90; try { range = Number(localStorage.getItem('gym.days')) || 90; } catch { /* fine */ }

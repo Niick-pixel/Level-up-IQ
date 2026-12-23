@@ -80,19 +80,19 @@ export async function renderYear(view, params) {
     await sheet((close) => [h('h2', {}, 'Copy for Claude'), h('p', { class: 'muted' }, 'This is everything that would be copied. Change it if you like. Forty doesn’t send it anywhere, and it never includes medicine or mood.'), box, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), h('button', { class: 'btn primary', type: 'button', onclick: () => { box.focus(); box.select(); if (document.execCommand('copy')) { close(); toast('Copied. Paste it wherever you want.'); } else toast('Press Ctrl+C to copy the selected text.', 5000); } }, 'Copy'))], { cls: 'wide', label: 'Copy for Claude' });
   }
   const cards = {
-    wheel: { name: 'Life wheel', w: 12, h: 0, quiet: true, part: (d) => [d.month, Object.keys(d.wheels)], draw(d) { // it keeps itself up to date while you drag
+    wheel: { name: 'Life wheel', w: 12, h: 11, quiet: true, part: (d) => [d.month, Object.keys(d.wheels)], draw(d) { // it keeps itself up to date while you drag
       const { month } = d; const others = Object.keys(d.wheels).filter((m) => m !== month).reverse(); const prev = others.find((m) => m < month);
       const state = h('span', { class: 'small muted' }, d.wheels[month] ? 'Saved for this month.' : prev ? `Not set this month yet. It starts from ${monthName(prev)}.` : 'Not set yet. Drag the points, or use the sliders.');
       const wheel = wheelPair({ scores: d.wheels[month], before: d.wheels[prev], onSave: act(async (v) => { await life.wheel(month, v); d.wheels[month] = v; state.textContent = 'Saved for this month.'; }) });
       return [h('header', { class: 'row', style: { justifyContent: 'space-between' } }, h('h2', { style: { margin: 0 } }, `Life wheel, ${monthName(month)}`), others.length ? h('label', { class: 'row small' }, 'Compare with', h('select', { onchange: (e) => wheel.compare(d.wheels[e.target.value]) }, h('option', { value: '' }, 'nothing'), others.map((m) => h('option', { value: m, selected: m === prev }, monthName(m))))) : null), h('div', { class: 'wheel-pair' }, wheel.el, h('div', {}, wheel.list, wheel.sum, state))];
     } },
-    goals: { name: 'Goals', w: 8, h: 0, part: (d) => [d.goals, d.mainGoalId, d.paths], draw(d) {
+    goals: { name: 'Goals', w: 8, h: 11, part: (d) => [d.goals, d.mainGoalId, d.paths], draw(d) {
       const add = h('input', { type: 'text', placeholder: d.goals.length ? 'Another goal' : 'What would make this a good year?', 'aria-label': 'New goal', maxlength: 200, 'data-keep': 'goal' });
       return [d.goals.map((g) => goalRow(d, g)), d.goals.length < 5 ? h('form', { class: 'quick', onsubmit: act(async (e) => { e.preventDefault(); if (!add.value.trim()) return; const v = add.value; add.value = ''; await life.saveGoal(y, { title: v }); }) }, add, h('button', { class: 'btn', type: 'submit' }, 'Add')) : h('p', { class: 'small muted' }, 'Five is the limit. Fewer goals get more of you.')];
     } },
-    ...(y <= thisYear ? { heat: { name: 'Every day', w: 20, h: 0, part: (d) => [d.heat, d.today], draw: (d) => [h('p', { class: 'small muted' }, `${plural(Object.keys(d.heat).length, 'day')} with something done`), heatmap(y, d.heat, d.today)] } } : {}),
+    ...(y <= thisYear ? { heat: { name: 'Every day', w: 20, h: 7, part: (d) => [d.heat, d.today], draw: (d) => [h('p', { class: 'small muted' }, `${plural(Object.keys(d.heat).length, 'day')} with something done`), heatmap(y, d.heat, d.today)] } } : {}),
   };
-  const board = makeBoard({ id: 'life-year', cards, first: [['wheel', 12, 0], ['goals', 8, 0], ['heat', 20, 0]].map(([id, w, x]) => ({ id, w, h: x })) });
+  const board = makeBoard({ id: 'life-year', cards, first: [['wheel', 12, 12], ['goals', 8, 12], ['heat', 20, 7]].map(([id, w, x]) => ({ id, w, h: x })) });
   const head = h('div', {}); page.append(head, board.el);
   async function draw() {
     const d = await life.year(y); if (gone) return;
