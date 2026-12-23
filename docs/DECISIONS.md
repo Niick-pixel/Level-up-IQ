@@ -152,7 +152,7 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **`npm run play:check`** plays every game with random clicks and keys, pauses it, plays on to the end and looks for errors.
 - **Tests changed on purpose:** the number of games (93 to 176) in `gym-browse.test.mjs` and the Life check, which also allows more hits for one filter. The scroll check now also fails when a game can't start.
 
-## Liquid glass, version 2 (branch `liquid-glass`, not released)
+## 2.5: Liquid glass, version 2
 
 - **The supplied kit replaces our own lens.** `glass.js` and `glass.css` in `src/renderer/ui/liquid/` are unchanged copies. `use.js` and `use.css` next to them hold Forty's sizes, colours and quality levels. `ui/glass/lens.js`, `lens-map.js` and `press.js` are gone, with their tests.
 - **Why it looked like frosted plastic:** a dark layer over the lens, borders and shadows of our own, glass inside the bar's glass, and frost on the Today card. The rings behind the page were the only thing to bend.
