@@ -1,6 +1,6 @@
 import { meta, initial, legal, play, isOver, aiMove, scoreGame, STORE, PITS } from './logic.js';
 import { h } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
 
 export { meta };
 
@@ -11,7 +11,7 @@ export function start(root, ctx) {
   let busy = false;
   let done = false;
   let paused = false;
-  const timers = [];
+  const wait = waits();
 
   const pit = (i) => h('button', { type: 'button', class: 'mc-pit', onclick: () => human(i) });
   const els = Array.from({ length: 14 }, (_, i) => (i === 6 || i === 13 ? h('div', { class: 'mc-store' }) : pit(i)));
@@ -53,7 +53,7 @@ export function start(root, ctx) {
     if (s.p === 2) {
       busy = true;
       draw(last);
-      timers.push(setTimeout(() => {
+      wait.after(700, () => {
         if (done) return;
         const m = aiMove(s, d, ctx.rng);
         s = play(s, m);
@@ -61,7 +61,7 @@ export function start(root, ctx) {
         if (s.p === 2 && !isOver(s)) msg.textContent = 'The computer gets another turn…';
         else msg.textContent = 'Your turn.';
         next(s.last);
-      }, 700));
+      });
     }
   }
 
@@ -73,7 +73,7 @@ export function start(root, ctx) {
     const r = scoreGame({ you, them, d });
     msg.textContent = r.outcome === 'win' ? `You win, ${you}–${them}!` : r.outcome === 'loss' ? `The computer wins, ${them}–${you}.` : `A draw, ${you}–${them}.`;
     msg.className = `g-msg ${r.outcome === 'win' ? 'ok' : r.outcome === 'loss' ? 'bad' : ''}`;
-    timers.push(setTimeout(() => ctx.onFinish({ score: r.score, accuracy: r.accuracy, performance: r.performance, timeMs: time.ms(), difficulty: d }), 1600));
+    wait.after(1600, () => ctx.onFinish({ score: r.score, accuracy: r.accuracy, performance: r.performance, timeMs: time.ms(), difficulty: d }));
   }
 
   function onKey(e) {
@@ -84,8 +84,8 @@ export function start(root, ctx) {
   draw();
 
   return {
-    pause() { paused = true; time.pause(); board.style.visibility = 'hidden'; },
-    resume() { paused = false; time.resume(); board.style.visibility = ''; },
-    destroy() { done = true; timers.forEach(clearTimeout); document.removeEventListener('keydown', onKey); },
+    pause() { paused = true; time.pause(); wait.pause(); board.style.visibility = 'hidden'; },
+    resume() { paused = false; time.resume(); wait.resume(); board.style.visibility = ''; },
+    destroy() { done = true; wait.clear(); document.removeEventListener('keydown', onKey); },
   };
 }

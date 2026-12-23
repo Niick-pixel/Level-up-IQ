@@ -1,0 +1,28 @@
+// Decision lab: small decisions with a best answer that can be worked out.
+
+export const meta = {
+  id: 'decision-lab',
+  name: 'Decision lab',
+  blurb: 'Bets, offers and test results: what does the arithmetic say?',
+  howTo: ['Each case has one best answer that you can work out.', 'Think in averages: what if this happened a hundred times?', 'The working is shown after each answer.'],
+  skills: ['deep-thinking', 'math'],
+  durationRange: [90, 360],
+  difficultyRange: [1, 10],
+  offline: true,
+  lang: ['en'],
+};
+
+export const COUNT = 8; const round = (n) => Math.round(n * 100) / 100;
+const q = (rng, kind, prompt, right, wrong, explain, check) => { const options = rng.shuffle([right, ...new Set(wrong.filter((w) => w !== right))].slice(0, 4)); return { kind, prompt, options, answer: options.indexOf(right), explain, check }; };
+const KINDS = {
+  bet(r) { for (;;) { const sure = r.int(3, 12) * 10; const p = r.pick([20, 25, 40, 50, 60, 75, 80]); const win = r.int(5, 40) * 10; const mean = (p * win) / 100; if (Math.abs(mean - sure) < 8 || mean > sure * 3 || mean < sure / 3) continue; return q(r, 'bet', `You may choose every week for a year: ${sure} for certain, or a ${p} % chance of ${win}. What pays more in the long run?`, mean > sure ? 'The chance' : 'The certain amount', ['The chance', 'The certain amount', 'They are equal'], `The chance is worth ${p} % × ${win} = ${round(mean)} on average, against ${sure}.`, { p, win, sure }); } },
+  sunk(r) { const spent = r.int(4, 20) * 100; const more = r.int(4, 12) * 50; const worth = more + r.pick([-3, -2, 2, 3]) * 50; return q(r, 'sunk', `You have spent ${spent} on repairing an old car. It needs ${more} more, and it would then be worth ${worth} to you. Today it is worth nothing. What now?`, worth > more ? 'Finish the repair' : 'Stop now', ['Finish the repair', 'Stop now', `It depends on the ${spent}`], `The ${spent} is gone either way. Only what comes next counts: pay ${more}, get ${worth}.`, { more, worth }); },
+  test(r) { const sick = r.pick([1, 2, 5]); const hit = r.pick([80, 90, 100]); const alarm = r.pick([5, 10]); const yes = (sick * hit) / 10; const no = ((1000 - sick * 10) * alarm) / 100; const p = Math.round((yes / (yes + no)) * 100); const near = (n) => `About ${n} %`; return q(r, 'test', `Of 1,000 machines, ${sick * 10} have a fault. A test finds ${hit} % of the faulty ones, and wrongly flags ${alarm} % of the good ones. One is flagged. How likely is a real fault?`, near(p), [near(hit), near(100 - alarm), near(p > 50 ? p - 30 : p + 28), near(sick)], `${round(yes)} faulty and ${round(no)} good machines are flagged: ${round(yes)} of ${round(yes + no)}, about ${p} %.`, { sick, hit, alarm }); },
+  chain(r) { const n = r.int(3, 6); const p = r.pick([80, 90, 95]); const all = Math.round((p / 100) ** n * 100); return q(r, 'chain', `A plan has ${n} steps. Each one works ${p} % of the time, independently, and all are needed. How likely does the plan work?`, `About ${all} %`, [`${p} %`, `About ${Math.max(3, all - 21)} %`, `About ${Math.min(99, Math.round((p + all) / 2) + 1)} %`], `Multiply: ${p} % taken ${n} times gives about ${all} %. Long chains are weaker than they look.`, { n, p }); },
+  once(r) { const n = r.int(3, 10); const p = r.pick([5, 10, 20]); const any = Math.round((1 - (1 - p / 100) ** n) * 100); return q(r, 'once', `Something goes wrong ${p} % of the time. You do it ${n} times. How likely is it to go wrong at least once?`, `About ${any} %`, [`${p} %`, any === p * n ? `About ${any + 13} %` : `${p * n} %`, `About ${Math.max(2, Math.round(any / 2))} %`], `It goes well every time with ${100 - p} % taken ${n} times, about ${100 - any} %. The rest is ${any} %.`, { n, p }); },
+  insure(r) { for (;;) { const p = r.pick([1, 2, 4, 5]); const loss = r.int(4, 20) * 100; const mean = (p * loss) / 100; const price = r.int(1, 12) * 10; if (Math.abs(price - mean) < 6) continue; const right = price < mean ? 'Take it' : 'Leave it'; return q(r, 'insure', `A shop offers cover for ${price}. In ${p} % of cases a repair costs ${loss}, and you could easily pay that. Is the cover worth it on average?`, right, ['Take it', 'Leave it', 'It makes no difference'], `The risk costs ${p} % × ${loss} = ${round(mean)} on average; the cover costs ${price}. Insure what you couldn’t bear, not what you could.`, { p, loss, price }); } },
+  time(r) { for (;;) { const wage = r.int(2, 6) * 5; const min = r.pick([20, 30, 45, 60, 90, 120]); const save = r.int(1, 12) * 5; const cost = (wage * min) / 60; if (Math.abs(cost - save) < 4) continue; return q(r, 'time', `Another shop is ${save} cheaper, but it takes ${min} minutes longer. An hour of your time is worth ${wage} to you. Do you go?`, save > cost ? 'Yes, go' : 'No, stay', ['Yes, go', 'No, stay', 'It makes no difference'], `${min} minutes cost you ${round(cost)}, and you save ${save}.`, { wage, min, save }); } },
+  mean(r) { const n = r.int(3, 6); const a = r.int(4, 9) * 10; const top = a + r.int(4, 6) * n * 10; const avg = (a * (n - 1) + top) / n; return q(r, 'mean', `In a team of ${n}, ${n - 1} people earn ${a} an hour and one earns ${top}. “Our average is ${round(avg)}.” What does a new, ordinary member most likely get?`, `${a}`, [`${round(avg)}`, `${top}`, `${round((avg + top) / 2)}`], `One big number pulls the average up. The middle value, the median, is ${a}.`, { n, a }); },
+};
+export const kindsFor = (d) => (d <= 3 ? ['bet', 'sunk', 'time', 'mean'] : d <= 6 ? ['bet', 'sunk', 'time', 'mean', 'insure', 'chain'] : ['bet', 'insure', 'sunk', 'chain', 'once', 'test']);
+export const makeQuestions = (rng, d) => { const kinds = rng.shuffle(kindsFor(d)); return Array.from({ length: COUNT }, (_, i) => KINDS[kinds[i % kinds.length]](rng)); };

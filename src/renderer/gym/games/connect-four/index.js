@@ -1,6 +1,6 @@
 import { meta, COLS, ROWS, empty, canDrop, drop, winLine, full, bestMove } from './logic.js';
 import { h } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
 
 export { meta };
 
@@ -12,7 +12,7 @@ export function start(root, ctx) {
   let turn = ctx.rng.chance(0.5) ? human : cpu;
   let over = false;
   let moves = 0;
-  let timer = 0;
+  const wait = waits();
 
   const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
   const cells = [];
@@ -56,11 +56,11 @@ export function start(root, ctx) {
   function cpuMove() {
     msg.textContent = 'Thinking…';
     grid.classList.add('waiting');
-    timer = setTimeout(() => {
+    wait.after(350, () => {
       place(bestMove(b, cpu, ctx.difficulty, ctx.rng), cpu);
       grid.classList.remove('waiting');
       if (!over) msg.textContent = 'Your turn.';
-    }, 350);
+    });
   }
 
   function end(outcome) {
@@ -70,7 +70,7 @@ export function start(root, ctx) {
     msg.textContent = outcome === 'win' ? 'Four in a row: you win!' : outcome === 'loss' ? 'The computer connected four.' : 'Board full: a draw.';
     msg.className = `g-msg ${outcome === 'win' ? 'ok' : outcome === 'loss' ? 'bad' : ''}`;
     const performance = outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : Math.min(0.2, moves / 200);
-    setTimeout(() => ctx.onFinish({ score: Math.round(performance * 100 * ctx.difficulty), accuracy: outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0, performance, timeMs: time.ms(), difficulty: ctx.difficulty }), 1600);
+    wait.after(1600, () => ctx.onFinish({ score: Math.round(performance * 100 * ctx.difficulty), accuracy: outcome === 'win' ? 1 : outcome === 'draw' ? 0.5 : 0, performance, timeMs: time.ms(), difficulty: ctx.difficulty }));
     return true;
   }
 
@@ -82,8 +82,8 @@ export function start(root, ctx) {
   if (turn === cpu) cpuMove(); else msg.textContent = 'You go first.';
 
   return {
-    pause() { time.pause(); grid.style.visibility = 'hidden'; },
-    resume() { time.resume(); grid.style.visibility = ''; },
-    destroy() { over = true; clearTimeout(timer); document.removeEventListener('keydown', onKey); },
+    pause() { time.pause(); wait.pause(); grid.style.visibility = 'hidden'; },
+    resume() { time.resume(); wait.resume(); grid.style.visibility = ''; },
+    destroy() { over = true; wait.clear(); document.removeEventListener('keydown', onKey); },
   };
 }

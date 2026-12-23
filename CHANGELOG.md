@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.4.0: 83 new games
+
+Gym now has **176 games**. The new ones all work offline, have ten levels, and give the same puzzle for the same seed.
+
+- **Strategy (12):** Go 9×9, Gomoku, Hex, Dots and Boxes, Ultimate tic-tac-toe, Nine Men’s Morris, Battleship, Quarto, Backgammon, Fox and Hounds. The computer gets stronger with your level. FreeCell and Klondike, where every deal can be won.
+- **Logic (14):** Killer sudoku, Star battle, Nurikabe, Hitori, Shikaku, Numberlink, Battleships puzzle, Yajilin, Heyawake, Sokoban, Lights out, Peg solitaire, River crossing, Water jugs.
+- **Math (9):** 2048, Magic squares, Number pyramid, Broken calculator, Percent sprint, Which is bigger? (fractions), Prime or not, Guess the angle, Make change.
+- **Language (10):** Word search, Spelling hive, Letter grid, Hangman, Word groups, Synonym sprint, Sentence scramble, Idioms, Spot the typo, Spanish–English pairs.
+- **Memory (8):** Names and faces, Shopping list, Story recall, What changed?, Melody memory, Path in the dark, Order the scenes, Where was it?
+- **Attention (8):** Track the dots, Odd one out, Stop signal, Ten seconds exactly, Rhythm tap, Hue sort, Double task, Count the crowd.
+- **Spatial (8):** Tangram, Pentominoes, Block fit, Jigsaw, Laser mirrors, Paper folding, Cube nets, Cross-sections.
+- **Knowledge (8):** Country outlines, Elements, Bones and organs, Constellations, Who invented it?, Currencies, World languages, Landmarks.
+- **Deep thinking (6):** How sure are you?, Spot the bias, Five whys, Pre-mortem, Thought experiments, Decision lab.
+
+**Fixed**
+- **Kim’s game and Countdown letters couldn’t be played at all.** Both work again.
+- In Nim, Mancala, Checkers, Reversi and Connect Four the computer no longer moves while the game is paused.
+
+Your old games, ratings and history are unchanged. Life is unchanged too.
+
 ## 2.3.0: A good morning, and nothing to scroll
 
 - **Morning check-in.** The first time you're in Life each morning, one screen asks how you are and what the day holds. Tap what you want to do, pick your top three, tick habits, see your doses. *Start my day* turns it into a plan, at times that are still free. It remembers what you pick, takes your own activities, and *Skip today* is always there. It never opens in Gym. You can turn it off in *Settings, Goals and reminders*.

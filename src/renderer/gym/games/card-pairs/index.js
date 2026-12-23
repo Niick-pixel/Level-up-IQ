@@ -1,6 +1,6 @@
 import { meta, pairsFor, columnsFor, genDeck, scoreRound } from './logic.js';
 import { h } from '../../../ui/dom.js';
-import { clock } from '../_engine/common.js';
+import { clock, waits } from '../_engine/common.js';
 
 export { meta };
 
@@ -15,7 +15,7 @@ export function start(root, ctx) {
   let busy = false;
   let cursor = 0;
   let done = false;
-  let flipBack = 0;
+  const wait = waits();
 
   const tally = h('div', { class: 'muted small', 'aria-live': 'polite' });
   const cards = deck.map((c, i) => h('button', {
@@ -46,11 +46,11 @@ export function start(root, ctx) {
     }
     update();
     busy = true;
-    flipBack = setTimeout(() => {
+    wait.after(900, () => {
       for (const k of open) { cards[k].classList.remove('up'); cards[k].setAttribute('aria-label', 'Face-down card'); }
       open = [];
       busy = false;
-    }, 900);
+    });
   }
 
   function finish() {
@@ -58,7 +58,7 @@ export function start(root, ctx) {
     time.pause();
     const r = scoreRound({ pairs, turns, difficulty: ctx.difficulty });
     tally.textContent = `All pairs in ${turns} turns (par ${r.par}).`;
-    setTimeout(() => ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: ctx.difficulty }), 900);
+    wait.after(900, () => ctx.onFinish({ ...r, timeMs: time.ms(), difficulty: ctx.difficulty }));
   }
 
   const move = (i) => {
@@ -76,8 +76,8 @@ export function start(root, ctx) {
   move(0);
 
   return {
-    pause() { time.pause(); grid.style.visibility = 'hidden'; },
-    resume() { time.resume(); grid.style.visibility = ''; },
-    destroy() { done = true; clearTimeout(flipBack); document.removeEventListener('keydown', onKey); },
+    pause() { time.pause(); wait.pause(); grid.style.visibility = 'hidden'; },
+    resume() { time.resume(); wait.resume(); grid.style.visibility = ''; },
+    destroy() { done = true; wait.clear(); document.removeEventListener('keydown', onKey); },
   };
 }

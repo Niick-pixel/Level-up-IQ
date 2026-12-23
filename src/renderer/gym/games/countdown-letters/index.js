@@ -23,12 +23,12 @@ export function start(root, ctx) {
     let left = limit;
     let last = performance.now();
     let answer = '';
-    const fill = h('div', { class: 'g-timefill' });
+    const bar = h('div', { class: 'g-timefill' });
     const input = h('input', { class: 'g-answer wide', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Your word' });
     const msg = h('div', { class: 'g-msg', 'aria-live': 'polite' });
     fill(card, 
       h('div', { class: 'muted small' }, `Round ${round + 1} of ${ROUNDS}`),
-      h('div', { class: 'g-timebar' }, fill),
+      h('div', { class: 'g-timebar' }, bar),
       h('div', { class: 'tiles' }, [...letters].map((ch) => h('span', { class: 'tile' }, ch.toUpperCase()))),
       input, msg);
     input.focus();
@@ -44,7 +44,7 @@ export function start(root, ctx) {
     const tick = (now) => {
       if (!paused) left -= now - last;
       last = now;
-      fill.style.transform = `scaleX(${Math.max(0, left / limit)})`;
+      bar.style.transform = `scaleX(${Math.max(0, left / limit)})`;
       if (left > 0) { raf = requestAnimationFrame(tick); return; }
       input.disabled = true;
       const score = answer ? answer.length / best[0].length : 0;

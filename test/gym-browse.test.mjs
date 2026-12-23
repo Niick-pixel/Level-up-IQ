@@ -1,4 +1,4 @@
-// Finding games: every one of the 93 has a length, a mood and a cover, and 1.x links reach their pages.
+// Finding games: every one of the 176 has a length, a mood and a cover, and 1.x links reach their pages.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES } from '../src/renderer/gym/games/registry.js';
@@ -10,12 +10,12 @@ import storeModule from '../src/main/core/store.js';
 const metas = GAMES.map((g) => g.meta);
 
 test('every game has a mood and a length, and every filter finds something', () => {
-  assert.equal(metas.length, 93);
+  assert.equal(metas.length, 176);
   for (const m of metas) { assert.ok(moodsOf(m).length, `${m.id} has no mood`); assert.ok(lengthOf(m)); }
   for (const [mood] of MOODS) assert.ok(metas.filter((m) => matches(m, { mood })).length >= 5, mood);
   for (const [length] of LENGTHS) assert.ok(metas.some((m) => matches(m, { length })), length);
   for (const skill of SKILLS) assert.ok(metas.some((m) => matches(m, { skill })), skill);
-  assert.equal(metas.filter((m) => matches(m)).length, 93, 'no filter hides nothing');
+  assert.equal(metas.filter((m) => matches(m)).length, 176, 'no filter hides nothing');
 });
 
 test('filters add up', () => {

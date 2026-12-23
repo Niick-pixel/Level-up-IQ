@@ -76,3 +76,6 @@ export function buzz(volume = 0.4) {
     note(ac, master, { f: 110, len: 0.45, gain: 0.25, type: 'sawtooth', attack: 0.01 });
   } catch { /* silent */ }
 }
+
+/** One clear note of a given pitch (Melody memory, Rhythm tap). */
+export function pitch(freq, len = 0.3, gain = 0.16) { const c = audio(); const o = c.createOscillator(); const g = c.createGain(); o.type = 'triangle'; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(gain, c.currentTime + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + len); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + len + 0.02); }

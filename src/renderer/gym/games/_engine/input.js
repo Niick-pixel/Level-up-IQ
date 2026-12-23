@@ -5,7 +5,7 @@
 import { h, fill } from '../../../ui/dom.js';
 import { clock, clamp01 } from './common.js';
 
-export function inputGame({ meta, makeItems, load, attempts = 1, hintFor }) {
+export function inputGame({ meta, makeItems, load, attempts = 1, hintFor, render }) {
   return {
     meta,
     start(root, ctx) {
@@ -45,6 +45,7 @@ export function inputGame({ meta, makeItems, load, attempts = 1, hintFor }) {
         } }, 'Hint') : null;
         fill(card, 
           h('div', { class: 'muted small' }, `${i + 1} / ${items.length}`),
+          render ? render(it) : null,
           h('h3', { class: 'quiz-prompt' }, it.prompt),
           it.detail ? h('blockquote', {}, it.detail) : null,
           h('div', { class: 'row' }, input, hintBtn, giveUp),
