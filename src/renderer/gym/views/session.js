@@ -16,7 +16,7 @@ export async function renderSession(el, params) {
     return;
   }
   window.api.exploreKeyword(k.id);
-  // Optional Claude features (Settings → Claude features, with your own key)
+  // Optional Claude features (Settings → Keys and Claude, with your own key)
   const ai = await window.api.aiStatus().catch(() => null);
   const aiReady = Boolean(ai?.ready);
 

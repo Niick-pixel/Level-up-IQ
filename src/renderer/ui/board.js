@@ -113,6 +113,7 @@ export function makeBoard({ id, cards, first, load, save }) {
       }
       const hs = editing ? handles(c, i) : null;
       b.el.querySelectorAll(':scope > :is(.handles, .sizer)').forEach((x) => x.remove());
+      b.el.querySelectorAll(':scope > :is(.body, header)').forEach((x) => { x.inert = editing; });
       if (hs) { b.el.prepend(hs.bar); if (hs.sizer) b.el.append(hs.sizer); hs.back?.focus({ preventScroll: true }); }
       return b.el;
     });

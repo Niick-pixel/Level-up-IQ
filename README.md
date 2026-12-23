@@ -8,7 +8,7 @@ A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a
 
 Forty is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
-> **Version 2.1.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
+> **Version 2.2.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
 The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Gym. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
 
@@ -20,10 +20,14 @@ The two sides are kept apart: no game ever shows up in Life, and no plan or medi
 
 ## Life
 
+- **Home.** Where things stand: today, sleep, water, habits, medicine, a chart over time, this week, the Forty score and goals.
 - **Today.** Up to 14 tiles, 7 at first: the date and what's next, medicine, the plan with a top three, *Clear your head*, water, habits and The List, then sleep, movement, reading, mood, days since, one line a day and the year.
 - **Medicine.** Daily, some weekdays, every few days or hours, days on and off, or when needed. The full story is in [The medicine alarm](#the-medicine-alarm).
 - **Week.** Drag, resize, or use the keyboard. Moving a repeating plan asks which ones.
-- **Year.** A life wheel, up to five goals with a next step, a heatmap, and *Copy for Claude*, which only ever contains the wheel, your word and your goals.
+- **Calendar.** Each day coloured by what was done, habits, sleep or mood, with weekly totals, and *What affects what*, which stays silent until both sides have five days.
+- **Focus.** A timer on one task, and planned against real time.
+- **Now.** A tab at the edge of every Life page: what's next, the next dose, quick add.
+- **Year.** A life wheel, up to five goals with a next step and a path of months and weeks, a heatmap, and *Copy for Claude*, which only ever contains the wheel, your word and your goals.
 - **Maps and Notes.** Mind maps that lay themselves out and export to PNG or Markdown. Markdown notes with `#tags`, search and a daily note.
 - **Me.** Trends, patterns (only after 21 days of data, and never "causes"), and backup, restore and export.
 - **Quick capture** reads English and Spanish, mixed, offline: "dentista martes 4pm", "team call thu 11am for 45 min". It shows what it understood and asks when it isn't sure.
@@ -96,13 +100,13 @@ Forty reminds you. It doesn't give medical advice and never works out or changes
 - **Optional API keys** (YouTube Data API, NASA, Anthropic) are encrypted with Windows' own protection (DPAPI through Electron `safeStorage`) and never written to settings or shown again.
 - **On this day**, on the Train page, when online.
 - **Stats that stay on your computer.** Minutes per day (7/30/90 days), streaks, most played, personal bests, the skill radar now vs 30 days ago with each skill's trend, keywords explored over time, reviews due in the next 14 days, recall rate, videos watched, and "thinking without AI" time. Every chart has a table view and keyboard-focusable values. Export everything (cards, reviews and watch list included) to JSON or CSV.
-- **Four themes:** Night, Dusk, Forest and Sand, the same as Focus Point. Contrast is checked by the tests, also for text over glass. The glass has three levels (Full, Balanced, Off) and picks one by itself.
+- **Five themes:** Night, Dusk, Forest and Sand, the same as Focus Point, and Day. On top of that your own colour for each side, background, type, size, corners, spacing and order of the bar, saved as setups. Cards on both Homes, Today, Calendar, Year and Stats can be moved, resized, hidden and added. Contrast is checked by the tests, also for text over glass. The glass has three levels (Full, Balanced, Off) and picks one by itself.
 - **Keyboard first.** Ctrl+K searches, Esc pauses, and every game plays without a mouse.
 - **Private and offline-first.** No accounts, no telemetry. Online sources only enrich: each one can be turned off, there's a full offline mode, and everything fetched is cached so it still works without a connection.
 
 ## Optional: Claude
 
-Forty is about thinking without AI, so AI is strictly opt-in and never does the thinking for you. Turn on *Settings → Claude features* and paste your own [Anthropic API key](https://platform.claude.com/) (it's encrypted like the other keys; usage is billed to your Anthropic account). Then, in keyword sessions:
+Forty is about thinking without AI, so AI is strictly opt-in and never does the thinking for you. Turn on *Settings → Keys and Claude* and paste your own [Anthropic API key](https://platform.claude.com/) (it's encrypted like the other keys; usage is billed to your Anthropic account). Then, in keyword sessions:
 
 - **Grade with Claude.** Your explain-it-back answer is graded for meaning instead of word overlap: a score, what you got, what you left out, anything that's wrong, and one question to think about next. The offline word check stays one click away and takes over if Claude can't be reached.
 - **Socratic mode.** A tutor that only asks questions. It's told never to give answers, and the app also drops any sentence in its reply that isn't a question, so it can't hand you one.
@@ -207,6 +211,7 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 | Stockfish download and checks | `src/main/gym/engines.js` |
 | The frame around both sides: navigation, search, routes | `src/renderer/shell.js`, `src/shared/routes.js` |
 | The glass kit: lens, aurora, quality, motion, controls | `src/renderer/ui/` |
+| Cards you can arrange, and Personalization | `src/renderer/ui/board.js`, `src/renderer/ui/look.js`, `src/shared/look.js` |
 | Pure helpers used on both sides of the bridge | `src/shared/` |
 | Every bridge call, with argument checks | `src/preload.js`, `ipc.js` in `core`, `life` and `gym` |
 | Simon Tatham's puzzles | `.github/workflows/build-tatham.yml`, `scripts/tatham-presets.cjs` |

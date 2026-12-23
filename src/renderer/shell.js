@@ -79,7 +79,7 @@ function showSpace(s, navId) {
     fillDock();
     sw.set(s);
     fill(newBtn, icon(s === 'gym' ? 'play' : 'plus'), h('span', {}, s === 'gym' ? 'Train' : 'New'));
-    newBtn.setAttribute('aria-label', s === 'gym' ? 'Start today’s training' : 'Add something');
+    newBtn.setAttribute('aria-label', s === 'gym' ? 'Train: start today’s training' : 'New: add something');
     applyLook();
   }
   dock.querySelectorAll('a').forEach((a) => (a.dataset.nav === navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));

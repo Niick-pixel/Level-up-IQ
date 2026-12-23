@@ -61,12 +61,16 @@ Do this only after A went well, once the new version is released.
 
 | # | Do this | The goal |
 | --- | --- | --- |
-| 18 | *Settings → Glass → Full*. Drag the window, scroll Today, open Search | Smooth. In Preview, *Glass gallery* has a frame counter: 60 per second on a gaming PC |
+| 18 | *Settings → Appearance → Quality → Full*. Drag the window, scroll Today, open Search | Smooth. In Preview, *Glass gallery* has a frame counter: 60 per second on a gaming PC |
 | 19 | The same with *Auto* on a laptop without a separate graphics card | Usable. Auto steps down by itself when frames run slow; Settings says which level you have |
 | 20 | Task Manager, with Forty in the tray for 5 minutes | Under 1 % processor |
-| 21 | Open the app after a restart of the PC | Today usable in under 2 seconds. The very first start is slower |
+| 21 | Open the app after a restart of the PC | Home usable in under 2 seconds. The very first start is slower |
 | 22 | Windows *Contrast themes*: turn one on | Plain colours, no glass, everything readable |
 | 23 | Focus Point running, Forty maximized | Focus Point's breaks still come. Only an alarm may cover one |
 | 24 | `Ctrl+Shift+Space` in another program | The capture line opens, and closing it puts you back where you were |
+| 25 | *Settings → Appearance*: move the pointer over the preview, drag *Clear glass* | The lines bend under the glass, and the bar changes as you drag |
+| 26 | Press and hold a page in the bar, then drag along it | It swells like a drop, follows the pointer, and opens the page where you let go |
+| 27 | *Customize* on Home: drag a card, pull its corner, press Done, restart Forty | The page is how you left it |
+| 28 | Start a focus session, put the PC to sleep for a few minutes | The timer stands still while it sleeps |
 
 Tell me the number and what happened for anything that doesn't match, and I'll fix it.
