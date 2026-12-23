@@ -11,7 +11,7 @@ import { medStrip } from './med-strip.js';
 export function nowPanel() {
   const life = window.api.life; let open = false; let run = null; let g = null; let stopMeds = null; let focus = null; let visible = false;
   const word = h('span', {}, 'Now');
-  const tab = h('button', { class: 'now-tab', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'now', onclick: () => set(!open) }, icon('panel'), word);
+  const tab = h('button', { class: 'now-tab lg-card', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'now', onclick: () => set(!open) }, icon('panel'), word);
   const panel = h('aside', { class: 'now-panel lg-sheet', id: 'now', 'aria-label': 'What’s next', inert: true });
   document.body.append(tab, panel);
   const next = h('div', { class: 'now-next' }); const meds = h('div', { class: 'now-meds' }); const timer = h('div', {});

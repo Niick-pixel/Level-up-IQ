@@ -4,7 +4,7 @@ import { sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { describeRule } from '../../shared/recurrence.js';
 import { phoneRow } from './phone.js';
-import { medStrip, dayAnd, clock, reason, reasonText, REASONS, askDose, logTaken } from './med-strip.js';
+import { medStrip, dayAnd, clock, reason, reasonText, REASONS, askDose, logTaken, noUnit } from './med-strip.js';
 
 const api = window.api.meds;
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
@@ -78,7 +78,7 @@ function editMedicine(page, m, { unsure = [] } = {}) {
     return h('form', { class: 'med-form', onsubmit: save(draft || m.status === 'active') },
       h('h2', {}, m?.id ? (draft ? 'Check this draft' : 'Change this medicine') : 'Add a medicine'),
       unsure.length ? h('p', { class: 'g-msg' }, `Please check: ${unsure.join(' ')}`) : null,
-      h('div', { class: 'two' }, field('Name', f.name), field('Strength', f.strength), field('One dose is', f.amount), field('How to take it', f.instructions)),
+      h('div', { class: 'two' }, field('Name', f.name), field('Strength', f.strength), field('One dose is', f.amount, noUnit(s.amount) ? `${s.amount.trim()} of what? Write it out, like “${s.amount.trim()} capsules”.` : null), field('How to take it', f.instructions)),
       h('div', { class: 'f' }, h('span', {}, 'How often'), kind), more,
       h('div', { class: 'two' }, field('From', f.valid_from), field('Until (optional)', f.valid_to)),
       h('details', {}, h('summary', {}, 'Looks, stock and notes'),
@@ -191,7 +191,8 @@ async function pauseAll(page, redraw) {
   if (until) { await api.pauseUntil(until); redraw(); }
 }
 
-export async function renderMeds(view) {
+export async function renderMeds(view, params) {
+  let ask = params?.get('edit'); // Home asks what a dose is made of
   const quick = h('input', { type: 'text', placeholder: 'Type it: “Name 50 mg, 1 tablet every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '240px' }, maxlength: 300 });
   const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'card' }); const hist = h('div', {});
   const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'Pause all alarms…');
@@ -209,6 +210,7 @@ export async function renderMeds(view) {
     fill(list, p.medicines.toSorted((a, b) => ['draft', 'active', 'paused', 'ended'].indexOf(a.status) - ['draft', 'active', 'paused', 'ended'].indexOf(b.status)).map((m) => medicineCard(m, p, redraw)));
     healthPanel(health, p, redraw).catch((err) => fill(health, h('p', { class: 'g-msg bad' }, reason(err))));
     historyList(hist, redraw).catch(() => {});
+    const m = ask && p.medicines.find((x) => String(x.id) === ask); ask = null; if (m) add(m);
   };
   pauseBtn.addEventListener('click', act(() => pauseAll(page, redraw)));
   const add = async (m, opts) => { if (await editMedicine(page, m, opts)) redraw(); };

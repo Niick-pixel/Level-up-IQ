@@ -1,9 +1,9 @@
 // How the app looks and what is where: checked here, so an odd settings file can't break the screen.
 import { HEX } from './colour.js';
 
-export const BACKDROPS = [['rings', 'Rings'], ['aurora', 'Aurora'], ['still', 'Still'], ['plain', 'Plain']];
+export const BACKDROPS = [['forty', 'Forty'], ['plain', 'Plain']];
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
-export const LOOK = { accentLife: '', accentGym: '', backdrop: 'rings', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
+export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
 export const NAV = { life: ['home', 'today', 'week', 'calendar', 'focus', 'year', 'maps', 'notes', 'meds', 'me'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
 export const ALWAYS = ['home', 'today', 'meds', 'train']; // can be moved, not hidden
@@ -12,7 +12,7 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function cleanLook(v, base = LOOK) {
   const x = obj(v); const out = { ...LOOK, ...base };
   for (const k of ['accentLife', 'accentGym']) if (x[k] === '' || HEX.test(x[k])) out[k] = x[k].toLowerCase();
-  if (BACKDROPS.some(([id]) => id === x.backdrop)) out.backdrop = x.backdrop;
+  for (const b of [x.backdrop, out.backdrop, LOOK.backdrop]) if (BACKDROPS.some(([id]) => id === b)) { out.backdrop = b; break; } // Rings, Aurora and Still are gone since 2.6
   if (TYPES.some(([id]) => id === x.type)) out.type = x.type;
   for (const [k, [lo, hi]] of Object.entries(RANGE)) if (Number.isFinite(x[k])) out[k] = Math.min(hi, Math.max(lo, Math.round(x[k])));
   return out;
@@ -70,7 +70,7 @@ export function pageOut(cards, budget) {
     if (!page) open();
     let at = spot();
     const left = budget - at.y;
-    if (h > left && c.h >= 10 && left >= Math.max(6, c.min || c.h / 2)) h = left; // a tall card gives up some height rather than leave half a page empty
+    if (h > left && c.h >= 10 && left >= (c.min || Math.max(6, c.h / 2))) h = left; // a tall card gives up some height rather than leave half a page empty
     if (at.y + h > budget) { open(); at = spot(); }
     top.fill(at.y + h, at.x, at.x + w);
     page.cards.push({ id: c.id, ...at, w, h });

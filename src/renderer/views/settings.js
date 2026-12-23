@@ -154,7 +154,7 @@ function personalSection(save, field) {
     const name = h('input', { type: 'text', placeholder: 'Name this setup', 'aria-label': 'Name this setup', maxlength: 40 }); const { setups } = state.settings;
     fill(box,
       h('div', { class: 'card' }, accent('accentLife', 'Life’s colour'), accent('accentGym', 'Gym’s colour')),
-      h('div', { class: 'card' }, field('Background', 'Rings adds fine lines, which is where glass looks best.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
+      h('div', { class: 'card' }, field('Background', 'Forty is the wallpaper, light or dark with your theme. Plain is one quiet colour.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
         field('Type', 'System uses Windows’ own letters.', h('div', { class: 'type-picks', role: 'radiogroup', 'aria-label': 'Type' }, TYPES.map(([id, n]) => h('button', { type: 'button', role: 'radio', class: `btn type-${id}`, 'aria-checked': String(l.type === id), onclick: () => set({ type: id }) }, `${n} Aa 12`)))),
         range('size', 'Size of everything', 'Text and controls together. It changes when you let go.', 85, 125, 5, false), range('radius', 'Round corners', null, 20, 160), range('space', 'Space between cards', null, 60, 160)),
       h('div', { class: 'card' }, h('div', { class: 'field' }, h('div', {}, h('div', {}, 'Saved setups'), h('div', { class: 'hint' }, 'Theme, colours, bar and where your cards are, under one name. Today’s cards aren’t part of it.')),

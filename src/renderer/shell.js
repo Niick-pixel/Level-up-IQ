@@ -3,7 +3,6 @@ import { h, clear, fill, toast } from './ui/dom.js';
 import { state, continueAt } from './state.js';
 import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/routes.js';
 import { startQuality, applyQuality } from './ui/glass/quality.js';
-import { startAurora, readPalette, still } from './ui/glass/aurora.js';
 import { iconButton, sheet } from './ui/kit.js';
 import { icon, logo } from './ui/icons.js';
 import { motion } from './ui/motion.js';
@@ -15,9 +14,9 @@ import { renderLicenses } from './views/misc.js';
 import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
 import { renderWelcome } from './views/welcome.js';
-import { note } from './ui/notice.js';
+import { showNotice } from './ui/notice.js';
 import { applyLook } from './ui/look.js';
-import { glassTabs, floatGlass, startGlass, paintBackdrop } from './ui/liquid/use.js';
+import { glassTabs, floatGlass, startGlass, setTone } from './ui/liquid/use.js';
 import { openAdd } from './life/add.js';
 import { nowPanel } from './life/now.js';
 import { fit, pager, startPager } from './ui/pages.js';
@@ -89,13 +88,8 @@ const tab = nowPanel();
 // ---- updates and other notes about the app, in both spaces
 let update = null;
 let info = null;
-let noteEl = null;
 function showNote() {
-  noteEl?.remove();
-  noteEl = null;
-  if (!info || !spaceOf(page) || isTraining(page) || !state.settings.welcomed) return;
-  noteEl = note(state.settings, update, info);
-  if (noteEl) view.prepend(noteEl);
+  if (info) showNotice(state.settings, update, info, Boolean(spaceOf(page)) && !isTraining(page) && state.settings.welcomed);
 }
 
 // ---- the morning check-in opens by itself the first time you're in Life that day, and only then
@@ -124,11 +118,11 @@ async function route() {
   motion.stopAll(); // nothing keeps moving after its page is gone
   clear(view);
   page = path;
+  showNote();
   if (!path.startsWith('/settings')) state.cameFrom = `#${full}`; // where Done in Settings goes back to
   const s = spaceOf(path);
   showSpace(s || space, found?.nav);
   if (s && found) last.set(s, full);
-  still('game', /^\/gym\/play\//.test(path));
 
   if (!found) {
     view.append(h('div', { class: 'page' }, h('p', {}, 'Page not found. '), h('a', { href: `#${HOME[space]}` }, 'Go back to the start')));
@@ -141,7 +135,6 @@ async function route() {
       return;
     }
     cleanup = c;
-    showNote();
     unfit = fit(view, path);
     greet(path);
     if (s === 'gym') continueAt.set(path, view.querySelector('h1')?.textContent);
@@ -219,20 +212,17 @@ async function main() {
   if (info.dev) routes.push([/^\/dev\/glass$/, 'dev', async (v, p) => (await import('./dev/glass.js')).renderGallery(v, p)]);
 
   startQuality(info);
-  startAurora();
   applyLook();
   startGlass();
   buildBar();
-  still('battery', info.onBattery);
-  window.api.onBattery((on) => still('battery', on));
-  window.api.onBlur(() => { still('unfocused', true); root.dataset.idle = ''; });
-  window.api.onFocus(() => { still('unfocused', false); delete root.dataset.idle; greet(page.split('?')[0]); });
+  window.api.onBlur(() => { root.dataset.idle = ''; });
+  window.api.onFocus(() => { delete root.dataset.idle; greet(page.split('?')[0]); });
   window.api.onSettings((s) => {
     const themed = s.theme !== root.dataset.theme; const barred = JSON.stringify(s.nav) !== JSON.stringify(state.settings.nav);
     state.settings = s;
     root.dataset.theme = s.theme;
     applyLook();
-    if (themed) { readPalette(); paintBackdrop(); }
+    if (themed) setTone();
     if (barred) { const now = dock.now(); fillDock(); showSpace(space, page.startsWith('/settings') ? 'settings' : now); }
     applyQuality();
     showNote();

@@ -6,7 +6,6 @@ import { icon, ICONS } from '../ui/icons.js';
 import { floatGlass } from '../ui/liquid/use.js';
 import { glassDoctor } from '../ui/liquid/glass.js';
 import { measureFrames, level, applyQuality, resolve } from '../ui/glass/quality.js';
-import { auroraState, setHour } from '../ui/glass/aurora.js';
 import { segmented, iconButton, checkCircle, ring, dots, slider, sheet } from '../ui/kit.js';
 import { waterGlass } from '../ui/water.js';
 import { dateHero } from '../life/today.js';
@@ -24,8 +23,7 @@ function meter() {
       const ms = await measureFrames(900);
       if (!on) return;
       out.textContent = `${Math.round(1000 / ms)} fps`;
-      const a = auroraState();
-      more.textContent = `glass ${level()} · doctor: ${glassDoctor().ok ? 'all good' : 'look in the console'} · aurora ${a.moving ? 'moving' : `still (${a.stoppedBy.join(', ') || 'motion is off'})`}`;
+      more.textContent = `glass ${level()} · doctor: ${glassDoctor().ok ? 'all good' : 'look in the console'}`;
       await new Promise((r) => setTimeout(r, 500));
     }
   }());
@@ -74,7 +72,6 @@ export function renderGallery(view) {
     h('div', { class: 'tint', style: { padding: '16px 20px', display: 'grid', gap: '12px' } },
       row(h('span', { class: 'label', style: { width: '70px' } }, 'Theme'), segmented({ label: 'Theme', options: [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand']], value: state.settings.theme, onChange: (theme) => save({ theme }) })),
       row(h('span', { class: 'label', style: { width: '70px' } }, 'Glass'), segmented({ label: 'Glass', options: [['auto', 'Auto'], ['full', 'Full'], ['balanced', 'Balanced'], ['off', 'Off']], value: state.settings.glass, onChange: (g) => save({ glass: g }) }), why),
-      row(h('span', { class: 'label', style: { width: '70px' } }, 'Time'), slider({ label: 'Time of day', min: 0, max: 24, step: 0.5, value: new Date().getHours(), onInput: setHour }), h('span', { class: 'muted small' }, 'The aurora follows the hour: brightest at 13:00, dimmest at 01:00.'))),
 
     section('A sample day', 'Made-up data, to judge the look of a full Today screen. None of this is saved.', sampleDay()),
     section('Lens', 'Drag it over the text. The middle only softens; the rim bends, with a faint colour fringe.', stage),
@@ -90,5 +87,5 @@ export function renderGallery(view) {
     section('Icons', null, h('div', { class: 'tint dicons' }, ICONS.map((n) => h('span', {}, icon(n), h('span', { class: 'label' }, n))))));
   fill(view, h('link', { rel: 'stylesheet', href: 'dev/glass.css' }), page);
   const g = floatGlass(lens);
-  return () => { g.destroy(); fps.stop(); setHour(null); };
+  return () => { g.destroy(); fps.stop(); };
 }

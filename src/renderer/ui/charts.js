@@ -13,6 +13,9 @@ export const svg = (tag, attrs = {}, ...kids) => {
   return el;
 };
 
+/** Which dates get a name under a line: evenly spread, so they never touch. */
+const few = (n, most) => { const step = Math.max(1, Math.ceil((n - 1) / most)); const out = []; for (let i = 0; i < n - 1; i += step) out.push(i); if (out.length > 1 && n - 1 - out.at(-1) < step) out.pop(); return [...out, n - 1]; };
+
 /** Clean tick values from 0 to at least max (1, 2, 2.5 or 5 × 10^n steps). */
 export function niceTicks(max, count = 3) {
   if (!(max > 0)) return [0, 1];
@@ -127,7 +130,7 @@ export function lineChart(data, { width = 560, height = 150, format = String, na
     svg('path', { d: line, class: 'line' }),
     last ? svg('circle', { cx: last[0], cy: last[1], r: 4, class: 'dot' }) : null,
     last ? svg('text', { x: last[0] - 8, y: last[1] - 10, class: 'tick end-label', 'text-anchor': 'end' }, format(data[data.length - 1].value)) : null,
-    (big ? [...new Set([0, 1, 2, 3, 4, 5].map((k) => Math.round((k / 5) * (data.length - 1))))] : [0, data.length - 1]).map((i) => svg('text', { x: x(i), y: H - 5, class: 'tick', 'text-anchor': i === data.length - 1 && i ? 'end' : i ? 'middle' : 'start' }, data[i]?.label ?? '')),
+    (big ? few(data.length, Math.min(5, Math.max(1, Math.floor(W / 110)))) : [0, data.length - 1]).map((i) => svg('text', { x: x(i), y: H - 5, class: 'tick', 'text-anchor': i === data.length - 1 && i ? 'end' : i ? 'middle' : 'start' }, data[i]?.label ?? '')),
     cross, dot);
   let focusI = data.length - 1;
   const at = (i) => {

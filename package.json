@@ -25,6 +25,7 @@
     "fit:check": "node scripts/fit-check.mjs",
     "start:check": "node scripts/start-check.mjs",
     "play:check": "node scripts/play-check.mjs",
+    "contrast:check": "electron --no-sandbox -r ./scripts/contrast-check.cjs .",
     "alarm:check": "electron -r ./scripts/alarm-check.cjs . --alarm-demo",
     "a11y:check": "electron -r ./scripts/a11y-check.cjs .",
     "perf:check": "electron -r ./scripts/perf-check.cjs ."

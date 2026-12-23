@@ -211,9 +211,9 @@ export function asks(d) {
 }
 
 /** Today's doses as a card. It's hidden only when there is nothing to take. */
-export function medCard(emptyText = null) {
-  const body = h('div', { class: 'body' }); const el = h('section', { class: 'card slab', 'aria-label': 'Medicine today' }, body);
-  const stop = medStrip(body, { emptyText, onPage: () => { el.hidden = body.hidden; } });
+export function medCard(emptyText = null, { home = false } = {}) {
+  const body = h('div', { class: 'body' }); const el = h('section', { class: `${home ? 'lg-card' : 'card'} slab`, 'aria-label': 'Medicine today' }, home ? h('header', {}, h('h2', {})) : null, body);
+  const stop = medStrip(body, { emptyText, home, title: el.querySelector('h2'), onPage: (p) => { el.hidden = body.hidden; if (home && el.dataset.n !== String(p.today.length)) el.dataset.n = p.today.length; } });
   return { el, stop };
 }
 
