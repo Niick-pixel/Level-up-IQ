@@ -14,7 +14,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mind-gym-smoke-'));
 process.env.MIND_GYM_DATA_DIR = dir;
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({
-  habitDefaults: 2, offlineMode: true, persistNotice: false, dailyReminder: false, trayIcon: false, closeAction: 'quit', glass: 'full', lastSeenVersion: app.getVersion(),
+  habitDefaults: 2, welcomed: true, offlineMode: true, persistNotice: false, dailyReminder: false, trayIcon: false, closeAction: 'quit', glass: 'full', lastSeenVersion: app.getVersion(),
   windowBounds: { x: 0, y: 0, width: W, height: H }, ...JSON.parse(process.env.SMOKE_SETTINGS || '{}'),
 }));
 if (process.env.SMOKE_DAMAGE) { // see what you'd see after a disk problem

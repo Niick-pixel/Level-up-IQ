@@ -139,11 +139,19 @@ dialog::backdrop { background: color-mix(in srgb, var(--bg) 62%, transparent); }
 kbd { font-family: var(--font-label); }
 
 @media (prefers-contrast: more) { :root, [data-theme] { --muted: var(--text); --edge-lo: currentColor; } }
+/* Windows high contrast. Its colours become the theme's, on body: code that mixes colours itself reads :root. */
 @media (forced-colors: active) {
+  body { --text: CanvasText; --muted: CanvasText; --line: CanvasText; --accent: Highlight; --accent-ink: HighlightText; --ok: CanvasText; --bad: CanvasText; --warn: CanvasText; --bg: Canvas; --bg-2: Canvas; }
   #aurora, #grain { display: none; }
-  .lens, .frost, .tint, .card, .btn, .segmented, dialog.sheet { border: 1px solid CanvasText !important; }
-  .segmented .thumb { background: Highlight; forced-color-adjust: none; }
+  .lens, .frost, .tint, .card, .btn, .segmented, .vessel, .med, .chip, .wk-block, dialog.sheet { border: 1px solid CanvasText !important; }
+  .segmented .thumb, .dock .thumb, .check, .switch, .slider, .ring, .figure, .life svg { forced-color-adjust: none; }
+  .segmented .thumb { background: Highlight; }
+  .segmented button { color: CanvasText; forced-color-adjust: none; }
   .segmented button[aria-checked="true"], .segmented button[aria-pressed="true"] { color: HighlightText; }
+  .check, .switch { border: 2px solid CanvasText; }
+  .ring, .figure { color: CanvasText; }
+  .dock .thumb { background: none; border: 2px solid Highlight; }
+  .chip[aria-pressed="true"], .chip.on, .icon-btn[aria-current], .btn.primary { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 a.btn { display: inline-block; text-decoration: none; color: var(--text); }
 .num-col { white-space: nowrap; }

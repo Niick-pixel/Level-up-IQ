@@ -1,4 +1,4 @@
-import { h, toast, fill } from '../ui/dom.js';
+import { h, toast, fill, fieldRow } from '../ui/dom.js';
 import { state } from '../state.js';
 import { playSound, SOUND_NAMES } from '../ui/sounds.js';
 import { segmented } from '../ui/kit.js';
@@ -23,8 +23,7 @@ export async function renderSettings(el) {
     type: 'number', min, max, step, value: state.settings[key], style: { width: '90px' },
     onchange: (e) => save({ [key]: Number(e.target.value) }),
   });
-  const field = (label, hint, control, cls = '') =>
-    h('div', { class: `field ${cls}` }, h('div', {}, h('div', {}, label), hint ? h('div', { class: 'hint' }, hint) : null), h('div', {}, control));
+  const field = fieldRow;
 
   const glassWhy = h('span', {});
   const showWhy = () => { const q = resolve(); glassWhy.textContent = `Now ${q.level}. ${q.why}`; };
@@ -147,14 +146,10 @@ async function onlineSection(save) {
         type: 'checkbox', class: 'switch', role: 'switch', checked: s.providers[p.id] !== false, disabled: offline || null,
         onchange: async (e) => { await save({ providers: { [p.id]: e.target.checked } }); draw(); },
       });
-      return h('div', { class: 'field' },
-        h('div', {}, h('div', {}, p.name), h('div', { class: 'hint' }, `${p.license} · ${status}`)),
-        h('div', {}, toggle));
+      return fieldRow(p.name, `${p.license} · ${status}`, toggle);
     });
     fill(box, 
-      h('div', { class: 'field' },
-        h('div', {}, h('div', {}, 'Offline mode'), h('div', { class: 'hint' }, 'Never go online. Everything still works from the keyword bank and anything already cached.')),
-        h('div', {}, offlineToggle)),
+      fieldRow('Offline mode', 'Never go online. Everything still works from the keyword bank and anything already cached.', offlineToggle),
       ...rows,
       h('div', { class: 'field' },
         h('div', {}, h('div', {}, 'Cache'), h('div', { class: 'hint' }, `${fmtBytes(size)} of saved summaries, facts and images (kept for offline use).`)),

@@ -81,10 +81,10 @@ export function renderWeek(view, params) {
   const remove = act(async (p) => { const scope = p.repeats ? await askScope('Delete') : 'all'; if (scope) { await life.removePlan(p.id, p.date, scope); undoToast('Deleted.', () => life.undo()); cols.focus(); } });
 
   function block({ p, start: s, end, col, cols: n }) {
-    const el = h('div', { class: `wk-block ${p.doneAt ? 'done' : ''} ${end - s <= 30 ? 'short' : ''}`, role: 'button', tabindex: 0, 'data-key': keyFor(p), 'aria-label': `${p.title}, ${nice(p.on)} ${p.time}${p.durationMin ? `, ${howLong(p.durationMin)}` : ''}${p.repeats ? ', repeats' : ''}${p.doneAt ? ', done' : ''}`, 'aria-keyshortcuts': 'ArrowUp ArrowDown Shift+ArrowDown Enter Space Delete',
+    const el = h('div', { class: `wk-block ${p.doneAt ? 'done' : ''} ${end - s <= 30 ? 'short' : ''}`, role: 'button', tabindex: 0, 'data-key': keyFor(p), 'aria-label': `${p.title} ${p.time}, ${nice(p.on)}${p.durationMin ? `, ${howLong(p.durationMin)}` : ''}${p.repeats ? ', repeats' : ''}${p.doneAt ? ', done' : ''}`, 'aria-keyshortcuts': 'ArrowUp ArrowDown Shift+ArrowDown Enter Space Delete',
       style: { top: `${px(s)}px`, height: `${px(end - s)}px`, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - ${n > 1 ? 4 : 6}px)` },
       onclick: (e) => { e.stopPropagation(); if (!el.dataset.dragged) { focusKey = keyFor(p); planForm(p); } }, onpointerdown: (e) => dragStart(p, el, e), onkeydown: (e) => blockKeys(p, el, e), onblur: () => { if (moving?.el === el && !moving.quiet && !document.body.style.cursor) cancel(); } },
-      h('b', {}, p.title), h('span', { class: 't' }, p.time), p.repeats ? icon('repeat') : null, h('i', { class: 'edge-grip', 'aria-hidden': 'true' }));
+      h('b', {}, p.title), ' ', h('span', { class: 't' }, p.time), p.repeats ? icon('repeat') : null, h('i', { class: 'edge-grip', 'aria-hidden': 'true' }));
     return el;
   }
 

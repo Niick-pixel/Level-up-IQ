@@ -12,7 +12,7 @@ import { dateFacts } from '../../shared/date-facts.js';
 import { addDays } from '../../shared/recurrence.js';
 
 const life = window.api.life;
-const NAMES = { hero: 'Date', meds: 'Medicine', plan: 'Today’s plan', dump: 'Clear your head', water: 'Water', habits: 'Habits', list: 'The List', sleep: 'Sleep', move: 'Move', reading: 'Reading', checkin: 'Check-in', streaks: 'Days since', line: 'One line a day', year: 'My year' };
+export const NAMES = { hero: 'Date', meds: 'Medicine', plan: 'Today’s plan', dump: 'Clear your head', water: 'Water', habits: 'Habits', list: 'The List', sleep: 'Sleep', move: 'Move', reading: 'Reading', checkin: 'Check-in', streaks: 'Days since', line: 'One line a day', year: 'My year' };
 const big = (text, size = 52) => h('div', { class: 'figure', style: { fontSize: `${size}px`, lineHeight: 0.9 } }, text);
 const small = (label, onclick, cls = '') => h('button', { class: `btn small ${cls}`, type: 'button', onclick: act(onclick) }, label);
 const none = (text) => h('p', { class: 'muted empty' }, text);

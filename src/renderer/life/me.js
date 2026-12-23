@@ -1,5 +1,5 @@
 // Me: who you are and how you want to be reminded, how things have been going, and your data.
-import { h, fill } from '../ui/dom.js';
+import { h, fill, fieldRow as field } from '../ui/dom.js';
 import { segmented } from '../ui/kit.js';
 import { lifeOptions } from './options.js';
 import { nice } from './forms.js';
@@ -46,7 +46,6 @@ function patternCard(t) {
 }
 
 export async function renderMe(view, params) {
-  const field = (label, hint, control) => h('div', { class: 'field' }, h('div', {}, label, hint ? h('div', { class: 'hint' }, hint) : null), h('div', {}, control));
   const page = h('div', { class: 'life me' }); view.append(page);
   const data = h('section', { id: 'data' }, h('h2', {}, 'Your data'), await dataSection(field)); // first, because it has to work when life.db doesn't
   let d; let cap; let year;

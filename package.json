@@ -1,8 +1,8 @@
 {
   "name": "mind-gym",
   "productName": "Mind Gym",
-  "version": "1.3.0",
-  "description": "Brain training and curiosity: puzzles, games, a searchable keyword bank, and anti-AI-dependence exercises. Offline-first, private, no telemetry.",
+  "version": "2.0.0",
+  "description": "Life and Gym: your day, a medicine alarm that waits for an answer, and brain training. Offline-first, private, no telemetry.",
   "main": "src/main/main.js",
   "author": "Nicolas",
   "license": "MIT",
@@ -22,7 +22,9 @@
     "upgrade:check": "node scripts/upgrade/check.mjs",
     "alarm:demo": "electron . --alarm-demo",
     "life:check": "node scripts/life-check.mjs",
-    "alarm:check": "electron -r ./scripts/alarm-check.cjs . --alarm-demo"
+    "alarm:check": "electron -r ./scripts/alarm-check.cjs . --alarm-demo",
+    "a11y:check": "electron -r ./scripts/a11y-check.cjs .",
+    "perf:check": "electron -r ./scripts/perf-check.cjs ."
   },
   "build": {
     "appId": "com.mindgym.app",
@@ -75,6 +77,7 @@
   },
   "devDependencies": {
     "an-array-of-english-words": "^2.0.0",
+    "axe-core": "4.14.1",
     "electron": "^44.4.5",
     "electron-builder": "^26.15.3",
     "topojson-client": "^3.1.0",

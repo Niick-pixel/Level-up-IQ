@@ -46,6 +46,13 @@ jobs:
           npm run life:check
           node scripts/windows-check.mjs
         timeout-minutes: 5
+      - name: Accessibility and speed
+        run: |
+          npm run a11y:check
+          npm run perf:check
+        timeout-minutes: 4
+        env:
+          MAX_START: '6000' # a shared build machine without a graphics card; the goal on a PC is 2000
       - name: Upgrade a real 1.3.0 data folder
         run: |
           git fetch --depth 1 origin tag v1.3.0

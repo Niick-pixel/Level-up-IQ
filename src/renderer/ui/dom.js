@@ -75,3 +75,10 @@ export function wikipediaUrl(title, lang = 'en') {
 }
 
 export const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
+/** A settings row: what it is, a hint, and the control. Controls without a name of their own get the row's, for screen readers. */
+export function fieldRow(label, hint, control, cls = '') {
+  const name = h('div', {}, label); const side = h('div', {}, control);
+  for (const el of side.querySelectorAll('input, select, textarea')) if (!el.labels.length && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', name.textContent);
+  return h('div', { class: `field ${cls}` }, h('div', {}, name, hint ? h('div', { class: 'hint' }, hint) : null), side);
+}

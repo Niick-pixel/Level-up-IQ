@@ -15,6 +15,7 @@ import { renderSettings } from './views/settings.js';
 import { renderLicenses } from './views/misc.js';
 import { tellIssues } from './views/data.js';
 import { renderWhatsNew } from './views/whats-new.js';
+import { renderWelcome } from './views/welcome.js';
 
 const view = document.getElementById('view');
 const root = document.documentElement;
@@ -23,6 +24,7 @@ let routes = [
   [/^\/settings$/, 'settings', renderSettings],
   [/^\/licenses$/, 'settings', renderLicenses],
   [/^\/whats-new$/, 'settings', renderWhatsNew],
+  [/^\/welcome$/, 'settings', renderWelcome],
 ];
 
 let space = 'life';
@@ -116,7 +118,7 @@ async function openSearch(both = false) {
   const hint = both ? 'Search Life and Gym' : space === 'gym' ? 'Search games and keywords' : 'Search Life';
   const href = await sheet((close) => {
     const input = h('input', { type: 'text', placeholder: hint, 'aria-label': hint, 'aria-controls': 'found', autofocus: true, autocomplete: 'off', spellcheck: 'false' });
-    const list = h('ul', { id: 'found', role: 'listbox' });
+    const list = h('ul', { id: 'found', role: 'listbox', 'aria-label': 'Results' });
     let items = []; let at = 0; let turn = 0;
     const mark = () => [...list.children].forEach((li, i) => { li.setAttribute('aria-selected', String(i === at)); if (i === at) li.scrollIntoView({ block: 'nearest' }); });
     const update = async () => {
@@ -191,7 +193,7 @@ async function main() {
   document.addEventListener('keydown', keys);
   view.addEventListener('scroll', () => document.body.classList.toggle('scrolled', view.scrollTop > 8), { passive: true });
   window.addEventListener('hashchange', route);
-  route();
+  if (!settings.welcomed && !location.hash) location.hash = '#/welcome'; else route();
   window.api.onStorageIssues(tellIssues);
   window.api.dataStatus().then((d) => tellIssues(d.issues));
 }

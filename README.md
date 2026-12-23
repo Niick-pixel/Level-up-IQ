@@ -1,12 +1,43 @@
 # Mind Gym
 
-A brain-training and curiosity app for Windows. I use AI all day; this is where I keep my own thinking sharp: quick games, a big bank of topics to be curious about, and exercises that make me think before I look anything up.
+A Windows app with two sides. **Life** runs the day: plans, habits, notes, and a medicine alarm that keeps ringing until you answer it. **Gym** keeps my own thinking sharp: quick games, chess, and a big bank of topics to be curious about.
 
 Mind Gym is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purpose): same themes, same kind of installer and updates, and it's built to stay out of Focus Point's way (see [Plays well with Focus Point](#plays-well-with-focus-point)).
 
-> **Version 1.3.** 93 game types, a Chess Academy (36 lessons), 1,541 keywords, keyword sessions, videos with recall, spaced repetition, an adaptive Daily Mix, reminders and check-ins several times a day, streaks, the curiosity map, full stats and optional Claude features. How it was planned: [`docs/PHASE0_PLAN.md`](docs/PHASE0_PLAN.md) and the spec in [`docs/MIND_GYM_SPEC.md`](docs/MIND_GYM_SPEC.md).
+> **Version 2.0.** What changed: [`CHANGELOG.md`](CHANGELOG.md). Why it's built this way: [`docs/DECISIONS.md`](docs/DECISIONS.md). What to try on a real PC: [`docs/WINDOWS_CHECKLIST.md`](docs/WINDOWS_CHECKLIST.md).
 
-## Features
+The two sides are kept apart: no game ever shows up in Life, and no plan or medicine in Gym. Only three things cross over: a ringing alarm, a habit that can tick itself after training (off by default), and `Ctrl+Shift+K`, which searches both.
+
+| Keys | |
+| --- | --- |
+| `Ctrl+1`, `Ctrl+2` | Life, Gym |
+| `Ctrl+K`, `Ctrl+Shift+K` | Search this side, search both |
+| `Ctrl+Shift+Space` | Quick capture, from anywhere in Windows |
+
+## Life
+
+- **Today.** Up to 14 tiles, 7 at first: the date and what's next, medicine, the plan with a top three, *Clear your head*, water, habits and The List, then sleep, movement, reading, mood, days since, one line a day and the year.
+- **Medicine.** Daily, some weekdays, every few days or hours, days on and off, or when needed. The full story is in [The medicine alarm](#the-medicine-alarm).
+- **Week.** Drag, resize, or use the keyboard. Moving a repeating plan asks which ones.
+- **Year.** A life wheel, up to five goals with a next step, a heatmap, and *Copy for Claude*, which only ever contains the wheel, your word and your goals.
+- **Maps and Notes.** Mind maps that lay themselves out and export to PNG or Markdown. Markdown notes with `#tags`, search and a daily note.
+- **Me.** Trends, patterns (only after 21 days of data, and never "causes"), and backup, restore and export.
+- **Quick capture** reads English and Spanish, mixed, offline: "dentista martes 4pm", "team call thu 11am for 45 min". It shows what it understood and asks when it isn't sure.
+- **How much it bothers you**, chosen for each thing: quiet, nudge, nag, or never stop.
+
+## The medicine alarm
+
+It ends only when you answer. Everything about it is built around that:
+
+- It runs in the main process with its own window. If a page crashes or hangs, it still rings. A watchdog checks at least every 15 seconds.
+- Every step is written to disk first, so after a crash, a restart or sleep it continues where it was. Doses that came due while the PC was off are listed for you to fill in, never guessed.
+- It gets louder after 1 minute and shows on every screen after 3. After three snoozes it can only be made quiet for 2 minutes at a time.
+- **Its limits:** the PC has to be on and Mind Gym running. A muted PC stays silent unless you turn on *Raise the volume* (never on headphones). *Meds → Will it ring?* shows all of this for your PC and has a real test.
+- **Phone backup** sends a message through [ntfy](https://ntfy.sh/) 5, 10, 15 and 20 minutes after a dose you didn't answer. The messages say only "Time for your 08:00". They are planned up to 48 hours ahead, so they arrive even if the PC is off.
+
+Mind Gym reminds you. It doesn't give medical advice and never works out or changes a dose.
+
+## Gym
 
 - **93 game types, seeded, and all but three playable fully offline** (the picture quizzes need the internet the first time).
   - **Logic:** Sudoku (generated with a unique solution, graded by the techniques it needs, from singles to X-wings and Swordfish, with hints that explain the next step), logic grids (zebra, unique solution guaranteed), knights and knaves, Mastermind, Tower of Hanoi, syllogisms, spot the fallacy (46 fallacies), and **24 puzzles from Simon Tatham's Portable Puzzle Collection** (Solo, Keen, Towers, Unequal, Pattern, Loopy, Light Up, Bridges, Net, Tents, Range, Galaxies, Magnets, Signpost, Dominosa, Filling, Palisade, Undead, Mines, Pearl, Tracks, Unruly, Map, Mosaic).
@@ -34,7 +65,7 @@ Mind Gym is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purp
   - **Endgames:** promotion, king-and-pawn and rook endgames.
   - Stars and progress are saved; lessons count as training time.
 - **Reminders and check-ins.** Up to six reminders a day, on the days you choose, with Mind Gym's own sound (chime, bell, marimba or soft) and quiet hours. Each one asks for a short check-in (5 minutes by default) of quick games from different skills; any training counts, and if you already trained since the last one it doesn't bother you. **Mandatory mode** brings the window forward and keeps reminding every few minutes until it's done, with a limited number of snoozes.
-- **Always on (the default since 1.2).** Mind Gym starts with Windows (minimized on the taskbar), and closing the window minimizes it instead of quitting, so reminders always work. You can choose *Hide in the tray* or *Quit* instead. The taskbar button fills toward your daily goal and shows an orange dot when a check-in is waiting; the tray tooltip and menu show today's progress and the next check-in. Quitting from the tray asks first, because it stops reminders. Downloaded updates install by themselves after 10 idle minutes.
+- **Always on (the default since 1.2).** Mind Gym starts with Windows (minimized on the taskbar), and closing the window minimizes it instead of quitting, so reminders always work. You can choose *Hide in the tray* or *Quit* instead. Quitting tells you which dose it would miss. The taskbar button fills toward your daily goal and shows an orange dot when a check-in is waiting; the tray tooltip and menu show today's progress and the next check-in. Quitting from the tray asks first, because it stops reminders. Downloaded updates install by themselves after 10 idle minutes.
 - **Named difficulty.** Adaptive (default) or Easy / Medium / Hard / Expert, which keep levels in that band and still adjust inside it. Every game's intro shows the level's name and one-click presets.
 - **Adaptive levels.** Each skill (logic, math, language, memory, attention, spatial, strategy, knowledge, deep thinking) has its own rating. New rounds aim for about 75 % success, the "hard but doable" zone. You can bias it easier or harder.
 - **Thinking timer.** Hints and "show solution" stay locked for the first N seconds, so you try first.
@@ -59,9 +90,9 @@ Mind Gym is a sibling of [Focus Point](https://github.com/Niick-pixel/Focus-purp
   - When you've watched one: three recall questions (the main idea, one fact, and which topic it was about). Your answers become a review card and an entry in **Things I've learned**.
 - **Optional Claude features** (off by default, with your own Anthropic API key). See [Optional: Claude](#optional-claude).
 - **Optional API keys** (YouTube Data API, NASA, Anthropic) are encrypted with Windows' own protection (DPAPI through Electron `safeStorage`) and never written to settings or shown again.
-- **On this day and the daily chess puzzle** on the home screen, when online.
+- **On this day**, on the Train page, when online.
 - **Stats that stay on your computer.** Minutes per day (7/30/90 days), streaks, most played, personal bests, the skill radar now vs 30 days ago with each skill's trend, keywords explored over time, reviews due in the next 14 days, recall rate, videos watched, and "thinking without AI" time. Every chart has a table view and keyboard-focusable values. Export everything (cards, reviews and watch list included) to JSON or CSV.
-- **Four themes:** Night, Dusk, Forest and Sand, the same as Focus Point, with contrast checked by the tests.
+- **Four themes:** Night, Dusk, Forest and Sand, the same as Focus Point. Contrast is checked by the tests, also for text over glass. The glass has three levels (Full, Balanced, Off) and picks one by itself.
 - **Keyboard first.** Ctrl+K searches, Esc pauses, and every game plays without a mouse.
 - **Private and offline-first.** No accounts, no telemetry. Online sources only enrich: each one can be turned off, there's a full offline mode, and everything fetched is cached so it still works without a connection.
 
@@ -100,6 +131,7 @@ Focus Point holds its breaks while a fullscreen game or video is in front. Mind 
 | [iNaturalist](https://www.inaturalist.org/) | Species quiz | Per photo: CC0, CC BY or CC BY-NC only, author credited | ≤ 1 request/s, lists cached 30 days |
 | [NASA APOD](https://apod.nasa.gov/) | Space quiz | Per image, credit shown | DEMO_KEY (or yours); batches cached a year; switches to the new endpoint on 2026-12-01 |
 | [Lichess](https://lichess.org/) | Daily puzzle; offline puzzle pack from the CC0 database | CC0 | One request at a time, 1 min pause after a 429 |
+| [ntfy](https://ntfy.sh/) (optional, off by default) | Phone backup for the medicine alarm | Apache 2.0 / GPL-2.0; you can use your own server | Only while a dose is planned; no medicine names |
 | [Anthropic API](https://www.anthropic.com/) (your key, optional, off by default) | Claude grading, Socratic mode, riddles and questions | [Anthropic's terms](https://www.anthropic.com/legal) apply to what you send | Only when you press a Claude button; at most 60 requests a day |
 
 All requests happen in the main process, only to these hosts, and are cached on disk. The pages themselves can't reach the network. The *Verify online sources* workflow checks every endpoint weekly from GitHub Actions.
@@ -110,7 +142,7 @@ REST Countries was planned, but its free API was switched off in September 2026.
 
 ## Install (Windows)
 
-Download the latest **`MindGym-Setup-x.y.z.exe`** from the [Releases page](https://github.com/Niick-pixel/Level-up-IQ/releases/latest) and run it. After that, the app keeps itself up to date over the air: it checks GitHub Releases every few hours, downloads new versions in the background, tells you once with a notification, and installs them when you quit (or right away from *Restart to update* on Home or in Settings). After an update, Home links to *What's new*. You can turn updates off in Settings.
+Download the latest **`MindGym-Setup-x.y.z.exe`** from the [Releases page](https://github.com/Niick-pixel/Level-up-IQ/releases/latest) and run it. After that, the app keeps itself up to date over the air: it checks GitHub Releases every few hours, downloads new versions in the background, tells you once with a notification, and installs them when you quit (or right away from *Restart to update* on Train or in Settings). An update never installs while an alarm rings or a dose is less than 30 minutes away. You can turn updates off in Settings.
 
 > Windows SmartScreen may warn you because the app isn't code-signed. Click *More info → Run anyway*.
 
@@ -134,6 +166,12 @@ Other scripts:
 | `npm run verify:providers` | Checks every online source live (needs internet) |
 | `npm run icons` | Redraws the app and tray icons |
 | `npm run dist` | Builds the Windows installer into `dist/` |
+| `npm run dist:preview` | Builds *Mind Gym Preview*, a separate app with its own data |
+| `npm run alarm:demo` | Shows the real alarm window with everything squeezed into 60 seconds |
+| `npm run smoke` | Opens every page and saves screenshots in `smoke/` |
+| `npm run life:check`, `alarm:check` | Use Life, Gym and the alarm in the real app and check what happens |
+| `npm run a11y:check`, `perf:check` | Accessibility on every page; startup time and idle use |
+| `npm run upgrade:check` | Uses the released 1.3.0, then opens the same data with this version |
 
 Set `MIND_GYM_DATA_DIR` to keep data somewhere other than `%APPDATA%/Mind Gym` while developing.
 
@@ -152,41 +190,24 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 
 | Part | File |
 | --- | --- |
-| App shell: window, protocol, tray, taskbar progress, reminders, security policy | `src/main/main.js` |
-| Reminder scheduler and check-ins (pure, tested) | `src/main/reminders.js`, `src/renderer/views/checkin.js` |
-| Mind Gym's own sounds (Web Audio, no files) | `src/renderer/sounds.js` |
-| `app://` protocol that serves only the app's own folders | `src/main/protocol.js` |
-| Every IPC handler, with argument checks | `src/main/ipc.js`, `src/preload.js` |
-| Settings saved to `%APPDATA%/Mind Gym/settings.json` | `src/main/store.js` |
-| Training history (`stats.json` + `history.jsonl`) | `src/main/stats.js` |
-| Per-skill ratings and difficulty picking | `src/main/rating.js` |
-| Keyword bank: fuzzy search, random modes, keyword of the day | `src/main/keywords.js`, `scripts/build-keywords.js` |
-| Online sources: provider base, rate limiter, and one file per source | `src/main/providers/` |
-| Optional Claude features: grading, Socratic mode, riddles and questions (Anthropic SDK) | `src/main/ai.js` |
-| Chess Academy: the course as data (checked by tests) and its runner | `src/renderer/academy/lessons.js`, `src/renderer/views/academy.js` |
-| Game-tree search for Reversi, Checkers and Mancala (negamax, alpha-beta) | `src/renderer/games/_engine/negamax.js` |
-| Disk cache (JSON and images, TTL, stale-if-offline, size cap) | `src/main/cache.js` |
-| Keyword sessions, quiz builder, explain-it-back check | `src/main/session.js`, `src/main/quiz.js`, `src/main/explain.js` |
-| Your keywords, review cards, session log | `src/main/learning.js` |
-| Live source checks, Wikidata IDs, Lichess pack | `scripts/verify-providers.js`, `scripts/build-lichess-subset.js`, `.github/workflows/verify-providers.yml` |
-| Focus Point coexistence ("safe maximize", opt-in fullscreen) | `src/main/window-guard.js` |
-| Auto-updates (electron-updater + GitHub Releases) | `src/main/updater.js` |
-| Seeded random numbers and seed codes (shared by main and games) | `src/shared/rng.js` |
-| The game contract | `src/shared/game-contract.js` |
-| Game shell: intro, level picker, pause, results | `src/renderer/views/play.js` |
-| Games (pure logic in `logic.js`, UI in `index.js`) | `src/renderer/games/*/` |
-| Shared game engines: quiz, typed answers, riddles, reflection, speeded trials, span staircase, chessboard | `src/renderer/games/_engine/` |
-| Simon Tatham's puzzles: WebAssembly build, host page, bridge | `.github/workflows/build-tatham.yml`, `scripts/tatham-presets.cjs`, `src/renderer/tatham/` |
-| Stockfish download and integrity checks | `src/main/engines.js` |
-| Online extras for the knowledge games, picture pools for offline play | `src/main/knowledge.js` |
-| Watch list, recall, video suggestions, curated channels | `src/main/media.js`, `src/main/channels.js` |
-| Encrypted API keys | `src/main/secrets.js` |
-| Spaced repetition (FSRS via ts-fsrs) | `src/main/srs.js` |
-| Daily Mix planner and Marathon picker (pure, seeded, tested) | `src/shared/mix-plan.js` |
-| Streaks, curiosity map | `src/main/stats.js`, `src/main/curiosity.js` |
-| Step runner for the mix, skills, marathon and playlists; chart kit | `src/renderer/views/run.js`, `src/renderer/views/charts.js` |
-| Prebuilt packs: Rush Hour puzzles, world map | `scripts/build-rush-hour.mjs`, `scripts/build-map.mjs` |
-| Views: home, Daily Mix, games, keywords, stats, settings | `src/renderer/views/` |
+| App start, window, tray, updates, security policy | `src/main/main.js` |
+| Shared core: settings, safe files, backups, secrets, protocol, window guard | `src/main/core/` |
+| The alarm: rules (pure), dose times, service, window, phone, Windows helpers | `src/main/core/alarms/`, `src/renderer/alarm/`, `assets/windows/` |
+| Life: SQLite database and its migrations, plans, habits, medicine, notes, maps, nags | `src/main/life/`, `src/renderer/life/` |
+| Reading typed lines in English and Spanish; repeating rules | `src/main/life/capture.js`, `src/shared/recurrence.js` |
+| Gym: stats, ratings, keywords, sessions, reviews, reminders | `src/main/gym/`, `src/renderer/gym/` |
+| Online sources: base, rate limiter, one file per source | `src/main/gym/providers/` |
+| Games (pure logic in `logic.js`, UI in `index.js`) and shared engines | `src/renderer/gym/games/` |
+| Chess Academy: the course as data | `src/renderer/gym/academy/lessons.js` |
+| Optional Claude features | `src/main/gym/ai.js` |
+| Stockfish download and checks | `src/main/gym/engines.js` |
+| The frame around both sides: navigation, search, routes | `src/renderer/shell.js`, `src/shared/routes.js` |
+| The glass kit: lens, aurora, quality, motion, controls | `src/renderer/ui/` |
+| Pure helpers used on both sides of the bridge | `src/shared/` |
+| Every bridge call, with argument checks | `src/preload.js`, `ipc.js` in `core`, `life` and `gym` |
+| Simon Tatham's puzzles | `.github/workflows/build-tatham.yml`, `scripts/tatham-presets.cjs` |
+
+Life's data is in `life.db`, with every dose written a second time to `doses.jsonl`. Gym's data stays in the same JSON files as 1.x. `test/boundaries.test.js` fails if Life and Gym import from each other.
 
 The renderer is plain JavaScript modules with no framework and no bundler. Games load on demand. Pages run with `contextIsolation`, `sandbox`, no Node access, and a strict Content Security Policy. The renderer can't reach the network at all; external links open in your browser, and only for a short list of known sites.
 

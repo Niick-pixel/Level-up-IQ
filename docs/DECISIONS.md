@@ -97,3 +97,12 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Phone: plain `http` only inside your own network.** Everywhere else it has to be `https`.
 - **iPhone:** the setup says what ntfy's own pages say, that some people miss messages. It isn't tested on a real phone, neither is Android.
 - **The checks now quit the way you do.** `app.exit()` left Electron hanging on Windows and failed two runs. The app itself never calls it.
+
+## Phase 8: polish and release
+
+- **The tour shows to everyone once**, new or upgraded. It names what it found in the old data instead of only promising it's safe. Skipping counts as done; closing the app halfway doesn't.
+- **The tour replaces the "What's new" note** for this version. The full list is in Settings.
+- **Accessibility is checked by axe-core** (WCAG 2.2 A and AA) on every page and in all four themes: `npm run a11y:check`. It can't judge contrast over a moving background, so `glass.test.mjs` still does that by calculation.
+- **Windows contrast themes** use the theme's own colours for everything. The first version hid the name of the chosen space; the check now covers that.
+- **Speed is measured by `npm run perf:check`.** In a container without a graphics card: Today after about 1.4 s, and about 0.2 % of the computer in the tray. Frame rate on a real graphics card is in `WINDOWS_CHECKLIST.md`.
+- **What only you can test** is in `WINDOWS_CHECKLIST.md`, with exact steps.

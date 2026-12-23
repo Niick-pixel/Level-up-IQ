@@ -80,3 +80,24 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .med-form input[type="number"] { width: 90px; }
 .med-form .f > input[type="number"] { width: 100%; }
 .med-form summary { cursor: pointer; }
+
+/* The first run */
+.welcome-page { display: grid; place-items: center; min-height: calc(100vh - 120px); }
+.welcome { width: min(760px, 100%); padding: 34px 38px; display: grid; gap: 18px; }
+.welcome > * { margin: 0; }
+.welcome h1:focus { outline: none; }
+.welcome .f { display: grid; gap: 6px; font-size: 14px; }
+.welcome form.row > input { flex: 1; }
+.two-spaces { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.two-spaces h3, .welcome .safe { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.two-spaces svg, .welcome .safe svg { color: var(--accent); flex: none; }
+.two-spaces p { margin: 0; }
+.welcome .four { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px 20px; }
+.welcome .four input { width: 110px; }
+.welcome .have { list-style: none; padding: 0; display: grid; gap: 4px; }
+.welcome .have:empty { display: none; }
+.tile-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 24px; }
+.pick { display: flex; gap: 12px; align-items: center; cursor: pointer; }
+.pick > span { display: grid; }
+.welcome .actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.welcome .grow { flex: 1; }

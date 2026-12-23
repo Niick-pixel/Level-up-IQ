@@ -90,6 +90,15 @@ function editMedicine(page, m, { unsure = [] } = {}) {
   }, { cls: 'wide', label: 'Medicine' });
 }
 
+/** One typed line becomes a filled-in form. Nothing rings until you say it's right. True if it was saved. */
+export async function addTyped(page, text) {
+  if (!text.trim()) return editMedicine(page, null);
+  const r = await api.parse(text);
+  const rule = r.rule; const x = r.medicine;
+  const kind = rule?.freq === 'hours' ? 'every_n_hours' : rule?.freq === 'weekly' ? 'weekdays' : rule?.freq === 'daily' && rule.every > 1 ? 'every_n_days' : 'daily';
+  return editMedicine(page, { name: x.name, strength: x.strength, schedule: { kind, times: x.times.length ? x.times : ['08:00'], days: rule?.days, n: rule?.every, hours: rule?.every, first: x.times[0], amount: x.amount, instructions: x.instructions, valid_from: r.date, valid_to: r.until } }, { unsure: [...r.unsure, ...(rule ? [] : ['How often?'])] });
+}
+
 const pill = (m) => h('span', { class: `pill ${m.shape || 'round'}`, style: { background: HEX[m.colour] || 'var(--accent)' }, 'aria-hidden': 'true' });
 
 function medicineCard(m, page, redraw) {
@@ -123,6 +132,15 @@ function unconfirmedCard(list, redraw) {
     list.length > 30 ? h('p', { class: 'small muted' }, `And ${list.length - 30} more, after these.`) : null);
 }
 
+/** Rings the real alarm window, then asks. True, false, or undefined if you closed the question. */
+export async function soundTest() {
+  await api.testAlarm();
+  const yes = await sheet((close) => [h('h2', {}, 'Did you hear it?'), h('p', { class: 'muted' }, 'The alarm is on the screen now. Hold its button to end it, then answer here.'), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close(false) }, 'No'), h('button', { class: 'btn primary', type: 'button', onclick: () => close(true) }, 'Yes, clearly'))], { label: 'Did you hear it?' });
+  if (yes !== undefined) await api.heardIt(yes);
+  if (yes === false) toast('Check the speaker and the volume in Windows, then try again.', 6000);
+  return yes;
+}
+
 async function healthPanel(box, page, redraw) {
   const x = await api.health();
   const row = (ok, title, detail, ...controls) => h('div', { class: 'health' }, h('span', { class: `lamp ${ok === true ? 'ok' : ok === false ? 'bad' : ''}`, role: 'img', 'aria-label': ok === true ? 'Working' : ok === false ? 'Needs attention' : 'Not tested' }), h('div', { style: { flex: 1 } }, h('div', {}, title), h('div', { class: 'small muted' }, detail)), controls);
@@ -133,10 +151,7 @@ async function healthPanel(box, page, redraw) {
     x.unsaved ? row(false, 'Saving', `${plural(x.unsaved, 'entry', 'entries')} couldn’t be saved yet. Check that the disk isn’t full.`) : null,
     row(x.soundTestedAt ? true : null, 'Sound', x.soundTestedAt ? `You heard it on ${new Date(x.soundTestedAt).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Not tested on this PC yet. The test goes from gentle to harsh in 10 seconds.',
       h('button', { class: 'btn small', type: 'button', onclick: act(async () => {
-        await api.testAlarm();
-        const yes = await sheet((close) => [h('h2', {}, 'Did you hear it?'), h('p', { class: 'muted' }, 'The alarm is on the screen now. Hold its button to end it, then answer here.'), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close(false) }, 'No'), h('button', { class: 'btn primary', type: 'button', onclick: () => close(true) }, 'Yes, clearly'))], { label: 'Did you hear it?' });
-        if (yes !== undefined) await api.heardIt(yes);
-        if (yes === false) toast('Check the speaker and the volume in Windows, then try again.', 6000);
+        await soundTest();
         await redraw();
       }) }, 'Ring a test alarm')),
     x.startsWithWindows === null ? null : row(x.startsWithWindows, 'Starts with Windows', x.startsWithWindows ? 'Yes. After a restart it rings once you sign in.' : x.packaged ? 'No. After a restart nothing rings until you open Mind Gym. You can turn it on in Settings.' : 'This is the Preview, which doesn’t start with Windows.'),
@@ -177,7 +192,7 @@ async function pauseAll(page, redraw) {
 }
 
 export async function renderMeds(view) {
-  const quick = h('input', { type: 'text', placeholder: 'Type it: “Name 50 mg every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '240px' }, maxlength: 300 });
+  const quick = h('input', { type: 'text', placeholder: 'Type it: “Name 50 mg, 1 tablet every day at 8am”', 'aria-label': 'Add a medicine by typing', style: { flex: 1, minWidth: '240px' }, maxlength: 300 });
   const strip = h('div', {}); const todo = h('div', {}); const list = h('div', { class: 'med-grid' }); const health = h('section', { class: 'card' }); const hist = h('div', {});
   const pauseBtn = h('button', { class: 'btn', type: 'button' }, 'Pause all alarms…');
   const next = h('p', { class: 'muted', style: { margin: '2px 0 0' } });
@@ -200,11 +215,9 @@ export async function renderMeds(view) {
   const typed = h('form', { class: 'row', onsubmit: async (e) => {
     e.preventDefault();
     if (!quick.value.trim() || !page) { if (page) add(null); return; }
-    const r = await api.parse(quick.value);
-    const rule = r.rule; const x = r.medicine;
-    const kind = rule?.freq === 'hours' ? 'every_n_hours' : rule?.freq === 'weekly' ? 'weekdays' : rule?.freq === 'daily' && rule.every > 1 ? 'every_n_days' : 'daily';
+    const text = quick.value;
     quick.value = '';
-    add({ name: x.name, strength: x.strength, schedule: { kind, times: x.times.length ? x.times : ['08:00'], days: rule?.days, n: rule?.every, hours: rule?.every, first: x.times[0], amount: x.amount, instructions: x.instructions, valid_from: r.date, valid_to: r.until } }, { unsure: [...r.unsure, ...(rule ? [] : ['How often?'])] });
+    if (await addTyped(page, text)) redraw();
   } }, quick, h('button', { class: 'btn primary', type: 'submit' }, 'Add'));
   const stop = medStrip(strip, { emptyText: 'No doses today.', onPage: show });
   const redraw = () => { sig = ''; return stop.draw(); };

@@ -100,7 +100,7 @@ export function start(root, ctx) {
         class: `chip${v === color ? ' on' : ''}`, type: 'button', 'aria-pressed': String(v === color),
         onclick: (e) => { color = v; colors.forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); },
       }, label));
-      const coachBox = h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: true, onchange: (e) => { coach = e.target.checked; } });
+      const coachBox = h('input', { type: 'checkbox', class: 'switch', role: 'switch', 'aria-label': 'Coach', checked: true, onchange: (e) => { coach = e.target.checked; } });
       fill(card,
         h('h3', {}, `Stockfish, level ${ctx.difficulty}`),
         h('div', { class: 'field' }, h('div', {}, 'Play as'), h('div', { class: 'chips' }, colors)),
