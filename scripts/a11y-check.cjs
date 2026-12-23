@@ -37,7 +37,7 @@ async function go(w) {
   w.webContents.debugger.attach(); const media = (features) => w.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', { features });
   await js("location.hash = '#/life/today'; 0"); await media([{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'reduce' }]); await wait(700);
   ok('high contrast: no glass, no aurora', await js('[...document.querySelectorAll("#view .card, .bar *")].every((e) => getComputedStyle(e).backdropFilter === "none") && matchMedia("(forced-colors: active)").matches')); await shot('forced');
-  ok('high contrast: the chosen space can be read', await js('(() => { const on = document.querySelector(".segmented button[aria-checked=true], .segmented button[aria-pressed=true]"); return getComputedStyle(on).color !== getComputedStyle(on.parentElement.querySelector(".thumb")).backgroundColor && getComputedStyle(on).forcedColorAdjust === "none"; })()'));
+  ok('high contrast: the chosen space can be read', await js('(() => { const c = getComputedStyle(document.querySelector(".space-switch button[aria-checked=true]")); return c.color !== c.backgroundColor && c.outlineStyle === "solid"; })()'));
   for (const p of ['life/home', 'life/calendar', 'life/week', 'life/year', 'gym/home', 'gym/train', 'settings']) { await js(`location.hash = '#/${p}'; 0`); await wait(600); await shot(`forced-${p.replace('/', '-')}`); } await js("location.hash = '#/life/today'; 0"); await wait(500);
   await media([{ name: 'prefers-contrast', value: 'more' }, { name: 'prefers-reduced-transparency', value: 'reduce' }]); await wait(600); await scan('more contrast'); await shot('contrast');
   console.log(`done: ${THEME}, ${bad} problems`);

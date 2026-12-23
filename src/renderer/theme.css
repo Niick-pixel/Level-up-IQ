@@ -125,7 +125,7 @@
 [data-theme="sand"] { --muted: #6c6156; --accent: #a65b33; }
 
 /* ---- 2.0 glass ----
-   --ribbon is the aurora's brightest light; --tint-* and --lens-dim are the layers text sits on.
+   --ribbon is the aurora's brightest light; --tint-* are the layers text sits on.
    test/glass.test.mjs checks text on them against every colour the aurora can make. */
 [data-theme="night"], :root {
   --ribbon: #5a4ac4;
@@ -134,7 +134,6 @@
   --gym-ink: #0d2419;
   --tint-a: rgba(42, 39, 80, 0.7);
   --tint-b: rgba(20, 20, 38, 0.74);
-  --lens-dim: rgba(18, 18, 34, 0.56);
   --solid: #1b1b2e;
   --edge-hi: rgba(255, 255, 255, 0.5);
   --edge-lo: rgba(255, 255, 255, 0.09);
@@ -148,7 +147,6 @@
   --gym-ink: #2e1c08;
   --tint-a: rgba(60, 35, 68, 0.68);
   --tint-b: rgba(30, 20, 40, 0.76);
-  --lens-dim: rgba(28, 18, 38, 0.6);
   --solid: #281c36;
   --edge-hi: rgba(255, 240, 248, 0.5);
   --edge-lo: rgba(255, 255, 255, 0.09);
@@ -162,7 +160,6 @@
   --gym-ink: #26220a;
   --tint-a: rgba(24, 51, 44, 0.68);
   --tint-b: rgba(12, 24, 21, 0.76);
-  --lens-dim: rgba(12, 24, 21, 0.58);
   --solid: #162622;
   --edge-hi: rgba(236, 255, 246, 0.46);
   --edge-lo: rgba(255, 255, 255, 0.08);
@@ -176,7 +173,6 @@
   --gym-ink: #f4fffb;
   --tint-a: rgba(255, 253, 249, 0.72);
   --tint-b: rgba(255, 250, 242, 0.56);
-  --lens-dim: rgba(255, 252, 247, 0.56);
   --solid: #fbf7f0;
   --edge-hi: rgba(255, 255, 255, 0.95);
   --edge-lo: rgba(120, 90, 60, 0.18);
@@ -191,7 +187,6 @@
   --gym-ink: #ffffff;
   --tint-a: rgba(255, 255, 255, 0.82);
   --tint-b: rgba(251, 252, 254, 0.7);
-  --lens-dim: rgba(255, 255, 255, 0.6);
   --solid: #fbfcfe;
   --muted: #4a5363;
   --edge-hi: rgba(255, 255, 255, 1);
@@ -201,11 +196,11 @@
 
 /* How see-through each layer may get when "Clear glass" is all the way up (ui/look.js mixes between
    this and the values above). test/glass.test.mjs proves that text still passes AA here. */
-[data-theme="night"], :root { --clear-a: 0.5; --clear-b: 0.36; --clear-lens: 0.42; }
-[data-theme="dusk"] { --clear-a: 0.36; --clear-b: 0.26; --clear-lens: 0.34; }
-[data-theme="forest"] { --clear-a: 0.47; --clear-b: 0.34; --clear-lens: 0.38; }
-[data-theme="sand"] { --clear-a: 0.3; --clear-b: 0.2; --clear-lens: 0.12; }
-[data-theme="day"] { --clear-a: 0.42; --clear-b: 0.28; --clear-lens: 0.12; }
+[data-theme="night"], :root { --clear-a: 0.5; --clear-b: 0.36; }
+[data-theme="dusk"] { --clear-a: 0.36; --clear-b: 0.26; }
+[data-theme="forest"] { --clear-a: 0.47; --clear-b: 0.34; }
+[data-theme="sand"] { --clear-a: 0.3; --clear-b: 0.2; }
+[data-theme="day"] { --clear-a: 0.42; --clear-b: 0.28; }
 
 /* Gym has its own accent; everything else about the theme stays. */
 html[data-space="gym"] { --accent: var(--gym-accent); --accent-ink: var(--gym-ink); }

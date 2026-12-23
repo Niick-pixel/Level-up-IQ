@@ -151,3 +151,11 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Star patterns** come from d3-celestial (BSD 3-Clause), rebuilt with `scripts/build-stars.mjs`.
 - **`npm run play:check`** plays every game with random clicks and keys, pauses it, plays on to the end and looks for errors.
 - **Tests changed on purpose:** the number of games (93 to 176) in `gym-browse.test.mjs` and the Life check, which also allows more hits for one filter. The scroll check now also fails when a game can't start.
+
+## 2.5: Liquid glass, version 2
+
+- **The supplied kit replaces our own lens.** `glass.js` and `glass.css` in `src/renderer/ui/liquid/` are unchanged copies. `use.js` and `use.css` next to them hold Forty's sizes, colours and quality levels. `ui/glass/lens.js`, `lens-map.js` and `press.js` are gone, with their tests.
+- **Why it looked like frosted plastic:** a dark layer over the lens, borders and shadows of our own, glass inside the bar's glass, and frost on the Today card. The rings behind the page were the only thing to bend.
+- **Pages still don't scroll under the bar.** The kit's notes ask for it, but Forty's own rule is that nothing scrolls. What bends in the bar is the backdrop and the rings.
+- **The date card on Today is a card now,** not glass.
+- **Dialogs take the theme's tone directly.** The kit's `adapt()` can't be taken back, so every dialog ever opened would have stayed in memory.

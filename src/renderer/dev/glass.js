@@ -3,7 +3,8 @@
 import { h, fill, toast } from '../ui/dom.js';
 import { state } from '../state.js';
 import { icon, ICONS } from '../ui/icons.js';
-import { glass, surfaces } from '../ui/glass/lens.js';
+import { floatGlass } from '../ui/liquid/use.js';
+import { glassDoctor } from '../ui/liquid/glass.js';
 import { measureFrames, level, applyQuality, resolve } from '../ui/glass/quality.js';
 import { auroraState, setHour } from '../ui/glass/aurora.js';
 import { segmented, iconButton, checkCircle, ring, dots, slider, sheet } from '../ui/kit.js';
@@ -24,7 +25,7 @@ function meter() {
       if (!on) return;
       out.textContent = `${Math.round(1000 / ms)} fps`;
       const a = auroraState();
-      more.textContent = `glass ${level()} · ${surfaces()} of 6 glass surfaces on screen · aurora ${a.moving ? 'moving' : `still (${a.stoppedBy.join(', ') || 'motion is off'})`}`;
+      more.textContent = `glass ${level()} · doctor: ${glassDoctor().ok ? 'all good' : 'look in the console'} · aurora ${a.moving ? 'moving' : `still (${a.stoppedBy.join(', ') || 'motion is off'})`}`;
       await new Promise((r) => setTimeout(r, 500));
     }
   }());
@@ -57,7 +58,7 @@ export function renderGallery(view) {
   redrawWhy();
   const fps = meter();
   const stage = h('div', { class: 'dstage' }, 'The quick brown fox jumps over the lazy dog. 0123456789 '.repeat(14));
-  const lens = glass(h('div', { class: 'dlens' }), { rim: 40, depth: 19, blur: 0.6 });
+  const lens = h('div', { class: 'dlens' });
   lens.addEventListener('pointerdown', (e) => {
     const r = stage.getBoundingClientRect(); const o = lens.getBoundingClientRect();
     const dx = e.clientX - o.left; const dy = e.clientY - o.top;
@@ -77,18 +78,17 @@ export function renderGallery(view) {
 
     section('A sample day', 'Made-up data, to judge the look of a full Today screen. None of this is saved.', sampleDay()),
     section('Lens', 'Drag it over the text. The middle only softens; the rim bends, with a faint colour fringe.', stage),
-    section('Frost and tint', 'Frost blurs and is used for hero cards. Tint has no filter, so there can be dozens of them.',
-      h('div', { class: 'row', style: { gap: '16px', alignItems: 'stretch' } }, h('div', { class: 'frost', style: { padding: '22px 26px', flex: 1 } }, h('h3', {}, 'Frost'), h('p', { class: 'muted', style: { margin: 0 } }, 'Quiet text on it still passes AA.')), h('div', { class: 'tint', style: { padding: '22px 26px', flex: 1 } }, h('h3', {}, 'Tint'), h('p', { class: 'muted', style: { margin: 0 } }, 'Quiet text on it still passes AA.')))),
+    section('Cards', 'Cards aren’t glass: calm, almost solid, no filter, so there can be dozens of them.',
+      h('div', { class: 'row', style: { gap: '16px', alignItems: 'stretch' } }, h('div', { class: 'tint', style: { padding: '22px 26px', flex: 1 } }, h('h3', {}, 'Card'), h('p', { class: 'muted', style: { margin: 0 } }, 'Quiet text on it still passes AA.')))),
     section('Controls', null, h('div', { class: 'tint', style: { padding: '20px', display: 'grid', gap: '16px' } },
       row(h('button', { class: 'btn primary big', type: 'button' }, 'Start today’s 10 minutes'), h('button', { class: 'btn primary', type: 'button' }, 'Save'), h('button', { class: 'btn', type: 'button' }, 'Cancel'), h('button', { class: 'btn danger', type: 'button' }, 'Delete'), h('button', { class: 'btn', type: 'button', disabled: true }, 'Not available')),
       row(segmented({ label: 'Tile size', options: [['s', 'S'], ['m', 'M'], ['l', 'L']], value: 'm' }), h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: true, 'aria-label': 'A switch' }), checkCircle('A check', true), checkCircle('Another check', false), dots([1, 1, 0, 1, 0, 1, 1], 'Five of the last seven days')),
       row(h('input', { type: 'text', placeholder: 'lunch with Sam 1pm', 'aria-label': 'Text field', style: { width: '260px' } }), h('select', { 'aria-label': 'A choice' }, h('option', {}, 'Quiet'), h('option', {}, 'Nudge'), h('option', {}, 'Nag')), slider({ label: 'Volume', min: 0, max: 100, value: 60 })),
       row(h('button', { class: 'btn', type: 'button', onclick: () => sheet((close) => [h('h2', {}, 'A glass dialog'), h('p', { class: 'muted' }, 'Dialogs are lenses. The page behind them bends at the edges.'), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'button', onclick: () => close(true) }, 'Got it'))], { label: 'Example dialog' }) }, 'Open a dialog'), h('button', { class: 'btn', type: 'button', onclick: () => toast('Saved.') }, 'Show a note')))),
     section('The alarm’s look', 'A picture only: nothing rings yet. The real window comes in Phase 3. The pulse takes 3 seconds, far below the 2 flashes a second limit.', h('div', { class: 'dalarm' },
-      h('div', { class: 'lens-face' }, h('div', { class: 'label' }, 'Sample medicine · 1 tablet · with food'), h('div', { class: 'figure' }, '08:00'), h('p', {}, 'Time to take it'), h('button', { class: 'btn big dhold', type: 'button', tabindex: -1 }, 'Hold to mark as taken')))),
+      h('div', { class: 'alarm-face' }, h('div', { class: 'label' }, 'Sample medicine · 1 tablet · with food'), h('div', { class: 'figure' }, '08:00'), h('p', {}, 'Time to take it'), h('button', { class: 'btn big dhold', type: 'button', tabindex: -1 }, 'Hold to mark as taken')))),
     section('Icons', null, h('div', { class: 'tint dicons' }, ICONS.map((n) => h('span', {}, icon(n), h('span', { class: 'label' }, n))))));
-  const alarmFace = page.querySelector('.lens-face');
-  glass(alarmFace, { rim: 46, depth: 22, blur: 5 });
   fill(view, h('link', { rel: 'stylesheet', href: 'dev/glass.css' }), page);
-  return () => { fps.stop(); setHour(null); };
+  const g = floatGlass(lens);
+  return () => { g.destroy(); fps.stop(); setHour(null); };
 }

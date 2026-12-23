@@ -1,9 +1,8 @@
-// 2.0 glass: text stays readable over anything the aurora can paint, and the lens never folds.
+// 2.0 glass: text stays readable over anything the aurora can paint.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { paintAurora, hexToRgb, daylight } from '../src/shared/aurora.js';
-import { lensShape, lensPixels, bendAt, roundedRect } from '../src/shared/lens-map.js';
 
 const css = fs.readFileSync(new URL('../src/renderer/theme.css', import.meta.url), 'utf8');
 const THEMES = ['night', 'dusk', 'forest', 'sand', 'day'];
@@ -53,16 +52,16 @@ for (const theme of THEMES) {
         say(`muted on ${layer} over ${c}`, t.muted, bg, 4.5);
         say(`figures on ${layer} over ${c}`, t.figure, bg, 4.5);
       }
-      for (const sat of [1, 1.45]) {
-        const lens = over(t['lens-dim'], saturate(c, sat));
-        say(`text on lens over ${c}`, t.text, lens, 4.5);
-        say(`muted on lens over ${c}`, t.muted, lens, 4.5);
+      for (const sat of [1, 1.4]) { // dialogs and the Now panel: 65% of the theme's solid colour over what the kit lets through
+        const sheet = over(`rgba(${hexToRgb(t.solid).join(', ')}, 0.65)`, saturate(c, sat));
+        say(`text on a dialog over ${c}`, t.text, sheet, 4.5);
+        say(`muted on a dialog over ${c}`, t.muted, sheet, 4.5);
       }
     }
     // "Clear glass" all the way up is the least there ever is between text and what's behind it
-    for (const c of hull) for (const [layer, clear] of [['tint-a', 'clear-a'], ['tint-b', 'clear-b'], ['lens-dim', 'clear-lens']]) {
+    for (const c of hull) for (const [layer, clear] of [['tint-a', 'clear-a'], ['tint-b', 'clear-b']]) {
       const [r, g, b] = rgba(t[layer]); assert.ok(Number(t[clear]) <= rgba(t[layer])[3], `${theme}: ${clear} is clearer than ${layer}`);
-      for (const sat of layer === 'lens-dim' ? [1, 1.5] : [1]) { const bg = over(`rgba(${r}, ${g}, ${b}, ${t[clear]})`, saturate(c, sat)); say(`text on the clearest ${layer} over ${c}`, t.text, bg, 4.5); say(`muted on the clearest ${layer} over ${c}`, t.muted, bg, 4.5); }
+      { const bg = over(`rgba(${r}, ${g}, ${b}, ${t[clear]})`, c); say(`text on the clearest ${layer} over ${c}`, t.text, bg, 4.5); say(`muted on the clearest ${layer} over ${c}`, t.muted, bg, 4.5); }
     }
     // the fine rings, drawn over the aurora, also pass behind titles
     const ink = Number(css.match(/--ring-ink:\s*([\d.]+)/)[1]); const [rr, rg, rb] = hexToRgb(t.ribbon);
@@ -79,34 +78,14 @@ test('aurora: brighter by day than by night', () => {
   assert.equal(daylight(25).level, daylight(1).level);
 });
 
-test('lens: the bend never folds, whatever the size', () => {
-  for (const [w, h] of [[300, 300], [520, 46], [40, 40], [1200, 64], [90, 28]]) {
-    for (const want of [{ rim: 26, depth: 12 }, { rim: 60, depth: 200 }, { rim: 4, depth: 40 }]) {
-      const s = lensShape(w, h, want);
-      let last = -Infinity;
-      for (let d = 0; d <= s.rim + 4; d += 0.25) {
-        const at = d + bendAt(d, s); // the point you see at distance d from the edge
-        assert.ok(at > last, `${w}×${h} rim ${s.rim} depth ${s.depth}: folds at ${d}`);
-        last = at;
-      }
-    }
+test('glass: a dialog is 65% solid at most, and the kit is only used through use.js', () => {
+  const use = fs.readFileSync(new URL('../src/renderer/ui/liquid/use.css', import.meta.url), 'utf8');
+  assert.match(use, /\.lg-sheet\[data-on\] \{ --lg-fill: color-mix\(in srgb, var\(--solid\) 65%, transparent\)/);
+  const dir = new URL('../src/renderer/', import.meta.url);
+  for (const f of fs.readdirSync(dir, { recursive: true }).map((x) => x.replaceAll('\\', '/'))) {
+    if (!/\.(js|css)$/.test(f) || f.startsWith('ui/liquid/')) continue;
+    const s = fs.readFileSync(new URL(f, dir), 'utf8');
+    if (f.endsWith('.css')) assert.ok(!/backdrop-filter/.test(s), `${f} has glass of its own`);
+    else if (f !== 'dev/glass.js') assert.ok(!/liquid\/glass\.js/.test(s), `${f} uses the kit directly`);
   }
-});
-
-test('lens: a pressed button magnifies without folding', () => {
-  for (const zoom of [0.05, 0.12, 0.25]) {
-    const s = lensShape(120, 40, { rim: 14, depth: 6, zoom }); let last = -Infinity;
-    for (let x = 0; x <= 60; x += 0.5) { const at = x + bendAt(x, s) + (60 - x) * zoom; assert.ok(at > last, `zoom ${zoom} folds at ${x}`); last = at; }
-    const { data } = lensPixels(120, 40, 20, s); assert.ok(Math.max(...data) <= 255 && s.peak > s.depth);
-  }
-});
-
-test('lens: the middle is untouched and the rim pulls inwards on every side', () => {
-  const s = lensShape(200, 100, { rim: 20, depth: 9 });
-  const { W, H, data } = lensPixels(200, 100, 30, s);
-  const px = (x, y) => data.slice((y * W + x) * 4, (y * W + x) * 4 + 2);
-  assert.deepEqual([...px(100, 50)], [128, 128]);
-  assert.ok(px(1, 50)[0] > 200 && px(W - 2, 50)[0] < 60, 'left samples right, right samples left');
-  assert.ok(px(100, 1)[1] > 200 && px(100, H - 2)[1] < 60, 'top samples down, bottom samples up');
-  assert.ok(roundedRect(100, 50, 200, 100, 30) < 0 && roundedRect(0, 0, 200, 100, 30) > 0);
 });

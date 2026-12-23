@@ -31,7 +31,7 @@ app.on('browser-window-created', (_e, win) => { const c = win.webContents; c.on(
 
 async function go(win) {
   const js = (c) => win.webContents.executeJavaScript(c); let bad = 0; let n = 0;
-  win.webContents.on('console-message', (m) => { if (m.level === 'error') { bad++; console.log('BAD page error:', m.message, m.sourceId, m.lineNumber); } });
+  win.webContents.on('console-message', (m) => { if (m.level === 'error' && !require('./not-ours.cjs')(m)) { bad++; console.log('BAD page error:', m.message, m.sourceId, m.lineNumber); } });
   await wait(900); now('saving a setting'); await js('api.setSettings({ persistNotice: false })'); now('first screen'); await wait(200);
   const shot = async (name) => { if (OUT) fs.writeFileSync(path.join(OUT, `${name.replace(/[/?=]/g, '-')}.png`), (await win.webContents.capturePage()).toPNG()); };
   const look = async (name) => {

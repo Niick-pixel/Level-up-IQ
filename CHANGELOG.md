@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0: Glass that really bends
+
+- **New liquid glass** on the bar, search, the Now panel and every dialog. What's behind it curls at the edge instead of only getting blurry.
+- **Only what floats is glass.** Cards, lists and charts are calm and almost solid, so they're easier to read and the glass stands out. The date on Today is a card now.
+- **The bar:** press and drag along it to change page, or use the left and right arrow keys. *New* has its own place, next to search and settings.
+- **Settings, Appearance:** *Clear glass* and *Quality* work as before, and the preview shows the new glass. *Balanced* and *Off* are there for slower PCs.
+
+Your data, games, medicine and alarms are unchanged.
+
 ## 2.4.0: 83 new games
 
 Gym now has **176 games**. The new ones all work offline, have ten levels, and give the same puzzle for the same seed.

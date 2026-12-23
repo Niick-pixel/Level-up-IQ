@@ -1,6 +1,7 @@
 // The tab at the edge of the screen in Life: what's next, without leaving the page.
 import { h, fill, toast } from '../ui/dom.js';
 import { iconButton, checkCircle } from '../ui/kit.js';
+import { floatGlass, SHEET } from '../ui/liquid/use.js';
 import { icon } from '../ui/icons.js';
 import { act } from './forms.js';
 import { addText } from './add.js';
@@ -8,10 +9,10 @@ import { runningCard, passed, mmss } from './focus.js';
 import { medStrip } from './med-strip.js';
 
 export function nowPanel() {
-  const life = window.api.life; let open = false; let run = null; let stopMeds = null; let focus = null; let visible = false;
+  const life = window.api.life; let open = false; let run = null; let g = null; let stopMeds = null; let focus = null; let visible = false;
   const word = h('span', {}, 'Now');
-  const tab = h('button', { class: 'now-tab frost', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'now', onclick: () => set(!open) }, icon('panel'), word);
-  const panel = h('aside', { class: 'now-panel frost', id: 'now', 'aria-label': 'What’s next', inert: true });
+  const tab = h('button', { class: 'now-tab', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'now', onclick: () => set(!open) }, icon('panel'), word);
+  const panel = h('aside', { class: 'now-panel lg-sheet', id: 'now', 'aria-label': 'What’s next', inert: true });
   document.body.append(tab, panel);
   const next = h('div', { class: 'now-next' }); const meds = h('div', { class: 'now-meds' }); const timer = h('div', {});
   const quick = h('input', { type: 'text', placeholder: 'Add: call Sam 4pm', 'aria-label': 'Add something', maxlength: 300 });
@@ -32,7 +33,7 @@ export function nowPanel() {
   function label() { const t = focus ? mmss(Math.abs(focus.plannedMin * 60000 - passed(focus))) : 'Now'; if (word.textContent !== t) word.textContent = t; tab.classList.toggle('on', Boolean(focus)); }
   function set(on) {
     if (on === open) return;
-    open = on; tab.setAttribute('aria-expanded', String(on)); panel.inert = !on; document.body.classList.toggle('now-open', on);
+    open = on; tab.setAttribute('aria-expanded', String(on)); panel.inert = !on; document.body.classList.toggle('now-open', on); if (on) { g?.destroy(); g = floatGlass(panel, SHEET); g.appear(); } else { const old = g; g = null; setTimeout(() => old?.destroy(), 350); }
     if (on) { stopMeds = medStrip(meds, { emptyText: 'Nothing to take today.' }); draw().then(() => quick.focus({ preventScroll: true })); } else { stopMeds?.(); stopMeds = null; run?.stop(); run = null; if (panel.contains(document.activeElement) || document.activeElement === document.body) tab.focus({ preventScroll: true }); }
   }
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
