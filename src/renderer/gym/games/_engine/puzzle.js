@@ -8,6 +8,7 @@
 //   tap(p, s, i) / alt(p, s, i) → state                  click or Enter / right click or X
 //   digit(p, s, i, n) → state, digits(p) → how many      number keys and pad (0 clears)
 //   rect(p, s, a, b) / step(p, s, a, b) → state          drag a box / drag from cell to neighbour
+//   keys(p, s, letter) → state                           other keys
 //   key(p, s, name) → state                              arrows for games without a cursor
 //   solved(p, s) → bool, over?(p, s) → text when stuck, wrong?(p, s) → cells to mark
 //   answer?(p) → state               shown by "Show solution"
@@ -76,6 +77,7 @@ export function puzzleGame(G) {
         if (e.ctrlKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); back(); } return; }
         const v = DIR[e.key];
         if (v && G.key) { e.preventDefault(); act(G.key(p, s, e.key.slice(5).toLowerCase())); return; }
+        if (G.keys && !v) { const next = G.keys(p, s, e.key.toLowerCase()); if (next) { e.preventDefault(); act(next); return; } }
         if (!cols) return;
         if (v) { e.preventDefault(); const x = (cur % cols) + v[0]; const y = Math.floor(cur / cols) + v[1]; if (x < 0 || y < 0 || x >= cols || y >= rows) return; const to = y * cols + x; if (e.shiftKey && G.step) act(G.step(p, s, cur, to)); cur = to; if (from !== null && G.rect) { draw(); preview(from, cur); } else draw(); return; }
         if (/^[0-9]$/.test(e.key) && n && Number(e.key) <= n) { e.preventDefault(); act(G.digit(p, s, cur, Number(e.key))); return; }

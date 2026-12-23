@@ -83,6 +83,23 @@ import { meta as lightsOut } from './lights-out/logic.js';
 import { meta as pegSolitaire } from './peg-solitaire/logic.js';
 import { meta as riverCrossing } from './river-crossing/logic.js';
 import { meta as waterJugs } from './water-jugs/logic.js';
+import { meta as twenty48 } from './twenty48/logic.js';
+import { meta as magicSquares } from './magic-squares/logic.js';
+import { meta as numberPyramid } from './number-pyramid/logic.js';
+import { meta as brokenCalculator } from './broken-calculator/logic.js';
+import { meta as percentSprint } from './percent-sprint/logic.js';
+import { meta as fractionDuel } from './fraction-duel/logic.js';
+import { meta as primeOrNot } from './prime-or-not/logic.js';
+import { meta as guessAngle } from './guess-angle/logic.js';
+import { meta as makeChange } from './make-change/logic.js';
+import { meta as tangram } from './tangram/logic.js';
+import { meta as pentominoes } from './pentominoes/logic.js';
+import { meta as blockFit } from './block-fit/logic.js';
+import { meta as jigsaw } from './jigsaw/logic.js';
+import { meta as laserMirrors } from './laser-mirrors/logic.js';
+import { meta as paperFolding } from './paper-folding/logic.js';
+import { meta as cubeNets } from './cube-nets/logic.js';
+import { meta as crossSections } from './cross-sections/logic.js';
 import { TATHAM } from './tatham/logic.js';
 
 const G = (meta, load) => ({ meta, load });
@@ -117,6 +134,15 @@ export const GAMES = [
   G(kakuro, () => import('./kakuro/index.js')),
   G(probability, () => import('./probability/index.js')),
   G(dotCompare, () => import('./dot-compare/index.js')),
+  G(twenty48, () => import('./twenty48/index.js')),
+  G(magicSquares, () => import('./magic-squares/index.js')),
+  G(numberPyramid, () => import('./number-pyramid/index.js')),
+  G(brokenCalculator, () => import('./broken-calculator/index.js')),
+  G(percentSprint, () => import('./percent-sprint/index.js')),
+  G(fractionDuel, () => import('./fraction-duel/index.js')),
+  G(primeOrNot, () => import('./prime-or-not/index.js')),
+  G(guessAngle, () => import('./guess-angle/index.js')),
+  G(makeChange, () => import('./make-change/index.js')),
   // logic
   G(sudoku, () => import('./sudoku/index.js')),
   G(zebra, () => import('./zebra/index.js')),
@@ -153,6 +179,14 @@ export const GAMES = [
   G(fifteen, () => import('./fifteen/index.js')),
   G(rushHour, () => import('./rush-hour/index.js')),
   G(mapQuiz, () => import('./map-quiz/index.js')),
+  G(tangram, () => import('./tangram/index.js')),
+  G(pentominoes, () => import('./pentominoes/index.js')),
+  G(blockFit, () => import('./block-fit/index.js')),
+  G(jigsaw, () => import('./jigsaw/index.js')),
+  G(laserMirrors, () => import('./laser-mirrors/index.js')),
+  G(paperFolding, () => import('./paper-folding/index.js')),
+  G(cubeNets, () => import('./cube-nets/index.js')),
+  G(crossSections, () => import('./cross-sections/index.js')),
   // strategy
   G(chessPuzzles, () => import('./chess-puzzles/index.js')),
   G(chessEngine, () => import('./chess-engine/index.js')),
