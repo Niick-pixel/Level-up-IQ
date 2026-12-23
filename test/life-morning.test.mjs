@@ -75,6 +75,11 @@ test('the menu learns, takes your own, and can be tidied', () => {
   m.removeActivity('hobby'); m.removeActivity(id); assert.ok(!m.menu().some((x) => x.id === 'hobby' || x.id === id)); m.restoreMenu(); assert.ok(m.menu().some((x) => x.id === 'hobby'));
 });
 
+test('a tall card gives up height for a full page, but never more than it can', () => {
+  const top = { id: 'a', w: 20, h: 9 }; const at = (min) => pageOut([top, { id: 'b', w: 20, h: 12, min }], 18).map((p) => p.cards.map((c) => c.h));
+  assert.deepEqual(at(), [[9, 9]]); assert.deepEqual(at(10), [[9], [12]]);
+});
+
 test('cards never overlap, never leave the page, and none gets lost', () => {
   let seed = 7; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
   for (let round = 0; round < 300; round++) {

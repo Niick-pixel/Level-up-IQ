@@ -217,7 +217,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 /* ---- Settings ---- */
 #view > .page.settings { display: grid; grid-template-columns: 250px minmax(0, 1140px); justify-content: center; gap: 22px; }
 .set-main { min-width: 0; min-height: 0; } .set-part.booked { height: 100%; } .set-part.booked:not(.columns) { max-width: 940px !important; }
-@media (max-height: 860px) { .set-nav a { padding: 5px 10px !important; } .set-nav .label { margin: 8px 10px 2px !important; } .set-nav h1 { font-size: 26px !important; margin-bottom: 8px !important; } }
+@media (max-height: 960px) { .set-nav a { padding: 5px 10px !important; } .set-nav .label { margin: 8px 10px 2px !important; } .set-nav h1 { font-size: 26px !important; margin-bottom: 8px !important; } }
 .set-nav { align-self: start; max-height: 100%; overflow: auto; margin: 0; padding: 16px 14px; } .set-nav h1 { font-size: 34px; margin: 0 8px 12px; } .set-nav input { width: 100%; }
 .set-nav .label { margin: 16px 10px 4px; } .set-nav a { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: calc(12px * var(--r)); color: var(--text); text-decoration: none; font-weight: 550; font-size: 14px; } .set-nav a .icon { width: 17px; height: 17px; color: var(--muted); } .set-nav a:hover { background: color-mix(in srgb, var(--text) 7%, transparent); } .set-nav a[aria-current] { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--edge-hi) 40%, transparent); } .set-nav a[aria-current] .icon { color: var(--accent); } .set-nav a.faint { opacity: 0.45; }
 .set-part > header { margin: 6px 4px 16px; } .set-part > header h2 { font-family: var(--font-figure); font-size: 38px; line-height: 1; margin: 0 0 4px; } .set-part > header p { margin: 0; } .set-part > .card + .card, .personal > .card + .card, .bar-lists > .card + .card { margin-top: 14px; } .set-part > h3 { margin: 24px 4px 10px; } .set-part.found { margin-bottom: 30px; } .set-part.found .card:not(:has(.field:not([hidden]))) { display: none; }
@@ -254,7 +254,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 
 /* ---- the morning check-in ---- */
 .morning .top .big-btn { margin: 0; height: 50px; } .morning > .slab { flex: none; height: 92px; margin-bottom: var(--gap); padding: 9px 12px; } .morning > .slab .strip { height: 100%; padding: 0; } .morning > .slab .dose { padding: 7px 14px; align-content: center; }
-.m-grid { flex: 1 !important; min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(300px, 0.8fr) minmax(0, 2fr); grid-template-rows: auto minmax(0, 1.1fr) minmax(0, 1fr); }
+.m-grid { flex: 1 !important; min-height: 0; display: grid; gap: var(--gap); grid-template-columns: minmax(300px, 0.8fr) minmax(0, 2fr); grid-template-rows: auto auto minmax(0, 1fr); }
 .m-grid > .card { margin: 0; min-height: 0; overflow: hidden; padding: 16px 20px; } .m-grid h2 { margin: 0 0 8px; }
 .m-day { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; } .m-habits, .m-top { display: flex; flex-direction: column; } .m-habits .items { overflow: auto; } .m-grid .top3 { margin: 0 0 6px; padding: 0; border: 0; }
 .m-feel { display: grid; gap: 12px; } .m-feel h2 { margin: 0 !important; } .m-feel .five + .five { margin: 0; } .m-sleep .figure { font-size: 44px; line-height: 1; } .m-sleep .chips { margin-top: 8px; gap: 6px; }
@@ -266,7 +266,7 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .slab > .body:has(> .trend-card) { overflow: hidden; } .slab .stat-tile .figure { font-size: 25px; line-height: 1; }
 .slab tr > :is(th, td):nth-child(2):not(:last-child), .slab tr > :is(th, td):nth-child(3):not(:last-child) { text-align: right; }
 .slab .goal { padding: 5px 0; } .m-top .m-ideas { max-height: 66px; } .m-top .item { min-height: 36px; }
-@media (max-height: 860px) {
+@media (max-height: 960px) {
   .m-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); } .m-day { grid-column: 1 / -1; grid-row: 2; } .m-grid > .card { padding: 10px 16px; } .m-grid h2 { margin-bottom: 4px; } .m-habits { contain: size; }
   .morning > .slab { height: 76px; } .morning > .slab .dose { padding: 3px 14px; } .m-feel { gap: 5px; align-content: start; } .m-sleep { display: flex; align-items: center; gap: 8px; } .m-sleep .label { display: none; } .m-sleep .chips { margin: 0; flex-wrap: nowrap; gap: 3px; } .m-sleep .chip { padding: 4px 7px; } .m-sleep .side { flex: 1; gap: 4px; } .m-sleep .figure { font-size: 30px; } .m-feel .five button { height: 32px; }
   .m-menu { gap: 6px; padding-bottom: 8px; } .m-menu .chip { min-height: 30px; font-size: 13px; padding: 0 11px 0 8px; } .m-top .item { min-height: 32px; } .m-top .m-ideas { max-height: 28px; } .m-part { padding: 7px 12px; } .m-part .item { min-height: 30px; }
@@ -274,8 +274,12 @@ dialog.finder { padding: 14px; width: min(620px, calc(100vw - 40px)); margin-top
 .slab .body:has(> .heat-wrap) { display: flex; flex-direction: column; overflow: hidden; } .slab .body > .heat-wrap { flex: 1; height: auto; min-height: 0; } .slab .body:has(> .heat-wrap) > p { margin: 0 0 4px; }
 .slab .body:has(> .bucket) { display: flex; flex-direction: column; justify-content: space-between; } .slab .body > .bucket { margin: 0; gap: 1px; }
 .fills.morning { margin-bottom: -30px; } .m-sleep .chip { white-space: nowrap; } .morning > .slab .strip { overflow: auto hidden; }
-@media (max-height: 860px) { .morning > .slab { padding: 6px 10px; } .m-part { padding: 6px 10px; } .m-part h3 { margin: 0; font-size: 13px; } .m-part .item { min-height: 27px; } }
-@media (max-width: 1200px) and (max-height: 860px) { .m-sleep .chips { display: none; } }
+@media (max-height: 960px) { .morning > .slab { padding: 6px 10px; } .m-part { padding: 6px 10px; } .m-part h3 { margin: 0; font-size: 13px; } .m-part .item { min-height: 27px; } }
+@media (max-width: 1200px) and (max-height: 960px) { .m-sleep .chips { display: none; } }
 /* in a very small window the menu alone is enough; the times are in Today */
 @media (max-height: 690px) { .m-plan { display: none; } .m-menu { padding-bottom: 0; } }
 .m-menu [aria-pressed="true"] .label { color: inherit; }
+/* the table of ratings: its rows share the height there is */
+[data-tile="ratings"] > .body { container-type: size; } [data-tile="ratings"] :is(td, th) { padding-block: clamp(0px, calc((100cqh - 252px) / 20), 6px); } [data-tile="ratings"] > .body > p { margin: 4px 0 0; }
+[data-tile="goals"] .goal { padding: 3px 0; }
+.slab .weak { gap: 5px; }

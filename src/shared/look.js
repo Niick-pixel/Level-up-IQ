@@ -70,7 +70,7 @@ export function pageOut(cards, budget) {
     if (!page) open();
     let at = spot();
     const left = budget - at.y;
-    if (h > left && c.h >= 10 && left >= Math.max(6, c.h / 2)) h = left; // a tall card gives up some height rather than leave half a page empty
+    if (h > left && c.h >= 10 && left >= Math.max(6, c.min || c.h / 2)) h = left; // a tall card gives up some height rather than leave half a page empty
     if (at.y + h > budget) { open(); at = spot(); }
     top.fill(at.y + h, at.x, at.x + w);
     page.cards.push({ id: c.id, ...at, w, h });

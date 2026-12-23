@@ -92,7 +92,7 @@ export async function renderYear(view, params) {
     } },
     ...(y <= thisYear ? { heat: { name: 'Every day', w: 20, h: 7, part: (d) => [d.heat, d.today], draw: (d) => [h('p', { class: 'small muted' }, `${plural(Object.keys(d.heat).length, 'day')} with something done`), heatmap(y, d.heat, d.today)] } } : {}),
   };
-  const board = makeBoard({ id: 'life-year', cards, first: [['wheel', 12, 11], ['goals', 8, 11], ['heat', 20, 7]].map(([id, w, x]) => ({ id, w, h: x })) });
+  const board = makeBoard({ id: 'life-year', cards, first: [['wheel', 12, 12], ['goals', 8, 12], ['heat', 20, 7]].map(([id, w, x]) => ({ id, w, h: x })) });
   const head = h('div', {}); page.append(head, board.el);
   async function draw() {
     const d = await life.year(y); if (gone) return;

@@ -37,7 +37,7 @@ export function makeBoard({ id, cards, first, load, save }) {
   const done = h('button', { class: 'btn small customize', type: 'button', 'aria-pressed': 'false', onclick: () => edit(!editing) }, icon('sliders'), h('span', {}, 'Customize'));
 
   let pages = []; let at = 0; let row = ROW[0]; const me = {};
-  const spanOf = (c) => { const T = cards[c.id]; const W = grid.clientWidth; return { id: c.id, w: T.whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h }; };
+  const spanOf = (c) => { const T = cards[c.id]; const W = grid.clientWidth; return { id: c.id, w: T.whole || W <= 560 ? COLS : W <= 1080 ? narrow(c.w) : c.w, h: T.whole ? T.h : c.h || T.h, min: T.min }; };
   /** Puts every card on its page and in its place. The page you're on stays, if it still exists. */
   function layout(move = false) {
     const H = el.clientHeight - (panel.childElementCount ? panel.offsetHeight + gap() : 0); if (!grid.clientWidth || H < 60) return;
