@@ -44,3 +44,17 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Five minutes before a dose on Windows** the volume is read once, to warn you if the PC is muted. This uses the same small PowerShell script. If it's blocked, nothing else changes.
 - **Quitting near a dose doesn't start an update.** It installs at a later quit.
 - **An unanswered mandatory check-in now survives midnight** until you train or the new day's first one takes over.
+
+## Phase 4: Today, quick capture, the annoyance dial
+
+- **"Never stop" for a plan, habit or bedtime uses the same alarm as medicine**: one engine, one window. Its events go to their own table, so the medicine history only ever holds medicine. Ticking the thing on Today also stops the alarm.
+- **Set to "Never stop" at noon doesn't ring for this morning.** It counts from the moment you choose it.
+- **The other levels are Windows notifications plus Mind Gym's sound**, never a note inside Gym. They wait while the alarm is ringing. Quiet hours are the ones in Settings; bedtime reminders ignore them on purpose.
+- **Water reminders** start at two glasses behind and come at most every 45 minutes.
+- **"This one only"**: moving keeps it part of the series. Changing its title or level makes that day a plan of its own.
+- **Something sent to today and not done goes back to The List at midnight**, counted as put off. After three times the app asks what you really want.
+- **"Plan tomorrow" suggests skipping repeating plans** rather than moving them, because tomorrow already has its own.
+- **Habit runs**: a day that isn't over yet never breaks a run.
+- **Quick capture is solid, not glass**: a see-through window over the desktop can't blur what's behind it in a way that works on every Windows version. Unsure lines need Enter twice.
+- **If another program owns the shortcut** the app says so and keeps the one that worked.
+- **The microphone button explains `Win+H`.** I left out the Whisper download: Windows already does this for free, in both languages.

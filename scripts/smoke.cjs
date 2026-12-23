@@ -28,7 +28,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 setTimeout(() => { console.error('smoke: took too long'); app.exit(2); }, 100 * 1000);
 
 app.on('browser-window-created', (_e, win) => {
-  if (win.getTitle() === 'Medicine') { win.webContents.on('console-message', (m) => { if (m.level === 'error') problems.push(`alarm window: ${m.message}`); }); return; }
+  if (['Medicine', 'Quick capture'].includes(win.getTitle())) { win.webContents.on('console-message', (m) => { if (m.level === 'error') problems.push(`${win.getTitle()}: ${m.message}`); }); return; }
   win.webContents.on('console-message', (m) => { if (m.level === 'error') problems.push(`${m.message}`); });
   win.webContents.on('render-process-gone', (_x, d) => problems.push(`page crashed: ${d.reason}`));
   win.webContents.once('did-finish-load', () => walk(win).catch((e) => problems.push(String(e))).then(done));

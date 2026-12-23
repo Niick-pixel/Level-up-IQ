@@ -68,8 +68,8 @@ function doseCard(d) {
     controls = h('div', {}, h('p', { class: 'note', style: 'margin-top:14px' }, `You already logged ${d.name} at ${mine.near.map((n) => clock(n.takenAt)).join(' and ')}. Did you take it again?`),
       h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => { mode = null; draw(true); } }, 'No, go back'), h('button', { type: 'button', onclick: mine.again }, 'Yes, I took both')));
   } else {
-    controls = h('div', { class: 'row' }, holdButton(state.test ? 'Hold to end the test' : 'Hold: I took it', state.test ? 'End the test' : `I took ${d.name}`, () => send('taken', d.key)),
-      state.test ? null : [h('button', { type: 'button', onclick: open('at') }, 'I took it at…'), h('button', { type: 'button', onclick: open('skip') }, 'Skip…')]);
+    controls = h('div', { class: 'row' }, holdButton(state.test ? 'Hold to end the test' : d.item ? 'Hold: it’s done' : 'Hold: I took it', state.test ? 'End the test' : d.item ? `${d.name} is done` : `I took ${d.name}`, () => send('taken', d.key)),
+      state.test ? null : d.item ? h('button', { type: 'button', onclick: () => send('skip', d.key, 'other') }, 'Not today') : [h('button', { type: 'button', onclick: open('at') }, 'I took it at…'), h('button', { type: 'button', onclick: open('skip') }, 'Skip…')]);
   }
   return h('section', { class: 'dose', 'data-key': d.key },
     h('h2', {}, d.name, d.strength ? ` ${d.strength}` : ''),
@@ -91,7 +91,7 @@ function draw(force = false) {
   root.replaceChildren(
     h('header', {}, h('div', { class: 'time', id: 'clock' }, clock(Date.now())), h('div', { class: 'since', id: 'since' })),
     h('div', { class: 'doses' },
-      answered.map((a) => h('section', { class: 'dose done' }, h('b', {}, a.type === 'taken' ? `Taken at ${clock(a.takenAt)}` : 'Skipped'), h('p', { class: 'how' }, a.name),
+      answered.map((a) => h('section', { class: 'dose done' }, h('b', {}, a.type === 'taken' ? `${a.item ? 'Done' : 'Taken'} at ${clock(a.takenAt)}` : 'Skipped'), h('p', { class: 'how' }, a.name),
         h('div', { class: 'row', style: 'justify-content:center' }, h('button', { type: 'button', onclick: () => send('undo', a.event) }, 'Undo')))),
       sameMed ? h('p', { class: 'note' }, 'There’s more than one dose of the same medicine here. Don’t double up unless your doctor or the leaflet says so.') : null,
       doses.map(doseCard)),

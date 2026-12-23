@@ -114,6 +114,11 @@ contextBridge.exposeInMainWorld('api', {
   onMedsChanged: on('meds:changed'),
   onAlarmActive: on('alarm:active'),
 
+  // everything else in Life
+  life: Object.fromEntries(['today', 'parse', 'dump', 'save', 'layout', 'me', 'goals', 'plans', 'addPlan', 'editPlan', 'removePlan', 'donePlan', 'postpone', 'undo', 'metric', 'addMetric', 'addItem', 'editItem', 'removeItem', 'restoreItem', 'top', 'addHabit', 'editHabit', 'archiveHabit', 'habit', 'addBook', 'read', 'finishBook', 'addCounter', 'slip', 'unslip', 'removeCounter', 'line', 'word', 'saveGoal', 'removeGoal', 'restoreGoal', 'mainGoal', 'snoozeNag', 'inBed', 'closeOut', 'captureKey', 'setCaptureKey'].map((n) => [n, call(`life:${n}`)])),
+  onLifeChanged: on('life:changed'),
+  onNag: on('life:nag'),
+
   // your data
   dataStatus: call('data:status'),
   backupNow: call('data:backup'),

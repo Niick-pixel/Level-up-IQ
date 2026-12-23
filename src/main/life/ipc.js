@@ -7,10 +7,70 @@ const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const answerOpts = (o) => ({ ...(Number.isFinite(obj(o).at) && { at: o.at }), confirmed: obj(o).confirmed === true });
 
+/** Today, plans, habits and the rest. `space` is null when life.db couldn't be opened. */
+function registerSpaceIpc({ ipcMain, space, alarms, capture }) {
+  const on = (name, fn, { quiet = false } = {}) => ipcMain.handle(`life:${name}`, async (_e, ...a) => {
+    if (!space) throw new Error('Your Life data couldn’t be opened. Settings → Your data has your backups.');
+    const r = await fn(...a);
+    if (!quiet) { space.touch(); alarms.check(); }
+    return r;
+  });
+  const read = (name, fn) => on(name, fn, { quiet: true });
+  const { plans, day } = space || {};
+  const id = (v) => str(v, 60);
+
+  read('today', () => ({ ...space.today(), dose: alarms.status().next, never: space.neverCount() }));
+  read('parse', (t) => space.parse(t));
+  read('dump', (t) => space.dump(t));
+  on('save', (items) => space.save(items));
+  on('layout', (l) => space.setLayout(l));
+  on('me', (p) => space.setMe(obj(p)));
+  on('goals', (p) => day.setGoals(obj(p)));
+
+  read('plans', (from, to) => plans.between(from, to));
+  on('addPlan', (x) => space.addPlan(obj(x)));
+  on('editPlan', (i, d, patch, scope) => space.editPlan(id(i), d, obj(patch), scope));
+  on('removePlan', (i, d, scope) => space.removePlan(id(i), d, scope));
+  on('donePlan', (i, d, yes) => plans.setDone(id(i), d, yes === true));
+  on('postpone', (i, d, to) => plans.postpone(id(i), d, to));
+  on('undo', () => plans.undo());
+
+  on('metric', (d, kind, v) => day.setMetric(d, str(kind, 12), v));
+  on('addMetric', (d, kind, by) => day.addMetric(d, str(kind, 12), Number(by) || 0));
+  on('addItem', (t, o) => day.addToList(t, { sendTo: obj(o).sendTo }));
+  on('editItem', (i, p) => day.editItem(id(i), obj(p)));
+  on('removeItem', (i) => day.removeItem(id(i)));
+  on('restoreItem', (r) => day.restoreItem(obj(r)));
+  on('top', (d, slot, p) => day.setTop(d, slot, obj(p)));
+  on('addHabit', (x) => space.addHabit(obj(x)));
+  on('editHabit', (i, x) => space.editHabit(id(i), obj(x)));
+  on('archiveHabit', (i, yes) => day.archiveHabit(id(i), yes !== false));
+  on('habit', (i, d, yes) => day.setHabit(id(i), d, yes === true));
+  on('addBook', (x) => day.addBook(obj(x)));
+  on('read', (i, n) => day.read(id(i), n));
+  on('finishBook', (i, yes) => day.finishBook(id(i), yes !== false));
+  on('addCounter', (n) => day.addCounter(n));
+  on('slip', (i) => day.slip(id(i)));
+  on('unslip', (i, at) => day.unslip(id(i), at));
+  on('removeCounter', (i) => day.removeCounter(id(i)));
+  on('line', (d, t) => day.setLine(d, t));
+  on('word', (y, w) => day.setWord(y, w));
+  on('saveGoal', (y, x) => day.saveGoal(y, obj(x)));
+  on('removeGoal', (i) => day.removeGoal(id(i)));
+  on('restoreGoal', (g) => day.restoreGoal(obj(g)));
+  on('mainGoal', (y, i) => day.setMainGoal(y, i ? id(i) : null));
+
+  on('snoozeNag', (key, m) => space.snoozeNag(str(key, 120), m));
+  on('inBed', () => space.inBed());
+  on('closeOut', (x) => space.closeOut(obj(x)));
+  read('captureKey', () => capture.status());
+  on('setCaptureKey', (key) => { const r = capture.setKey(str(key, 60)); if (r.ok || !key) space.setMe({ captureKey: str(key, 60) }); return r; });
+}
+
 function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health, isWindows }) {
   const handle = (channel, fn) => ipcMain.handle(channel, (_e, ...args) => fn(...args));
   const page = () => ({
-    medicines: meds.list(), today: meds.day(), unconfirmed: (alarms.state?.unconfirmed || []).map((d) => ({ ...d, ...meds.describe(d) })),
+    medicines: meds.list(), today: meds.day(), unconfirmed: (alarms.state?.unconfirmed || []).filter((d) => !d.medicine_id.includes(':')).map((d) => ({ ...d, ...meds.describe(d) })),
     open: [...(alarms.state?.ringing || []), ...(alarms.state?.snoozed || [])].map((d) => d.key),
     status: alarms.status(), settings: meds.settings(), colours: COLOURS, shapes: SHAPES, isWindows,
   });
@@ -82,4 +142,4 @@ function registerLifeIpc({ ipcMain, meds, alarms, alarmWindows, helpers, health,
   });
 }
 
-module.exports = { registerLifeIpc };
+module.exports = { registerLifeIpc, registerSpaceIpc };

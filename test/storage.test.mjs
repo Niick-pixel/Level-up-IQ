@@ -243,7 +243,7 @@ test('export and import: the same data on another PC, without keys', () => {
   write('{"n":1}\n{"n":2}\n', a.dir, 'history.jsonl');
   write('{"nasa":"secret"}', a.dir, 'secrets.bin');
   let life = new LifeDb(a.dir);
-  life.db.exec("INSERT INTO habits VALUES ('h1', 'Stretch', '{}', 'quiet', NULL, 1, 1, NULL); INSERT INTO habit_log VALUES ('h1', '2026-06-01', 5)");
+  life.db.exec("INSERT INTO habits (id, name, rule_json, position, created_at) VALUES ('h1', 'Stretch', '{}', 1, 1); INSERT INTO habit_log VALUES ('h1', '2026-06-01', 5)");
   life.db.exec("INSERT INTO notes (id, title, body, created_at, updated_at) VALUES ('n1', 'Café', 'x', 1, 1)");
   life.db.exec("INSERT INTO maps VALUES ('m', 2026, 'Year', 1); BEGIN; INSERT INTO map_nodes VALUES ('kid', 'm', 'top', 'b', 1, 0, NULL, NULL); INSERT INTO map_nodes VALUES ('top', 'm', NULL, 'a', 1, 0, NULL, NULL); COMMIT");
   life.addDoseEvent(dose('a'));

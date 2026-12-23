@@ -37,7 +37,7 @@ const SEE = `(async () => {
   return JSON.parse(JSON.stringify({ own, summary: sum, ratings: await a.ratings(), cards, streak: await a.streak(), days: await a.statsDays(30), user: await a.userKeywords(), learned: await a.learnedItems(), watch: await a.watchList(), secrets: await a.secretsStatus() }));
 })()`;
 
-app.on('browser-window-created', (_e, win) => win.webContents.once('did-finish-load', async () => {
+app.on('browser-window-created', (_e, win) => win.getTitle() !== 'Medicine' && win.getTitle() !== 'Quick capture' && win.webContents.once('did-finish-load', async () => {
  try {
   win.webContents.on('console-message', (m) => { if (m.level === 'error') console.log('page:', m.message); });
   const js = (c) => win.webContents.executeJavaScript(c);

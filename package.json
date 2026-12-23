@@ -21,6 +21,7 @@
     "dist:preview": "node scripts/dist-preview.mjs --win",
     "upgrade:check": "node scripts/upgrade/check.mjs",
     "alarm:demo": "electron . --alarm-demo",
+    "life:check": "electron -r ./scripts/life-check.cjs .",
     "alarm:check": "electron -r ./scripts/alarm-check.cjs . --alarm-demo"
   },
   "build": {

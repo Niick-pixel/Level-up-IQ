@@ -186,6 +186,7 @@ async function main() {
   });
   window.api.onNavigate((hash) => { location.hash = hash; });
   window.api.onReminder(onReminder);
+  window.api.onNag((n) => playSound(n.sound, n.volume)); // only the sound: Life's things never show in Gym
   document.addEventListener('keydown', keys);
   view.addEventListener('scroll', () => document.body.classList.toggle('scrolled', view.scrollTop > 8), { passive: true });
   window.addEventListener('hashchange', route);

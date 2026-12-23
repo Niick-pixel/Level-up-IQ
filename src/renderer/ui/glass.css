@@ -72,7 +72,7 @@ h3 { font-size: 16px; font-weight: 650; }
 .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* ---- form controls ---- */
-select, input[type="number"], input[type="time"], input[type="text"], input[type="search"], textarea { background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 11px; padding: 8px 12px; }
+select, input[type="number"], input[type="time"], input[type="date"], input[type="text"], input[type="search"], textarea { background: color-mix(in srgb, var(--bg) 45%, transparent); border: 1px solid color-mix(in srgb, var(--text) 16%, transparent); border-radius: 11px; padding: 8px 12px; }
 select:focus-visible, input:focus-visible, textarea:focus-visible { border-color: var(--accent); outline-offset: 0; }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 .slider { appearance: none; height: 28px; background: transparent; cursor: pointer; --at: 50%; }

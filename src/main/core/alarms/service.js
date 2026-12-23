@@ -189,7 +189,7 @@ class AlarmService {
     const d = this.#dose(key);
     if (readEvents(this.#events()).get(key)?.answer) return { already: true };
     if (at > this.now() + MIN) throw new Error('That time is still to come.');
-    if (!confirmed) {
+    if (!confirmed && !d.medicine_id.includes(':')) { // "plan:…" isn't a medicine
       const near = recentlyTaken({ schedules: this.deps.source.schedules(), events: this.#events(), medicineId: d.medicine_id, takenAt: at, exceptKey: key });
       if (near.length) return { ask: near };
     }

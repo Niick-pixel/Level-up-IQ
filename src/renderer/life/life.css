@@ -1,0 +1,89 @@
+/* Today's tiles, and the forms of Life. */
+.asks { display: grid; gap: 10px; }
+.asks:not(:empty) { margin-bottom: 14px; }
+.ask-card { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 18px; }
+.ask-card .grow { flex: 1 1 260px; }
+.grow { flex: 1; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; align-items: stretch; }
+.slab { min-width: 0; margin: 0; grid-column: span 4; }
+.slab[data-size="S"] { grid-column: span 3; }
+.slab[data-size="L"] { grid-column: span 6; grid-row: span 2; }
+.slab[data-size="full"] { grid-column: 1 / -1; }
+.slab > header { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin-bottom: 8px; }
+.slab > header h2 { margin: 0; font-size: 17px; }
+.slab > header .icon-btn { width: 30px; height: 30px; }
+.slab[draggable="true"] { cursor: grab; outline: 2px dashed color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: -2px; }
+.slab[draggable="true"] > .body, .slab[draggable="true"] > header { pointer-events: none; opacity: 0.55; }
+.handles { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.slab.bare > .handles { padding: 0 8px; }
+.handles .segmented button { padding: 0 9px; height: 26px; } .handles .segmented .thumb { height: 26px; }
+.foot { margin-top: 18px; justify-content: center; }
+.icon-btn.mini { width: 30px; height: 30px; color: var(--muted); }
+.icon-btn.mini:hover, .icon-btn.mini:focus-visible { color: var(--text); }
+.icon-btn.mini .icon { width: 17px; height: 17px; }
+.empty { margin: 8px 0; }
+
+.items { display: grid; gap: 2px; }
+.slab .items { max-height: 340px; overflow-y: auto; overflow-x: hidden; margin-right: -8px; padding-right: 8px; }
+.item { display: flex; align-items: center; gap: 10px; min-height: 40px; min-width: 0; }
+.item .name { flex: 1; min-width: 0; padding: 4px 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; line-height: 1.3; }
+button.name:hover { color: var(--accent); }
+.item .name .label { display: block; }
+.item .when { font-size: 24px; line-height: 1; width: 50px; flex: none; }
+.item.done .name, .item.done input { text-decoration: line-through; color: var(--muted); }
+.item > span > .icon, .level .icon { width: 15px; height: 15px; display: block; color: var(--muted); }
+.level.nag .icon { color: var(--warn); } .level.never .icon { color: var(--bad); }
+.item.rest { opacity: 0.75; }
+.item .segmented button { padding: 0 11px; }
+.quick { display: flex; gap: 8px; margin-top: 8px; }
+.quick input[type="text"] { flex: 1; min-width: 0; }
+.left { margin-top: 10px; }
+.left .item { gap: 6px; }
+.top3 { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.top3 .item .figure { width: 20px; font-size: 26px; line-height: 1; color: var(--accent); }
+input[type="text"].plain { flex: 1; min-width: 0; width: 100%; border-color: transparent; background: none; padding: 5px 6px; }
+input[type="text"].plain:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.top3 input.plain { font-weight: 600; font-size: 16px; }
+.row.side { flex-wrap: nowrap; gap: 16px; }
+.mid { margin: 0 auto; }
+.nights { display: flex; align-items: flex-end; gap: 6px; height: 74px; margin-top: 14px; background: linear-gradient(var(--edge-hi), var(--edge-hi)) 0 var(--goal) / 100% 1px no-repeat; }
+.nights i { flex: 1; border-radius: 5px; background: color-mix(in srgb, var(--accent) 48%, transparent); }
+.nights i:last-child { background: var(--accent); }
+.nights i.no { min-height: 3px; background: color-mix(in srgb, var(--text) 16%, transparent); }
+.five + .five { margin-top: 12px; }
+.five > div:last-child { display: flex; gap: 4px; margin-top: 4px; }
+.five button { flex: 1; display: grid; place-items: center; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); }
+.five button:hover { color: var(--text); }
+.five button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.five .icon { width: 25px; height: 25px; }
+.counter { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.counter .meter { margin-top: 5px; }
+.lines { margin: 12px 0 0; } .lines dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+input[type="text"].word { font-family: var(--font-figure); font-size: 40px; font-weight: 700; color: var(--figure); padding: 0 4px; margin: 0 0 8px -4px; }
+.slab[data-tile="dump"] { display: flex; flex-direction: column; }
+.slab[data-tile="dump"] .body { flex: 1; display: flex; flex-direction: column; }
+.slab[data-tile="dump"] textarea { flex: 1; min-height: 110px; resize: none; }
+
+.sheet .scroll { max-height: 62vh; overflow: auto; padding-right: 8px; }
+.med-form .two.three { grid-template-columns: 1.2fr 1fr 1fr; }
+.more:not(:empty) { margin-top: 8px; }
+.f .more input[type="number"] { width: 76px; }
+.f .segmented { justify-self: start; }
+.f select { width: 100%; }
+.cap-list { display: grid; gap: 10px; max-height: 56vh; overflow: auto; padding-right: 8px; }
+.cap-row { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.cap-row.unsure { box-shadow: inset 0 0 0 1.5px var(--warn); }
+.cap-row > .row:first-child { flex-wrap: nowrap; }
+.cap-row .ask { margin: 0; color: var(--warn); font-size: 14px; }
+.cap-details { display: grid; gap: 8px; }
+.cap-details:empty { display: none; }
+.cap-details input[type="number"] { width: 82px; }
+.understood .cap-row { background: none; padding: 0; } .understood .cap-row.unsure { box-shadow: none; }
+@media (max-width: 1180px) { .slab, .slab[data-size="S"], .slab[data-size="M"] { grid-column: span 6; } .slab[data-size="L"] { grid-column: 1 / -1; grid-row: auto; } }
+/* medicine on Today: one slim line */
+.slab .strip .dose { flex: 0 1 auto; min-width: 250px; grid-template-columns: auto 1fr auto; column-gap: 14px; row-gap: 0; align-items: center; padding: 10px 14px; }
+.slab .strip .dose .label { grid-area: 1 / 1; } .slab .strip .dose .figure { grid-area: 2 / 1; font-size: 34px; }
+.slab .strip .dose b { grid-area: 1 / 2; } .slab .strip .dose .small.muted { grid-area: 2 / 2; align-self: start; }
+.slab .strip .dose .btn { grid-area: 1 / 3 / 3; margin: 0; }
+.slab[data-tile="meds"] { padding: 12px 14px; }
+.slab[draggable="true"] > header { display: none; }

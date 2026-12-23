@@ -10,6 +10,7 @@
 //   daily         { times: ['08:00'] }          weekdays      { times, days: [1, 3, 5] }
 //   every_n_days  { times, n }                  every_n_hours { hours, anchor: ms of the first dose }
 //   cycle         { times, on: 21, off: 7 }     as_needed     {}  (never due)
+//   list          no rule but `doses`: worked out elsewhere (plans and habits set to "Never stop")
 const { addDays, daysBetween, weekday, keyOf } = require('../../../shared/recurrence.js');
 
 const HOUR = 3600 * 1000;
@@ -44,6 +45,7 @@ function dosesBetween(s, from, to) {
   const lo = Math.max(from, s.from_at ?? -Infinity);
   const hi = s.to_at == null ? to : Math.min(to, s.to_at - 1);
   if (hi < lo || s.kind === 'as_needed') return out;
+  if (s.kind === 'list') return s.doses.filter((d) => d.at >= lo && d.at <= hi).map((d) => ({ ...d, schedule_id: s.id, medicine_id: s.medicine_id }));
   const add = (key, ms, local) => { if (ms >= lo && ms <= hi) out.push({ key: `${s.id}|${key}`, at: ms, local, schedule_id: s.id, medicine_id: s.medicine_id }); };
   if (s.kind === 'every_n_hours') {
     const step = s.rule.hours * HOUR;
@@ -67,6 +69,7 @@ function dosesBetween(s, from, to) {
 
 /** The next dose after `now`, or null within about 14 months. */
 function nextDose(s, now) {
+  if (s.kind === 'list') return s.doses.filter((d) => d.at > now).map((d) => ({ ...d, schedule_id: s.id, medicine_id: s.medicine_id }))[0] || null;
   if (s.kind === 'as_needed' || (s.to_at != null && s.to_at <= now) || (s.valid_to && now > at(addDays(s.valid_to, 2), '00:00'))) return null;
   for (let from = now + 1, span = 2 * 24 * HOUR; span < 420 * 24 * HOUR; from += span, span *= 4) {
     const [d] = dosesBetween(s, from, from + span);
@@ -77,7 +80,7 @@ function nextDose(s, now) {
 
 /** The shortest time between two of its doses, in ms (null if it isn't regular). */
 function shortestGap(s) {
-  if (s.kind === 'as_needed') return null;
+  if (s.kind === 'as_needed' || s.kind === 'list') return null;
   if (s.kind === 'every_n_hours') return s.rule.hours * HOUR;
   const m = s.rule.times.map((t) => +t.slice(0, 2) * 60 + +t.slice(3)).sort((a, b) => a - b);
   return Math.min(...m.map((x, i) => (i + 1 < m.length ? m[i + 1] - x : m[0] + 1440 - x))) * 60000;

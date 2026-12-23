@@ -28,14 +28,14 @@ function units(amount) {
   return m[4] ? 0.5 : 1;
 }
 
-function cleanSchedule(x, now) {
+function cleanSchedule(x, now, { draft = false } = {}) {
   if (!KINDS.includes(x?.kind)) throw new Error('Choose how often.');
   const valid_from = isDate(x.valid_from) ? x.valid_from : keyOf(new Date(now));
   const valid_to = x.valid_to ? (isDate(x.valid_to) ? x.valid_to : null) : null;
   if (x.valid_to && !valid_to) throw new Error('The end date isn’t a date.');
   if (valid_to && valid_to < valid_from) throw new Error('The end date is before the start date.');
   const amount = text(x.amount, 80);
-  if (!amount) throw new Error('How much is one dose? For example “1 tablet”.');
+  if (!amount && !draft) throw new Error('How much is one dose? For example “1 tablet”.');
   const rule = {};
   if (!['every_n_hours', 'as_needed'].includes(x.kind)) {
     rule.times = [...new Set(Array.isArray(x.times) ? x.times : [])].filter((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t)).sort();
@@ -52,7 +52,7 @@ function cleanSchedule(x, now) {
     if (!rule.first) throw new Error('When is the first dose?');
     rule.anchor = momentOf(valid_from, rule.first);
   }
-  return { kind: x.kind, rule, amount, instructions: text(x.instructions, 120), valid_from, valid_to, min_gap_min: x.min_gap_min ? whole(x.min_gap_min, 1, 7 * 1440, 'The gap in minutes') : null };
+  return { kind: x.kind, rule, amount: amount || '', instructions: text(x.instructions, 120), valid_from, valid_to, min_gap_min: x.min_gap_min ? whole(x.min_gap_min, 1, 7 * 1440, 'The gap in minutes') : null };
 }
 
 class Meds {
@@ -148,7 +148,7 @@ class Meds {
     };
     row.stock_at = row.stock === null ? null : old && this.stockLeft(old) === row.stock ? old.stock_at : now;
     if (row.stock !== null && row.stock_at === old?.stock_at) row.stock = old.stock; // unchanged on the form: keep counting from where it was
-    const next = cleanSchedule(input.schedule, now);
+    const next = cleanSchedule(input.schedule, now, { draft: row.status === 'draft' });
     const current = old && this.current(old.id);
     const same = current && JSON.stringify([current.kind, current.rule, current.amount, current.instructions, current.valid_from, current.valid_to, current.min_gap_min]) === JSON.stringify([next.kind, next.rule, next.amount, next.instructions, next.valid_from, next.valid_to, next.min_gap_min]);
     life.tx(() => {
