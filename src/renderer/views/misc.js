@@ -26,6 +26,7 @@ export function renderLicenses(el) {
           row('Inter', 'SIL OFL 1.1', 'https://github.com/rsms/inter', 'Text'),
           row('Sofia Sans Extra Condensed', 'SIL OFL 1.1', 'https://github.com/lettersoup/Sofia-Sans', 'Titles and big figures'),
           row('Nunito', 'SIL OFL 1.1', 'https://github.com/googlefonts/nunito', 'The “Rounded” type'),
+          row('d3-celestial', 'BSD 3-Clause, © 2015 Olaf Frohn', 'https://github.com/ofrohn/d3-celestial', 'Star positions and lines for the constellation game (baked in when it’s built)'),
           row('Lucide', 'ISC', 'https://lucide.dev/', 'Icons'),
           row('anime.js', 'MIT', 'https://animejs.com/', 'Motion'),
           row('qrcode-generator', 'MIT', 'https://github.com/kazuhikoarase/qrcode-generator', 'The code you scan to set up phone backup'),

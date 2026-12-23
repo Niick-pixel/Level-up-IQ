@@ -15,7 +15,7 @@ export function roundsGame({ meta, makeRounds, play, score, wait = 1100 }) {
     const reset = () => { timers = []; ticks = []; keys = []; };
     function next() {
       reset(); say(); clear(box); const i = got.length; if (i >= rounds.length) return end(); tally.textContent = `${i + 1} / ${rounds.length}`; let open = true;
-      const t = { d, ctx, say, index: i, results: got, sound: ctx.settings?.gameSounds !== false, after: (ms, fn) => { const x = { left: ms, fn }; timers.push(x); return () => { timers = timers.filter((y) => y !== x); }; }, every: (fn) => { const f = { fn, total: 0 }; ticks.push(f); return () => { ticks = ticks.filter((g) => g !== f); }; }, key: (fn) => keys.push(fn),
+      const t = { d, ctx, say, index: i, total: rounds.length, results: got, sound: ctx.settings?.gameSounds !== false, after: (ms, fn) => { const x = { left: ms, fn }; timers.push(x); return () => { timers = timers.filter((y) => y !== x); }; }, every: (fn) => { const f = { fn, total: 0 }; ticks.push(f); return () => { ticks = ticks.filter((g) => g !== f); }; }, key: (fn) => keys.push(fn),
         done: (credit, text, pause = wait) => { if (!open) return; open = false; reset(); got.push(clamp01(credit)); say(text ?? (credit >= 0.999 ? 'Correct.' : credit > 0 ? 'Close.' : 'Not this time.'), credit >= 0.999 ? 'ok' : credit > 0 ? '' : 'bad'); timers.push({ left: pause, fn: next }); } };
       play(box, rounds[i], t); return undefined;
     }

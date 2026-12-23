@@ -139,3 +139,15 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Doses are shown there as a reminder only.** The alarm doesn't know the check-in exists.
 - **Doing it twice doesn't plan anything twice.**
 - **Checks changed on purpose:** the Life check and the smoke check look only at cards on the current page, find favourites in a tab, and resize a card on the first page.
+
+## 2.4: 83 new games
+
+- **Puzzles are made, not stored.** Each one is generated from its seed and solved by the app before you see it. Where a puzzle promises one solution, the solver has looked for a second.
+- **FreeCell and Klondike deals are played to the end by a solver first**, so a lost game is never the deal's fault. Low FreeCell levels use fewer cards.
+- **The computer plays by your rules.** In Battleship it only uses what it has seen. In Go and Hex it thinks by playing the position to the end many times, in small steps so the page never freezes.
+- **Fox and Hounds is solved:** the hounds, your side, can always win. A test plays through every position to prove it.
+- **How sure are you? can't be tricked.** The scoring gives the highest average when you say what you believe.
+- **The writing exercises aren't graded.** You go through a checklist yourself. A machine can't judge them honestly offline.
+- **Star patterns** come from d3-celestial (BSD 3-Clause), rebuilt with `scripts/build-stars.mjs`.
+- **`npm run play:check`** plays every game with random clicks and keys, pauses it, plays on to the end and looks for errors.
+- **Tests changed on purpose:** the number of games (93 to 176) in `gym-browse.test.mjs` and the Life check. The scroll check now also fails when a game can't start.

@@ -138,6 +138,20 @@ import { meta as backgammon } from './backgammon/logic.js';
 import { meta as foxHounds } from './fox-hounds/logic.js';
 import { meta as freecell } from './freecell/logic.js';
 import { meta as klondike } from './klondike/logic.js';
+import { meta as countryShapes } from './country-shapes/logic.js';
+import { meta as elements } from './elements/logic.js';
+import { meta as bonesOrgans } from './bones-organs/logic.js';
+import { meta as constellations } from './constellations/logic.js';
+import { meta as inventors } from './inventors/logic.js';
+import { meta as currencies } from './currencies/logic.js';
+import { meta as worldLanguages } from './world-languages/logic.js';
+import { meta as landmarks } from './landmarks/logic.js';
+import { meta as howSure } from './how-sure/logic.js';
+import { meta as spotBias } from './spot-bias/logic.js';
+import { meta as fiveWhys } from './five-whys/logic.js';
+import { meta as preMortem } from './pre-mortem/logic.js';
+import { meta as thoughtExperiments } from './thought-experiments/logic.js';
+import { meta as decisionLab } from './decision-lab/logic.js';
 import { TATHAM } from './tatham/logic.js';
 
 const G = (meta, load) => ({ meta, load });
@@ -282,11 +296,25 @@ export const GAMES = [
   G(artQuiz, () => import('./art-quiz/index.js')),
   G(speciesQuiz, () => import('./species-quiz/index.js')),
   G(apodQuiz, () => import('./apod-quiz/index.js')),
+  G(countryShapes, () => import('./country-shapes/index.js')),
+  G(elements, () => import('./elements/index.js')),
+  G(bonesOrgans, () => import('./bones-organs/index.js')),
+  G(constellations, () => import('./constellations/index.js')),
+  G(inventors, () => import('./inventors/index.js')),
+  G(currencies, () => import('./currencies/index.js')),
+  G(worldLanguages, () => import('./world-languages/index.js')),
+  G(landmarks, () => import('./landmarks/index.js')),
   // deep thinking
   G(explainBack, () => import('./explain-back/index.js')),
   G(steelman, () => import('./steelman/index.js')),
   G(firstPrinciples, () => import('./first-principles/index.js')),
   G(noAiChallenge, () => import('./no-ai-challenge/index.js')),
+  G(howSure, () => import('./how-sure/index.js')),
+  G(spotBias, () => import('./spot-bias/index.js')),
+  G(fiveWhys, () => import('./five-whys/index.js')),
+  G(preMortem, () => import('./pre-mortem/index.js')),
+  G(thoughtExperiments, () => import('./thought-experiments/index.js')),
+  G(decisionLab, () => import('./decision-lab/index.js')),
   // riddles and lateral thinking
   G(riddles, () => import('./riddles/index.js')),
   G(situationPuzzles, () => import('./situation-puzzles/index.js')),
