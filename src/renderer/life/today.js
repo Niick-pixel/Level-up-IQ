@@ -21,7 +21,7 @@ export function dateHero(now = new Date(), d = null) {
   const f = dateFacts(now);
   const next = [d?.next && { at: d.next.time, text: `${d.next.time} ${d.next.title}` }, d?.dose && new Date(d.dose.at).toDateString() === now.toDateString() && { at: d.dose.local.slice(11), text: `${d.dose.local.slice(11)} ${d.dose.name}` }].filter(Boolean).sort((a, b) => (a.at < b.at ? -1 : 1))[0];
   const planned = Boolean(d?.things);
-  return h('section', { class: 'frost date-hero', 'aria-label': 'Date' },
+  return h('section', { class: 'card date-hero', 'aria-label': 'Date' },
     h('div', { class: 'figure day' }, String(f.day)),
     h('div', { class: 'when' },
       h('h1', {}, `${f.weekday}, ${f.month}`),

@@ -4,7 +4,6 @@ import { state, continueAt } from './state.js';
 import { canonical, spaceOf, isTraining, resumePath, HOME } from '../shared/routes.js';
 import { startQuality, applyQuality } from './ui/glass/quality.js';
 import { startAurora, readPalette, still } from './ui/glass/aurora.js';
-import { glass } from './ui/glass/lens.js';
 import { iconButton, sheet } from './ui/kit.js';
 import { icon, logo } from './ui/icons.js';
 import { motion } from './ui/motion.js';

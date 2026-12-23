@@ -6,7 +6,7 @@ import { segmented, iconButton, slider, pill } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { applyQuality, resolve } from '../ui/glass/quality.js';
 import { applyLook } from '../ui/look.js';
-import { glass } from '../ui/glass/lens.js';
+import { floatGlass } from '../ui/liquid/use.js';
 import { lifeOptions } from '../life/options.js';
 import { dataSection } from './data.js';
 import { LOOK, BACKDROPS, TYPES, ALWAYS, cleanNav } from '../../shared/look.js';
@@ -127,16 +127,17 @@ export async function renderSettings(el, params) {
   });
   el.append(page);
   show();
-  return () => { unbook?.(); off(); applyLook(); }; // a preview that wasn't saved is taken back
+  return () => { preview?.destroy(); preview = null; unbook?.(); off(); applyLook(); }; // a preview that wasn't saved is taken back
 }
 
 /** Glass: how much of it, and how clear, with something behind to try it on. */
+let preview = null;
 function glassCard(save, field, why, showWhy, s) {
   const drop = h('div', { class: 'glass-drop' }, 'Glass'); const say = h('span', { class: 'figure' }, `${s.look.clarity}`);
   const clear = slider({ label: 'Clear glass', min: 0, max: 100, step: 5, value: s.look.clarity, onInput: (v) => { say.textContent = String(v); applyLook({ ...state.settings.look, clarity: v }); } });
   clear.addEventListener('change', () => save({ look: { clarity: Number(clear.value) } }));
   const stage = h('div', { class: 'glass-stage', role: 'img', 'aria-label': 'A piece of glass over text and lines' }, h('div', { class: 'figure', 'aria-hidden': 'true' }, 'Forty bends what is behind it'), h('div', { class: 'stripes', 'aria-hidden': 'true' }), drop);
-  glass(drop, { rim: 46, depth: 24, blur: 1.4 });
+  preview = floatGlass(drop); // the kit draws it as soon as it has a size
   stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); const w = drop.offsetWidth; drop.style.left = `${Math.min(r.width - w - 6, Math.max(6, e.clientX - r.left - w / 2))}px`; });
   return h('div', { class: 'card' }, stage,
     field('Clear glass', 'Left is milky, right is as clear as it can be while text stays readable. The bar above changes as you move it.', h('div', { class: 'row' }, clear, say)),

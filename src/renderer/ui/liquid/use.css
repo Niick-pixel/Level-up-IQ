@@ -14,6 +14,7 @@ html:not([data-glass="off"]) :is(.card, .tint) { background: color-mix(in srgb, 
 /* only the page you're on shows its name. One width for all names, so the bar never changes size and the lens can glide */
 .dock .lg-switch { width: calc(var(--n) * 42px + 88px); } .dock .lg-switch button { flex: 0 0 42px; } .dock .lg-switch button[aria-checked="true"] { flex: 0 0 120px; padding: 0 8px; }
 .dock .lg-switch button:not([aria-checked="true"]) span, .dock .lg-switch.none button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.dock .lg-switch.none button[aria-checked] { flex: 1 1 0; padding: 0; } /* no page of the bar is open: icons share the room */
 .lg-switch button[aria-checked="true"] .icon { color: var(--accent); }
 .lg-switch.none .lg-thumb { opacity: 0; } .lg-switch.none button[aria-checked="true"] .icon { color: inherit; }
 .lg-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }

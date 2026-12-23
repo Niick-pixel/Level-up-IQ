@@ -214,7 +214,7 @@ Then run `npm run keywords:build`. The build fails on duplicate ids, duplicate W
 | Optional Claude features | `src/main/gym/ai.js` |
 | Stockfish download and checks | `src/main/gym/engines.js` |
 | The frame around both sides: navigation, search, routes | `src/renderer/shell.js`, `src/shared/routes.js` |
-| The glass kit: lens, aurora, quality, motion, controls | `src/renderer/ui/` |
+| The glass kit (`liquid/`, rules in `CLAUDE.md`), aurora, quality, motion, controls | `src/renderer/ui/` |
 | Cards you can arrange, and Personalization | `src/renderer/ui/board.js`, `src/renderer/ui/look.js`, `src/shared/look.js` |
 | Pure helpers used on both sides of the bridge | `src/shared/` |
 | Every bridge call, with argument checks | `src/preload.js`, `ipc.js` in `core`, `life` and `gym` |

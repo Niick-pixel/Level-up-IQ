@@ -100,7 +100,7 @@ async function driveShell(win) {
   await expect('a training reminder shows a note in Gym', 'document.querySelectorAll(".toast").length', 1);
   await expect('life.db is open and today is backed up', 'window.api.dataStatus().then((d) => d.lifeOpen && !d.issues.length)', true);
   await go('#/dev/glass');
-  await expect('never more than six glass surfaces on screen', '[...document.querySelectorAll(".lens, .frost")].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).length <= 6', true);
+  await expect('never more than six glass surfaces on screen', '(() => { const n = [...document.querySelectorAll(".lg")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).backdropFilter !== "none" && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }).length; return n > 0 && n <= 6; })()', true);
 }
 function done() {
   problems.forEach((p) => console.error('PROBLEM', p));

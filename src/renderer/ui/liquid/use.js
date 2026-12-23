@@ -6,7 +6,13 @@ import { glass, light, adapt, glassSwitch, backdrop } from './glass.js';
 
 export const SHEET = { depth: 46, bezel: 38, blur: 18 };
 
-export function floatGlass(el, options) { const g = glass(el, options); adapt(el); return g; }
+/** Dialogs and panels are nearly solid in the theme's own colour, so they take its tone. adapt() can't be
+    taken back, and they open again and again: each one would stay in memory. */
+export function floatGlass(el, options) {
+  const g = glass(el, options);
+  if (el.classList.contains('lg-sheet')) el.dataset.on = getComputedStyle(document.documentElement).colorScheme === 'light' ? 'light' : 'dark'; else adapt(el);
+  return g;
+}
 
 /** The kit's switch has no destroy(), so its two pieces are taken out here when a switch is replaced. */
 function drop(root) {
