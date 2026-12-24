@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { isDate } = require('../../shared/recurrence.js');
 
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
-const KINDS = ['plan', 'goal'];
+const KINDS = ['plan', 'goal', 'project'];
 
 /** The #tags in a text, small letters, without what's inside code. */
 function tagsOf(text) {
@@ -21,6 +21,8 @@ class Notes {
 
   #row(r) { return { id: r.id, title: r.title, preview: preview(r.body), pinned: Boolean(r.pinned), daily: r.daily_date, updatedAt: r.updated_at, tags: this.#q('SELECT tag FROM note_tags WHERE note_id = ? ORDER BY tag').all(r.id).map((t) => t.tag) }; }
 
+  short(r) { return { title: r.title, preview: preview(r.body) }; }
+
   list({ q = '', tag = '' } = {}) {
     const match = ftsQuery(str(q, 200));
     if (str(q, 200).trim() && !match) return [];
@@ -34,8 +36,8 @@ class Notes {
     const r = this.#q('SELECT * FROM notes WHERE id = ?').get(id);
     if (!r) return null;
     const links = this.#q('SELECT kind, ref_id FROM note_links WHERE note_id = ?').all(id).map((l) => {
-      const x = l.kind === 'goal' ? this.#q('SELECT title, year FROM goals WHERE id = ?').get(l.ref_id) : this.#q('SELECT title, start_date AS date FROM plans WHERE id = ? AND deleted_at IS NULL').get(l.ref_id);
-      return x && { kind: l.kind, id: l.ref_id, title: x.title, href: l.kind === 'goal' ? `#/life/year?y=${x.year}` : `#/life/week?from=${x.date}` };
+      const x = l.kind === 'goal' ? this.#q('SELECT title, year FROM goals WHERE id = ?').get(l.ref_id) : l.kind === 'project' ? this.#q('SELECT title FROM projects WHERE id = ? AND deleted_at IS NULL').get(l.ref_id) : this.#q('SELECT title, start_date AS date FROM plans WHERE id = ? AND deleted_at IS NULL').get(l.ref_id);
+      return x && { kind: l.kind, id: l.ref_id, title: x.title, href: l.kind === 'goal' ? `#/life/year?y=${x.year}` : l.kind === 'project' ? `#/life/projects/${l.ref_id}` : `#/life/plan?view=week&from=${x.date}` };
     }).filter(Boolean);
     return { ...this.#row(r), body: r.body, links };
   }
@@ -88,7 +90,7 @@ class Notes {
     });
   }
 
-  link(id, kind, ref) { if (!KINDS.includes(kind)) throw new Error('A note can be linked to a plan or a goal.'); this.#q('INSERT OR IGNORE INTO note_links VALUES (?, ?, ?)').run(id, kind, str(ref, 60)); }
+  link(id, kind, ref) { if (!KINDS.includes(kind)) throw new Error('A note can be linked to a plan, a goal or a project.'); this.#q('INSERT OR IGNORE INTO note_links VALUES (?, ?, ?)').run(id, kind, str(ref, 60)); }
 
   unlink(id, kind, ref) { this.#q('DELETE FROM note_links WHERE note_id = ? AND kind = ? AND ref_id = ?').run(id, kind, ref); }
 

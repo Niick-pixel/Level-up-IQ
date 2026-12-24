@@ -20,15 +20,20 @@ The two sides are kept apart: no game ever shows up in Life, and no plan or medi
 
 ## Life
 
-- **Home.** Where things stand: today, sleep, water, habits, medicine, a chart over time, this week, the Forty score and goals.
+- **Home.** Where things stand: what changed this week, today, sleep, water, habits, medicine, a chart over time, this week's three, dates coming up, the Forty score, goals, projects and what you wrote on this day before.
 - **Today.** Up to 14 tiles, 7 at first: the date and what's next, medicine, the plan with a top three, *Clear your head*, water, habits and The List, then sleep, movement, reading, mood, days since, one line a day and the year.
 - **Medicine.** Daily, some weekdays, every few days or hours, days on and off, or when needed. The full story is in [The medicine alarm](#the-medicine-alarm).
-- **Week.** Drag, resize, or use the keyboard. Moving a repeating plan asks which ones.
-- **Calendar.** Each day coloured by what was done, habits, sleep or mood, with weekly totals, and *What affects what*, which stays silent until both sides have five days.
+- **Plan.** Your week or the month, on one page. In the week you drag, resize or use the keyboard; moving a repeating plan asks which ones. The month is coloured by what was done, habits, sleep or mood, with *What affects what*, which stays silent until both sides have five days.
+- **Your real calendar.** Google or Outlook events next to your plans, read-only, through the calendar's private link. Off until you add one.
+- **Dates that matter.** Birthdays, trips, renewals and deadlines, with the days to go and a reminder before.
+- **A realistic day.** Today, Plan and the morning check-in say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
+- **Habits** each have a page: best weekday, usual gaps, 20 weeks, and a smaller version for hard days that also counts.
+- **Weekly review.** Five minutes: your week, what went well, what slipped, three things for next week.
+- **Projects.** The tasks, notes, map and focus time of one thing, linked to a goal if you like.
 - **Focus.** A timer on one task, and planned against real time.
 - **Now.** A tab at the edge of every Life page: what's next, the next dose, quick add.
 - **Year.** A life wheel, up to five goals with a next step and a path of months and weeks, a heatmap, and *Copy for Claude*, which only ever contains the wheel, your word and your goals.
-- **Maps and Notes.** Mind maps that lay themselves out and export to PNG or Markdown. Markdown notes with `#tags`, search and a daily note.
+- **Notes.** Markdown notes with `#tags`, search and a daily note. The other side is the map: mind maps that lay themselves out and export to PNG or Markdown.
 - **Me.** Trends, patterns (only after 21 days of data, and never "causes"), and backup, restore and export.
 - **Quick capture** reads English and Spanish, mixed, offline: "dentista martes 4pm", "team call thu 11am for 45 min". It shows what it understood and asks when it isn't sure.
 - **How much it bothers you**, chosen for each thing: quiet, nudge, nag, or never stop.
@@ -140,6 +145,7 @@ Focus Point holds its breaks while a fullscreen game or video is in front. Forty
 | [NASA APOD](https://apod.nasa.gov/) | Space quiz | Per image, credit shown | DEMO_KEY (or yours); batches cached a year; switches to the new endpoint on 2026-12-01 |
 | [Lichess](https://lichess.org/) | Daily puzzle; offline puzzle pack from the CC0 database | CC0 | One request at a time, 1 min pause after a 429 |
 | [ntfy](https://ntfy.sh/) (optional, off by default) | Phone backup for the medicine alarm | Apache 2.0 / GPL-2.0; you can use your own server | Only while a dose is planned; no medicine names |
+| Your own calendar (optional, off by default) | Events in Plan and Today | Your data; the link stays encrypted on your PC | About once an hour, only the links you added |
 | [Anthropic API](https://www.anthropic.com/) (your key, optional, off by default) | Claude grading, Socratic mode, riddles and questions | [Anthropic's terms](https://www.anthropic.com/legal) apply to what you send | Only when you press a Claude button; at most 60 requests a day |
 
 All requests happen in the main process, only to these hosts, and are cached on disk. The pages themselves can't reach the network. The *Verify online sources* workflow checks every endpoint weekly from GitHub Actions.

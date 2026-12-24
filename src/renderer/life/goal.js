@@ -33,8 +33,8 @@ export async function renderGoal(view, params) {
     return left.length ? h('form', { class: 'lg-card ask-card', onsubmit: act(async (e) => { e.preventDefault(); await life.splitGoal(id, { total: Number(n.value), unit: u.value }); }) }, h('div', { class: 'grow' }, h('b', {}, 'Is it a number?'), h('div', { class: 'small muted' }, `It’s spread evenly over the ${left.length === 1 ? 'month' : `${left.length} months`} left. You can change every step.`)), n, u, h('button', { class: 'btn', type: 'submit' }, 'Split it')) : null;
   }
   async function draw() {
-    const d = await life.path(id); if (gone) return;
-    const now = JSON.stringify(d); if (now === sig) return;
+    const [d, of] = await Promise.all([life.path(id), life.projectsOf(id)]); if (gone) return;
+    const now = JSON.stringify([d, of]); if (now === sig) return;
     const a = document.activeElement; const key = page.contains(a) ? a.dataset.key || null : null; const typed = key ? a.value : '';
     if (page.contains(a) && a.classList.contains('plain') && a.value !== a.defaultValue) return; // still typing
     sig = now;
@@ -42,6 +42,7 @@ export async function renderGoal(view, params) {
     fill(page, h('a', { class: 'back small', href: `#/life/year?y=${d.goal.year}` }, `← ${d.goal.year}`),
       pageHead(d.goal.title, d.total ? `${d.done} of ${plural(d.total, 'step')} done` : 'Break it into months, then weeks, then today.', !d.total && !d.goal.done_at ? null : ring(d.goal.done_at ? 1 : d.share || 0, 'Progress', h('div', { class: 'figure' }, d.total ? `${Math.round((d.share || 0) * 100)}` : '–'), h('div', { class: 'label' }, '%')),
         pill(d.goal.done_at ? 'Not reached yet' : 'Goal reached', act(async () => { await life.saveGoal(d.goal.year, { id, title: d.goal.title, nextAction: d.goal.next_action, done: !d.goal.done_at }); }))),
+      of.length ? h('div', { class: 'row chips goal-projects' }, h('span', { class: 'small muted' }, of.length === 1 ? 'Its project:' : 'Its projects:'), of.map((p) => h('a', { class: 'chip', href: `#/life/projects/${p.id}` }, p.title, h('span', { class: 'label' }, p.doneAt ? ' finished' : p.total ? ` ${p.done} of ${p.total}` : '')))) : null,
       d.steps.length ? null : split(d), h('div', { class: 'months' }, months.map((m) => month(d, m))));
     if (key) { const i = page.querySelector(`[data-key="${key}"]`); if (i) { i.value = typed; i.focus(); } }
   }

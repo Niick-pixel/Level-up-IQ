@@ -1,14 +1,15 @@
-// The focus map: the year in the middle, ideas around it, and a mind map inside each idea.
+// The focus map: the year (or a project) in the middle, ideas around it, and a mind map inside each idea.
 // The page works on its own copy of the tree and saves it after every change; undo goes back a copy.
 import { h, fill, toast, plural } from '../ui/dom.js';
 import { iconButton, sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { act, habitForm } from './forms.js';
+import { notesTabs } from './notes-tabs.js';
 import { treeOf, countUnder, bubbleLayout, mindLayout, bounds, mapMarkdown } from '../../shared/map-layout.js';
 
 const life = window.api.life;
 const NS = 'http://www.w3.org/2000/svg';
-const LINKED = { list: ['list', 'On The List'], habit: ['repeat', 'A habit'], goal: ['year', 'A goal'] };
+const LINKED = { list: ['list', 'On The List'], habit: ['repeat', 'A habit'], goal: ['year', 'A goal'], task: ['projects', 'A task'] };
 const history = new Map(); // map id → { past, future }: undo still works after a look at another page
 const uid = () => crypto.randomUUID();
 
@@ -31,13 +32,13 @@ function wrap(text, width, f) {
 }
 
 export async function renderMaps(view, params) {
-  const year = Number(params?.get('y')) || new Date().getFullYear(); const map = await life.map(year);
+  const year = Number(params?.get('y')) || new Date().getFullYear(); const map = await life.map(params?.id ? { project: params.id } : year); const project = map.project;
   let nodes = map.nodes; let tree = treeOf(nodes); const top = tree.root;
   let open = null; let at = top; let editing = null; let places = new Map(); let looks = new Map(); let gone = false;
   if (!history.has(map.id)) history.set(map.id, { past: [], future: [] });
   const log = history.get(map.id); const cam = { x: 0, y: 0, k: 1 };
   const lines = document.createElementNS(NS, 'svg'); lines.setAttribute('class', 'map-lines');
-  const world = h('div', { class: 'map-world' }); const stage = h('div', { class: 'map-stage', tabindex: 0, role: 'application', 'aria-label': 'Focus map', 'aria-describedby': 'map-help' }, world);
+  const world = h('div', { class: 'map-world' }); const stage = h('div', { class: 'map-stage', tabindex: 0, role: 'application', 'aria-label': project ? `Map of ${project.title}` : 'Focus map', 'aria-describedby': 'map-help' }, world);
   const say = h('p', { class: 'sr', role: 'status', 'aria-live': 'polite' }); const bar = h('div', { class: 'row map-bar' }); const tools = h('div', { class: 'row map-tools' }); const head = h('div', { class: 'row grow' });
   const els = new Map();
 
@@ -70,7 +71,7 @@ export async function renderMaps(view, params) {
   }
   const sibling = () => (at === root() ? addTo(at) : addTo(node(at).parent, at));
   function remove() {
-    if (at === top) { toast('The year stays in the middle.'); return; }
+    if (at === top) { toast(project ? 'The project stays in the middle.' : 'The year stays in the middle.'); return; }
     const id = at; const n = countUnder(tree, id); const parent = node(id).parent; const row = kids(parent); const i = row.indexOf(id);
     if (id === open) open = null;
     change(() => { const drop = new Set(); const walk = (x) => { drop.add(x); kids(x).forEach(walk); }; walk(id); nodes = nodes.filter((x) => !drop.has(x.id)); at = row[i + 1] || row[i - 1] || parent; });
@@ -82,7 +83,7 @@ export async function renderMaps(view, params) {
 
   // --- editing the text of one idea
   function edit(id, { fresh = null } = {}) {
-    if (id === top) { toast('The middle is the year. Add ideas around it.'); return; }
+    if (id === top) { toast(project ? 'The middle is the project. You rename it on its page.' : 'The middle is the year. Add ideas around it.'); return; }
     editing = id; draw(); keep(id);
     const el = els.get(id); const box = h('textarea', { class: 'map-edit', 'aria-label': 'Idea', maxlength: 500, rows: 1, spellcheck: 'true' }, node(id).text); let done = false;
     const grow = () => { box.style.height = 'auto'; box.style.height = `${box.scrollHeight}px`; };
@@ -102,9 +103,9 @@ export async function renderMaps(view, params) {
   }
 
   // --- what an idea can become
-  const TODO = [['Send to today', 'today', async (n) => { const id = await life.addItem(n.text.replace(/\s+/g, ' '), { sendTo: (await life.today()).date }); return ['list', id]; }], ['Put on The List', 'list', async (n) => ['list', await life.addItem(n.text.replace(/\s+/g, ' '))]],
+  const TODO = [...(project ? [['Make it a task', 'projects', async (n) => ['task', await life.addTask(project.id, n.text.replace(/\s+/g, ' '))]]] : []), ['Send to today', 'today', async (n) => { const id = await life.addItem(n.text.replace(/\s+/g, ' '), { sendTo: (await life.today()).date }); return ['list', id]; }], ['Put on The List', 'list', async (n) => ['list', await life.addItem(n.text.replace(/\s+/g, ' '))]],
     ['Make it a habit', 'repeat', async (n) => { const before = new Set((await life.today()).habits.map((x) => x.id)); const d = await life.today(); if (!await habitForm({ name: n.text.replace(/\s+/g, ' ').slice(0, 120) }, d.date)) return null; const made = (await life.today()).habits.find((x) => !before.has(x.id)); return made && ['habit', made.id]; }],
-    ['Make it a goal of the year', 'year', async (n) => ['goal', await life.saveGoal(year, { title: n.text.replace(/\s+/g, ' ').slice(0, 200) })]]];
+    ...(project ? [] : [['Make it a goal of the year', 'year', async (n) => ['goal', await life.saveGoal(year, { title: n.text.replace(/\s+/g, ' ').slice(0, 200) })]]])];
   const become = act(async (n) => {
     const pick = await sheet((close) => [h('h2', {}, n.text), n.linkKind ? h('p', { class: 'muted' }, `Now: ${LINKED[n.linkKind][1].toLowerCase()}. Choosing again adds another one.`) : null, h('div', { class: 'menu' }, TODO.map(([t, i], k) => h('button', { type: 'button', autofocus: k === 0, onclick: () => close(TODO[k]) }, icon(i), t))), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'))], { label: 'Turn this idea into something' });
     if (!pick) { focus(); return; }
@@ -117,6 +118,7 @@ export async function renderMaps(view, params) {
   let fitNext = true; let auto = true; // until you pan or zoom, everything stays in view
   function look(id) {
     const n = node(id); const isRoot = id === root(); const bubble = !open;
+    if (id === top && project) { const f = font(22, 700); const ls = wrap(n.text, 160, f); pen.font = f; const d = Math.min(260, Math.max(150, Math.hypot(Math.max(...ls.map((l) => pen.measureText(l).width)), ls.length * 28) + 40)); return { lines: ls, font: f, lh: 28, w: d, h: d, round: true }; }
     if (id === top) { const f = '700 64px "Bebas Neue Pro", "Bebas Neue", Oswald, sans-serif'; return { lines: [n.text], font: f, w: 170, h: 170, round: true }; }
     const px = bubble ? 16 : isRoot ? 20 : 15; const f = font(px, bubble || isRoot ? 650 : 500); const ls = wrap(n.text, bubble ? 112 : 230, f); pen.font = f; const wide = Math.max(...ls.map((l) => pen.measureText(l).width)); const lh = Math.round(px * 1.32);
     if (bubble) { const more = countUnder(tree, id); const d = Math.min(220, Math.max(112, Math.hypot(wide, ls.length * lh + (more ? 20 : 0)) + 30 + Math.min(36, more * 3))); return { lines: ls, font: f, lh, w: d, h: d, round: true, more }; }
@@ -134,7 +136,7 @@ export async function renderMaps(view, params) {
       if (isNew) { el = h('div', { 'data-id': id }); els.set(id, el); world.append(el); }
       el.className = `map-node ${id === top ? 'mid' : l.round ? 'bubble' : l.isRoot ? 'trunk' : ''} ${id === at ? 'at' : ''} ${n.linkDone ? 'done' : ''} ${editing === id ? 'editing' : ''}`; el.id = `idea-${id}`;
       Object.assign(el.style, { width: `${p.w}px`, height: `${p.h}px`, translate: `${p.x - p.w / 2}px ${p.y - p.h / 2}px` });
-      fill(el, h('span', { class: 'map-text', style: id === top ? {} : { font: l.font, lineHeight: `${l.lh}px` } }, l.lines.join('\n')), l.more ? h('span', { class: 'label' }, plural(l.more, 'idea')) : null, n.linkKind ? h('span', { class: 'map-mark', title: LINKED[n.linkKind][1] }, icon(LINKED[n.linkKind][0])) : null, l.folded ? h('span', { class: `map-fold ${p.side < 0 ? 'left' : ''}` }, String(l.folded)) : null);
+      fill(el, h('span', { class: 'map-text', style: id === top && !project ? {} : { font: l.font, lineHeight: `${l.lh}px` } }, l.lines.join('\n')), l.more ? h('span', { class: 'label' }, plural(l.more, 'idea')) : null, n.linkKind ? h('span', { class: 'map-mark', title: LINKED[n.linkKind][1] }, icon(LINKED[n.linkKind][0])) : null, l.folded ? h('span', { class: `map-fold ${p.side < 0 ? 'left' : ''}` }, String(l.folded)) : null);
     }
     fill(lines, [...places].filter(([id]) => id !== root()).map(([id, p]) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', curve(places.get(node(id).parent), p)); return e; }));
     stage.setAttribute('aria-activedescendant', `idea-${at}`); const k = kids(at).length; const text = `${node(at).text || 'New idea'}${k ? `, ${plural(k, 'idea')} under it` : ''}${node(at).folded ? ', folded' : ''}`; if (say.textContent !== text) say.textContent = text;
@@ -142,7 +144,7 @@ export async function renderMaps(view, params) {
   }
   function chrome() {
     const n = node(at); const years = [...new Set([...map.years, new Date().getFullYear()])].sort();
-    fill(head, open ? [h('button', { class: 'btn small', type: 'button', onclick: leave }, icon('left'), ' All ideas'), h('h1', { class: 'map-title' }, node(open).text)] : [h('h1', { class: 'map-title' }, 'Focus map'), years.length > 1 ? h('select', { 'aria-label': 'Year', onchange: (e) => { location.hash = `#/life/maps?y=${e.target.value}`; } }, years.map((y) => h('option', { value: y, selected: y === year }, String(y)))) : null]);
+    fill(head, open ? [h('button', { class: 'btn small', type: 'button', onclick: leave }, icon('left'), ' All ideas'), h('h1', { class: 'map-title' }, node(open).text)] : [project ? h('a', { class: 'btn small', href: `#/life/projects/${project.id}` }, icon('left'), ' Project') : notesTabs('map'), h('h1', { class: 'map-title' }, project ? project.title : 'Focus map'), !project && years.length > 1 ? h('select', { 'aria-label': 'Year', onchange: (e) => { location.hash = `#/life/notes?view=map&y=${e.target.value}`; } }, years.map((y) => h('option', { value: y, selected: y === year }, String(y)))) : null]);
     fill(bar, iconButton('undo', 'Undo (Ctrl+Z)', () => step(log.past, log.future, 'undo'), { disabled: !log.past.length || null }), iconButton('image', 'Save as a picture', act(savePng)), iconButton('copy', 'Save as Markdown', act(async () => { const f = await life.saveFile(node(root()).text.slice(0, 60), 'md', mapMarkdown(tree, root())); if (f) toast(`Saved as ${f}.`); })), iconButton('minus', 'Zoom out', () => zoom(1 / 1.25)), iconButton('plus', 'Zoom in', () => zoom(1.25)), h('button', { class: 'btn small', type: 'button', onclick: () => { doFit(); focus(); } }, icon('fit'), ' Fit'));
     const real = at !== top;
     fill(tools, h('button', { class: 'btn small primary', type: 'button', onclick: () => (at === root() ? addTo(at) : sibling()) }, icon('plus'), ' Idea'), real ? h('button', { class: 'btn small', type: 'button', onclick: () => addTo(at) }, 'One deeper') : null, real && !open ? h('button', { class: 'btn small', type: 'button', onclick: () => enter(at) }, 'Open') : null, real ? h('button', { class: 'btn small', type: 'button', onclick: () => edit(at) }, 'Rename') : null, real ? h('button', { class: 'btn small', type: 'button', onclick: () => become(n) }, 'Turn into…') : null, open && at !== open && kids(at).length ? h('button', { class: 'btn small', type: 'button', onclick: () => change(() => { n.folded = !n.folded; }) }, n.folded ? 'Unfold' : 'Fold') : null, real ? iconButton('trash', 'Delete', remove) : null);

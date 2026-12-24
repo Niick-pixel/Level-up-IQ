@@ -168,3 +168,15 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Cards split over two columns have no blur.** Chromium paints the blur over the text of a split box.
 - **Empty cards are short** and say what's missing. Charts wait for enough days. The numbers and how they're worked out didn't change.
 - **The page count was wrong** when the last page was half full or the window narrow: the end of the Chess lessons and parts of Settings couldn't be reached. `ui/pages.js` now counts a half page as a page.
+
+## 2.7: Life, joined up
+
+- **Week and Calendar became Plan, Maps moved into Notes.** Old links are rewritten in `shared/routes.js` and a saved tab order in `shared/look.js`. A joined tab stays in the bar if either of the two was there.
+- **Home leaves out today's plan by default,** because Today shows it. The card can still be added, and a Home you arranged yourself keeps it.
+- **The calendar is read-only and comes by link (ICS), not by signing in.** Signing in needs a registered app and a server or a client secret in a public repository. The link works like a password, so it's kept in the encrypted store, never shown again, never logged and never exported. Guests and descriptions aren't kept.
+- **It asks at most once an hour,** and ten minutes after a failure. If it fails, the last known events stay and the reason is shown.
+- **How long things take** comes from finished focus sessions only. Before there are five, your own estimates count. A plan without a length is reported as such, never guessed.
+- **A smaller habit counts as done.** It keeps the run, and the habit's page shows how often it was the smaller one.
+- **What changed compares 7 days with the 28 before,** and speaks only with enough days on both sides and a difference you'd notice.
+- **A project's map has its own table** instead of a column in `maps`, so exports from older versions still import.
+- **Tests changed on purpose:** tab names in `life-paths.test.mjs`, the message about links in `life-notes.test.mjs`, and tab names and the cards on Home in the Life, smoke, fit and accessibility checks. Part 6 of the Life check is new.

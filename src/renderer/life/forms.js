@@ -11,6 +11,7 @@ export const field = (label, control, hint) => h('label', { class: 'f' }, h('spa
 export const LEVELS = [['quiet', 'Quiet', 'Shows in the app only'], ['nudge', 'Nudge', 'One notification with a sound'], ['nag', 'Nag', 'Repeats, louder each time, until it’s done or snoozed'], ['never', 'Never stop', 'The full alarm. It rings until you answer']];
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 export const nice = (date) => new Date(`${date}T12:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });
+export const loadText = (l) => { const about = (n) => howLong(Math.max(5, Math.round(n / 5) * 5)); return !l?.why ? '' : `About ${about(l.likely)} planned${l.unknown ? `, and ${l.unknown} more without a length` : ''}. ${l.why === 'time' ? (l.left ? `Until bed you have ${howLong(l.left)}.` : 'It’s past your bedtime.') : `On most days you finish under ${about(l.usual)}.`}`; };
 export const howLong = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}`);
 
 export function levelPick(value = 'quiet', { max = 4 } = {}) {
@@ -101,21 +102,22 @@ export function planForm(p) {
 
 export function habitForm(x, today) {
   const life = window.api.life; const isNew = !x?.id;
-  const name = h('input', { type: 'text', value: x?.name || '', maxlength: 120, required: true, autofocus: true, autocomplete: 'off' });
+  const name = h('input', { type: 'text', value: x?.name || '', maxlength: 120, required: true, autofocus: !x?.askSmall, autocomplete: 'off' });
   const repeat = repeatPick(x?.rule || { freq: 'daily', every: 1 }, today, { times: true, none: null });
   const at = h('input', { type: 'time', value: x?.remindAt || '' }); const level = levelPick(x?.annoy || 'quiet');
+  const small = h('input', { type: 'text', value: x?.small || '', maxlength: 120, autocomplete: 'off', placeholder: 'One page, two minutes…', autofocus: Boolean(x?.askSmall) });
   const gym = h('input', { type: 'number', min: 1, max: 600, value: x?.gymMinutes || '', placeholder: '–' });
   const msg = h('p', { class: 'g-msg bad', role: 'alert', hidden: true });
   return sheet((close) => h('form', { class: 'med-form', onsubmit: async (e) => {
     e.preventDefault();
     try {
-      const v = { name: name.value, rule: repeat.rule(), remindAt: at.value || null, annoy: level.value, gymMinutes: gym.value ? Number(gym.value) : null };
+      const v = { name: name.value, rule: repeat.rule(), remindAt: at.value || null, annoy: level.value, gymMinutes: gym.value ? Number(gym.value) : null, small: small.value };
       if (isNew) await life.addHabit(v); else await life.editHabit(x.id, v);
       if (v.gymMinutes) await life.me({ gymTick: true }); // setting minutes here is the switch
       close(true);
       if (v.annoy === 'never' && x?.annoy !== 'never') warnNever();
     } catch (err) { msg.textContent = reason(err); msg.hidden = false; }
-  } }, h('h2', {}, isNew ? 'New habit' : 'Change this habit'), field('Habit', name), repeat, field('Remind me at', at), level,
+  } }, h('h2', {}, isNew ? 'New habit' : 'Change this habit'), field('Habit', name), repeat, h('div', { class: 'two' }, field('Remind me at', at), field('A smaller version (optional)', small, 'For hard days. It counts, and keeps your run going.')), level,
   h('details', { open: Boolean(x?.gymMinutes) }, h('summary', {}, 'Tick it by itself'), field('After this many minutes of training in Gym', gym, 'Leave it empty to always tick it yourself.')), msg,
   h('div', { class: 'actions' }, isNew ? null : h('button', { class: 'btn danger', type: 'button', style: { marginRight: 'auto' }, onclick: act(async () => { await life.archiveHabit(x.id); close(true); undoToast('Removed. Its history is kept.', () => life.archiveHabit(x.id, false)); }) }, 'Remove'),
     h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit' }, isNew ? 'Add' : 'Save'))), { cls: 'wide', label: 'Habit' });

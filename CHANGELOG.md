@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.7.0: Life, joined up
+
+**Nine tabs.** *Plan* is Week and Calendar in one page. The map moved into *Notes*. *Projects* is new. Old links, your order and your hidden tabs keep working.
+
+- **What changed.** Home says in one sentence how your last 7 days differ from the weeks before, and nothing when there's too little to compare.
+- **On this day.** Your daily lines and notes come back after a month, half a year and every year.
+- **Dates that matter.** Birthdays, trips, renewals and deadlines count down on Home, Today and in Plan, and remind you if you want.
+- **Stuck things.** Something put off three times can be made smaller, given a day or dropped.
+- **Weekly review.** Five minutes on Sunday, or the day you choose. The three things you pick show on Home all week.
+- **A page for each habit.** Click its name. You can also set a smaller version for hard days: it counts and keeps your run going.
+- **A realistic day.** Forty learns how long things really take you and says when a day is too full. *Make room* shows what can wait.
+- **Your real calendar.** Google or Outlook events next to your plans, read-only. Off until you add its private link in Settings, Goals and reminders.
+- **Projects.** Tasks, notes, a map and focus time in one place. Plan a task on a day and ticking one ticks both.
+
+Home gets four new cards. If you arranged Home yourself, they're added once at the end and nothing of yours moves.
+
+**Fixed**
+- A goal step you had planned and then moved to another day wasn't ticked when you finished it.
+
+Your data, games, medicine and alarms are unchanged.
+
 ## 2.6.0: Card glass everywhere
 
 - **A new wallpaper** with big, soft waves of colour, light or dark with your theme. Gym has it mirrored. *Plain* is still there in Settings, Personalization; Rings, Aurora and Still are gone.

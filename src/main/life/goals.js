@@ -15,9 +15,9 @@ class Goals {
   #goal(id) { const g = this.#q('SELECT * FROM goals WHERE id = ?').get(id); if (!g) throw new Error('That goal isn’t here any more.'); return { ...g }; }
 
   steps(goalId) {
-    return this.#q(`SELECT s.*, p.deleted_at AS gone, p.id AS there, (SELECT done_at FROM plan_done d WHERE d.plan_id = s.plan_id AND d.date = s.plan_date) AS plan_done
+    return this.#q(`SELECT s.*, p.deleted_at AS gone, p.id AS there, (SELECT done_at FROM plan_done d WHERE d.plan_id = s.plan_id AND d.date = p.start_date) AS plan_done, p.start_date AS plan_on
       FROM goal_steps s LEFT JOIN plans p ON p.id = s.plan_id WHERE s.goal_id = ? ORDER BY s.period, s.position`).all(goalId)
-      .map((r) => { const linked = Boolean(r.plan_id && r.there && r.gone === null); return { id: r.id, parentId: r.parent_id, period: r.period, title: r.title, done: Boolean(r.done_at || (linked && r.plan_done)), planned: linked ? r.plan_date : null }; });
+      .map((r) => { const linked = Boolean(r.plan_id && r.there && r.gone === null); return { id: r.id, parentId: r.parent_id, period: r.period, title: r.title, done: Boolean(r.done_at || (linked && r.plan_done)), planned: linked ? r.plan_on : null }; });
   }
 
   path(id) { const goal = this.#goal(id); const steps = this.steps(id); return { goal, steps, ...progress(steps) }; }
@@ -51,7 +51,8 @@ class Goals {
     if (title !== undefined) this.#q('UPDATE goal_steps SET title = ? WHERE id = ?').run(text(title), id);
     if (done !== undefined) {
       this.#q('UPDATE goal_steps SET done_at = ? WHERE id = ?').run(done ? this.now() : null, id);
-      if (s.plan_id && this.#q('SELECT 1 FROM plans WHERE id = ? AND deleted_at IS NULL').get(s.plan_id)) this.plans.setDone(s.plan_id, s.plan_date, Boolean(done));
+      const plan = s.plan_id && this.#q('SELECT start_date d FROM plans WHERE id = ? AND deleted_at IS NULL').get(s.plan_id);
+      if (plan) this.plans.setDone(s.plan_id, plan.d, Boolean(done));
     }
   }
 

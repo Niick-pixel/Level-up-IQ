@@ -4,7 +4,8 @@ import { h, fill, toast, plural } from '../ui/dom.js';
 import { iconButton, segmented, checkCircle, sheet } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { pageHead } from '../ui/board.js';
-import { act, nice, howLong } from './forms.js';
+import { act, nice, howLong, loadText } from './forms.js';
+import { dayLoad } from '../../shared/realistic.js';
 import { face, battery, medCard } from './today.js';
 import { dateFacts } from '../../shared/date-facts.js';
 
@@ -46,7 +47,9 @@ export async function renderMorning(view) {
   }
 
   // --- the day
-  const menu = h('div', { class: 'm-menu', role: 'group', 'aria-label': 'What will you do today?' }); const plan = h('div', { class: 'm-plan' }); const count = h('span', { class: 'label', role: 'status' });
+  const menu = h('div', { class: 'm-menu', role: 'group', 'aria-label': 'What will you do today?' }); const plan = h('div', { class: 'm-plan' }); const count = h('span', { class: 'label', role: 'status' }); const full = h('p', { class: 'small m-full', role: 'status', hidden: true });
+  /** Says so while you're still picking, not at ten in the evening. */
+  function weigh() { const items = [...d.plans.filter((p) => !p.doneAt).map((p) => ({ title: p.title, min: p.durationMin })), ...d.left.filter((p) => left.has(p.id)).map((p) => ({ title: p.title, min: p.durationMin })), ...[...picks.values()].map((x) => ({ title: x.name, min: x.min }))]; const t = loadText(dayLoad({ items, ...d.load })); if (full.textContent !== t) full.textContent = t; full.hidden = !t; }
   function drawMenu() {
     const chip = (key, on, text, toggle, cls = '') => h('button', { class: `chip pick-chip ${cls}`, type: 'button', 'data-k': key, 'aria-pressed': String(on), onclick: () => { toggle(); drawMenu(); drawPlan(); menu.querySelector(`[data-k="${CSS.escape(key)}"]`)?.focus(); } }, icon(on ? 'check' : 'plus'), text);
     fill(menu, d.left.map((p) => chip(`left-${p.id}`, left.has(p.id), [p.title, h('span', { class: 'label' }, ` ${nice(p.on)}`)], () => { if (!left.delete(p.id)) left.add(p.id); }, 'old')),
@@ -55,13 +58,13 @@ export async function renderMorning(view) {
   }
   const at = (x) => { const i = PARTS.findIndex(([p]) => p === x.part); return (by) => { x.part = PARTS[(i + by + PARTS.length) % PARTS.length][0]; drawPlan(); plan.querySelector(`[data-pick="${CSS.escape(x.id)}"] .to`)?.focus(); }; };
   function drawPlan() {
-    const n = picks.size + left.size; count.textContent = n ? `${n} picked` : 'Tap what you want to do';
+    const n = picks.size + left.size; count.textContent = n ? `${n} picked` : 'Tap what you want to do'; weigh();
     fill(plan, PARTS.map(([p, title]) => {
       const had = d.plans.filter((x) => partOf(x.time) === p); const mine = [...picks.values()].filter((x) => x.part === p);
       return h('div', { class: 'm-part lg-inset' }, h('h3', {}, title),
-        h('div', { class: 'items' }, had.map((x) => h('div', { class: `item ${x.doneAt ? 'done' : ''}` }, h('span', { class: 'figure when' }, x.time || ''), h('span', { class: 'name' }, x.title))),
+        h('div', { class: 'items' }, [...d.events.filter((e) => (e.allDay ? 'any' : partOf(e.time)) === p).map((e) => ({ ...e, event: true })), ...had].sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).map((x) => h('div', { class: `item ${x.event ? 'event' : x.doneAt ? 'done' : ''}`, title: x.event ? `${x.title}, from ${x.calendar}` : null }, h('span', { class: 'figure when' }, x.time || ''), h('span', { class: 'name' }, x.title))),
           mine.map((x) => h('div', { class: 'item mine', 'data-pick': x.id }, h('span', { class: 'name' }, x.name),
-            h('select', { 'aria-label': `How long: ${x.name}`, onchange: (e) => { x.min = Number(e.target.value); } }, [...new Set([...LENGTHS, x.min])].sort((a, b) => a - b).map((m) => h('option', { value: m, selected: m === x.min }, howLong(m)))),
+            h('select', { 'aria-label': `How long: ${x.name}`, onchange: (e) => { x.min = Number(e.target.value); weigh(); } }, [...new Set([...LENGTHS, x.min])].sort((a, b) => a - b).map((m) => h('option', { value: m, selected: m === x.min }, howLong(m)))),
             iconButton('right', `Move ${x.name} to ${PARTS[(PARTS.findIndex(([q]) => q === x.part) + 1) % PARTS.length][1].toLowerCase()}`, () => at(x)(1), { class: 'icon-btn mini to' }))),
           p === 'any' ? d.left.filter((x) => left.has(x.id)).map((x) => h('div', { class: 'item mine' }, h('span', { class: 'name' }, x.title), x.time ? h('span', { class: 'label' }, x.time) : null)) : null,
           had.length + mine.length + (p === 'any' ? left.size : 0) ? null : h('p', { class: 'small muted empty' }, 'Free')));
@@ -96,7 +99,7 @@ export async function renderMorning(view) {
   drawFeel(); drawMenu(); drawPlan(); drawTop(); drawHabits();
   view.append(h('div', { class: 'life fills morning' },
     pageHead(`${f.hello.replace(/[.?]$/, '')}${name}${f.hello.slice(-1)}`, `${f.weekday}, ${f.day} ${f.month}. A minute now makes the day easier.`, h('button', { class: 'btn ghost', type: 'button', onclick: skip }, 'Skip today'), go),
-    med.el, h('div', { class: 'm-grid' }, feel, h('section', { class: 'lg-card m-day', 'aria-label': 'Your day' }, h('header', { class: 'row' }, h('h2', { class: 'grow' }, 'What will you do today?'), count), menu, plan), three, habits)));
+    med.el, h('div', { class: 'm-grid' }, feel, h('section', { class: 'lg-card m-day', 'aria-label': 'Your day' }, h('header', { class: 'row' }, h('h2', { class: 'grow' }, 'What will you do today?'), count), menu, full, plan), three, habits)));
   const off = window.api.onLifeChanged(async () => { const n = await life.morning(); if (!gone) { const plans = JSON.stringify(n.plans) !== JSON.stringify(d.plans); d = n; if (plans) drawPlan(); } });
   return () => { gone = true; off(); med.stop(); };
 }

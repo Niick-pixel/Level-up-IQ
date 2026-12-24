@@ -3,7 +3,7 @@
 //
 // Every change can be undone: the rows it touches are copied first.
 const crypto = require('crypto');
-const { occursOn, cleanRule, isDate, addDays, daysBetween, weekday, nextDate } = require('../../shared/recurrence.js');
+const { occursOn, cleanRule, isDate, addDays, daysBetween, weekday, nextDate, keyOf } = require('../../shared/recurrence.js');
 
 const LEVELS = ['quiet', 'nudge', 'nag', 'never'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -167,6 +167,7 @@ class Plans {
         .run(next.title, next.start_time, next.duration_min, next.annoy, next.notes, next.goal_id, first, rule ? JSON.stringify(rule) : null, rule ? until : null, id);
       if (seen) this.#q('DELETE FROM plan_changes WHERE plan_id = ? AND date = ?').run(id, day); // it follows the series again
       if (delta) this.#carry(id, id, '0000-01-01', delta);
+      if (delta > 0 && !p.rule && !rule && p.start_date <= keyOf(new Date(this.now()))) this.#q('UPDATE plans SET postponed = postponed + 1 WHERE id = ?').run(id); // dragged to a later day: put off too
       if (patch.fresh) this.#q('UPDATE plans SET postponed = 0 WHERE id = ?').run(id);
       return id;
     });

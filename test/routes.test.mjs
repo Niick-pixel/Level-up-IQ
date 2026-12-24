@@ -18,6 +18,12 @@ test('routes: every 1.3 link lands on its new page, query included', () => {
   for (const [from, to] of Object.entries(OLD)) assert.equal(canonical(from), to, from);
 });
 
+test('routes: tabs that became part of another one in 2.7', () => {
+  assert.equal(canonical('#/life/week'), '/life/plan?view=week'); assert.equal(canonical('#/life/week?from=2026-12-21'), '/life/plan?view=week&from=2026-12-21');
+  assert.equal(canonical('#/life/calendar?m=2026-11'), '/life/plan?view=month&m=2026-11'); assert.equal(canonical('#/life/maps?y=2025&node=a'), '/life/notes?view=map&y=2025&node=a');
+  assert.equal(canonical('#/life/plan?view=month'), '/life/plan?view=month');
+});
+
 test('routes: new links are stable', () => {
   for (const to of Object.values(OLD)) assert.equal(canonical(`#${to}`), to);
   assert.equal(canonical('#/gym'), HOME.gym);

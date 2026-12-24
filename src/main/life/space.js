@@ -6,13 +6,17 @@ const { Maps } = require('./maps');
 const { Goals } = require('./goals');
 const { Focus } = require('./focus');
 const { Morning } = require('./morning');
+const { Projects } = require('./projects');
+const { Dates } = require('./dates');
+const { Reviews } = require('./reviews');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
-const { addDays, keyOf, isDate, cleanRule, occursOn, weekday } = require('../../shared/recurrence.js');
+const { addDays, keyOf, isDate, cleanRule, occursOn, weekday, weekStart } = require('../../shared/recurrence.js');
+const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../../shared/realistic.js');
 
 const HOUR = 3600 * 1000;
-const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', closeOut: '21:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false };
+const ME = { name: '', wake: '07:00', bed: '23:00', bedLevel: 'quiet', waterLevel: 'quiet', closeOut: '21:00', reviewDay: 0, reviewAt: '18:00', nagEvery: 10, captureKey: 'CommandOrControl+Shift+Space', gymTick: false };
 const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep', 'move', 'reading', 'checkin', 'streaks', 'line', 'year'];
 const FIRST = [['hero', 20, 0], ['meds', 20, 0], ['plan', 10, 14], ['dump', 5, 7], ['water', 5, 7], ['habits', 5, 7], ['list', 5, 7]];
 /** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
@@ -31,14 +35,22 @@ class LifeSpace {
     this.goals = new Goals(life, this.plans, { now });
     this.focus = new Focus(life, { now, onTime: (s) => { this.changed(); onFocusTime(s); }, complete: (s) => this.#focusDone(s) });
     this.morning = new Morning(life, { plans: this.plans, day: this.day, me: () => this.me(), now });
+    this.projects = new Projects(life, this.plans, { now, notes: this.notes, maps: this.maps });
+    this.dates = new Dates(life, { now });
+    this.reviews = new Reviews(life, { plans: this.plans, day: this.day, now, history: (a, b) => this.history(a, b) });
+    this.calendars = null; // your real calendar, if there is one (see main.js)
     this.version = 0;
   }
+
+  /** What your real calendar says, if you added one. Read-only. */
+  events(from, to) { return this.calendars?.between(from, to) || []; }
 
   /** Finishing a focus session can tick the task it was about. If the task is gone, that's fine. */
   #focusDone({ kind, ref_id: ref, ref_date: on }) {
     try {
       if (kind === 'plan') this.plans.setDone(ref, on);
       else if (kind === 'list') this.day.editItem(ref, { done: true });
+      else if (kind === 'task') this.projects.editTask(ref, { done: true });
       else if (kind === 'top') this.day.setTop(on, Number(ref), { done: true });
     } catch (err) { console.error('focus:', err.message); }
   }
@@ -54,6 +66,8 @@ class LifeSpace {
     if ('closeOut' in p) me.closeOut = TIME.test(p.closeOut || '') ? p.closeOut : null;
     if ('bedLevel' in p && LEVELS.includes(p.bedLevel)) { if (p.bedLevel === 'never' && me.bedLevel !== 'never') this.#arm('bed'); me.bedLevel = p.bedLevel; }
     if ('waterLevel' in p && ['quiet', 'nudge', 'nag'].includes(p.waterLevel)) me.waterLevel = p.waterLevel;
+    if ('reviewDay' in p) me.reviewDay = p.reviewDay === null ? null : Math.min(6, Math.max(0, Math.round(Number(p.reviewDay)) || 0));
+    if ('reviewAt' in p && TIME.test(p.reviewAt || '')) me.reviewAt = p.reviewAt;
     if ('nagEvery' in p) me.nagEvery = Math.min(120, Math.max(5, Math.round(Number(p.nagEvery)) || 10));
     if ('gymTick' in p) me.gymTick = Boolean(p.gymTick);
     if ('captureKey' in p) me.captureKey = str(p.captureKey, 60);
@@ -102,7 +116,43 @@ class LifeSpace {
       habits: this.day.habits(day), reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
       year: this.day.year(Number(day.slice(0, 4))), inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
       canUndo: this.plans.undos.length > 0, focus: this.focus.current(),
+      load: this.load(day), events: this.events(day, day), dates: this.dates.list(day).filter((x) => x.days >= 0).slice(0, 12), tasks: this.projects.next(day).filter((t) => t.planned !== day), byPlan: this.projects.byPlan(), review: this.reviews.due(day, this.me().reviewDay), three: this.reviews.three(weekStart(day)),
     };
+  }
+
+  // --- how much a day can hold
+
+  /** What your finished sessions and days say. Worked out again only when something changed. */
+  #learned() {
+    const today = this.day.today(); if (this.known?.version === this.version && this.known.today === today) return this.known;
+    const learned = learn(this.life.db.prepare('SELECT title, planned_min, ms FROM focus_sessions WHERE finished = 1 ORDER BY started_at DESC LIMIT 400').all());
+    const per = {}; for (const p of this.plans.between(addDays(today, -60), addDays(today, -1))) if (p.doneAt) per[p.on] = (per[p.on] || 0) + (estimate({ title: p.title, min: p.durationMin }, learned).min || 0);
+    this.known = { version: this.version, today, learned, usual: usualDay(Object.values(per)) };
+    return this.known;
+  }
+
+  /** The numbers a page needs to say whether a day is too full: see shared/realistic.js. */
+  load(day = this.day.today()) {
+    const { learned, usual } = this.#learned(); const me = this.me(); const today = this.day.today(); const d = new Date(this.now());
+    const busy = this.events(day, day).filter((e) => e.busy && !e.allDay).map((e) => [minutesOf(e.time), minutesOf(e.time) + e.durationMin]);
+    const done = this.plans.between(day, day).filter((p) => p.doneAt).reduce((a, p) => a + (estimate({ title: p.title, min: p.durationMin }, learned).min || 0), 0);
+    return { learned, usual, done, left: timeLeft({ now: day === today ? d.getHours() * 60 + d.getMinutes() : 0, wake: me.wake, bed: me.bed, busy }) };
+  }
+
+  /** A line or a note from this day a month, half a year, or some years ago. */
+  memories(day = this.day.today()) {
+    const [y, m, d] = day.split('-').map(Number); const at = (yy, mm) => { const t = new Date(Date.UTC(yy, mm - 1, 1)); const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`; };
+    const when = [['A month ago', at(y, m - 1)], ['Six months ago', at(y, m - 6)], ...Array.from({ length: 20 }, (_, i) => [i ? `${i + 1} years ago` : 'A year ago', at(y - i - 1, m)])];
+    return when.map(([say, date]) => {
+      const from = momentOf(date, '00:00'); const n = this.life.db.prepare("SELECT id, title, body FROM notes WHERE trim(body) <> '' AND (daily_date = ? OR (daily_date IS NULL AND created_at >= ? AND created_at < ?)) ORDER BY daily_date IS NULL, created_at LIMIT 1").get(date, from, momentOf(addDays(date, 1), '00:00'));
+      return { when: say, date, line: this.day.line(date), note: n ? { id: n.id, ...this.notes.short(n) } : null };
+    }).filter((x) => x.line || x.note);
+  }
+
+  /** A stuck thing, made small enough to start: ten or fifteen minutes, today. */
+  smaller({ kind, id, date, title, keep }) {
+    const day = this.day.today(); const t = str(title, 200).trim(); if (!t) throw new Error('What’s the first small step?');
+    if (kind === 'plan') { const p = this.plans.between(date, date).find((x) => x.id === id); if (!p) throw new Error('That plan isn’t here any more.'); if (keep && t !== p.title) this.day.addToList(p.title); this.plans.edit(id, date, { title: t, date: day, durationMin: 15, fresh: true }, 'all'); } else { const x = this.day.list(day).find((y) => y.id === id); if (!x) throw new Error('That isn’t on the list any more.'); if (keep && t !== x.text) this.day.addToList(x.text); this.day.editItem(id, { text: t, sendTo: day, fresh: true }); }
   }
 
   // --- week and year
@@ -121,7 +171,8 @@ class LifeSpace {
     }
     const must = doses.filter((d) => !d.asNeeded && d.due);
     return {
-      days, today, plans, doses, me: this.me(),
+      days, today, plans, doses, me: this.me(), events: this.events(start, end), dates: this.dates.between(start, end), three: this.reviews.three(start), byPlan: this.projects.byPlan(),
+      load: Object.fromEntries(days.filter((d) => d >= today).map((d) => { const l = this.load(d); const open = plans.filter((p) => p.on === d && !p.doneAt).map((p) => ({ title: p.title, min: p.durationMin })); return [d, dayLoad({ items: open, ...l })]; })),
       numbers: {
         plans: [plans.filter((p) => p.doneAt).length, plans.filter((p) => p.on <= today).length], habits: [did, due], sleep: of('sleep_min').length ? sum(of('sleep_min')) / of('sleep_min').length : null, move: sum(of('move_min')), water: of('water').length ? sum(of('water')) / of('water').length : null,
         pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date BETWEEN ? AND ?').get(start, end).n, doses: [must.filter((d) => d.state === 'taken' && d.late <= 30).length, must.length],
@@ -171,13 +222,13 @@ class LifeSpace {
   }
 
   /** The Home page: today, a year of days, and the goals with their paths. */
-  home() { const d = this.today(); const y = Number(d.date.slice(0, 4)); return { ...d, history: this.history(addDays(d.date, -364), d.date), paths: this.goals.shares(y), minutes: this.focus.page().days }; }
+  home() { const d = this.today(); const y = Number(d.date.slice(0, 4)); return { ...d, history: this.history(addDays(d.date, -364), d.date), paths: this.goals.shares(y), minutes: this.focus.page().days, memories: this.memories(d.date), projects: this.projects.list(d.date) }; }
 
   calendar(month) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('That isn’t a month.');
     const from = `${month}-01`; const to = addDays(addDays(from, 31).slice(0, 8) + '01', -1); const today = this.day.today();
     const ahead = {}; for (const p of to > today ? this.plans.between(from > today ? from : addDays(today, 1), to) : []) ahead[p.on] = (ahead[p.on] || 0) + 1;
-    return { month, from, to, ...this.history(from, to), to, ahead, year: this.history(addDays(today, -364), today).days, me: this.me() };
+    return { month, from, to, ...this.history(from, to), to, ahead, events: this.events(from, to).reduce((o, e) => { o[e.date] = (o[e.date] || 0) + 1; return o; }, {}), dates: this.dates.between(from, to), year: this.history(addDays(today, -364), today).days, me: this.me() };
   }
 
   /** Searches everything in Life. Accents and capitals don't matter. */
@@ -190,13 +241,17 @@ class LifeSpace {
     const add = (rows, make, max = 6) => out.push(...rows.slice(0, max).map(make));
     add(all('SELECT id, title, start_date AS date, rule_json FROM plans WHERE deleted_at IS NULL ORDER BY start_date DESC').filter((r) => has(r.title)), (r) => {
       const next = r.rule_json ? this.plans.between(today, addDays(today, 40)).find((p) => p.id === r.id)?.on : null; // the next time, not the first one ever
-      return { label: r.title, kind: `Plan, ${next || r.date}`, href: `#/life/week?from=${next || r.date}` };
+      return { label: r.title, kind: `Plan, ${next || r.date}`, href: `#/life/plan?view=week&from=${next || r.date}` };
     });
     add(all('SELECT text, done_at FROM list_items ORDER BY created_at DESC').filter((r) => !r.done_at && has(r.text)), (r) => ({ label: r.text, kind: 'The List', href: '#/life/today' }));
-    add(all('SELECT name FROM habits WHERE archived_at IS NULL').filter((r) => has(r.name)), (r) => ({ label: r.name, kind: 'Habit', href: '#/life/today' }));
+    add(all('SELECT id, name FROM habits WHERE archived_at IS NULL').filter((r) => has(r.name)), (r) => ({ label: r.name, kind: 'Habit', href: `#/life/habit/${r.id}` }));
+    add(all('SELECT id, title, why FROM projects WHERE deleted_at IS NULL ORDER BY done_at IS NOT NULL, position').filter((r) => has(`${r.title} ${r.why || ''}`)), (r) => ({ label: r.title, kind: 'Project', href: `#/life/projects/${r.id}` }));
+    add(all('SELECT t.title, t.project_id, p.title AS project FROM project_tasks t JOIN projects p ON p.id = t.project_id WHERE p.deleted_at IS NULL AND t.done_at IS NULL').filter((r) => has(r.title)), (r) => ({ label: r.title, kind: `Task, ${r.project}`, href: `#/life/projects/${r.project_id}` }));
+    add(this.dates.list(today).filter((r) => has(r.title)), (r) => ({ label: r.title, kind: `Date, ${r.next}`, href: `#/life/plan?view=month&m=${r.next.slice(0, 7)}` }));
+    add(this.events(today, addDays(today, 370)).filter((e, i, a) => has(e.title) && a.findIndex((x) => x.title === e.title) === i), (e) => ({ label: e.title, kind: `${e.calendar}, ${e.date}`, href: `#/life/plan?view=week&from=${e.date}` }), 4);
     add(all('SELECT title, next_action, year FROM goals ORDER BY year DESC').filter((r) => has(`${r.title} ${r.next_action || ''}`)), (r) => ({ label: r.title, kind: `Goal, ${r.year}`, href: `#/life/year?y=${r.year}` }));
     add(this.notes.list({ q }), (n) => ({ label: n.title || n.preview || 'Untitled', kind: 'Note', href: `#/life/notes?id=${n.id}` }), 8);
-    add(all('SELECT n.id, n.text, m.year FROM map_nodes n JOIN maps m ON m.id = n.map_id WHERE n.parent_id IS NOT NULL').filter((r) => has(r.text)), (r) => ({ label: r.text, kind: `Map, ${r.year}`, href: `#/life/maps?y=${r.year}&node=${r.id}` }));
+    add(all('SELECT n.id, n.text, m.year, x.project_id FROM map_nodes n JOIN maps m ON m.id = n.map_id LEFT JOIN project_maps x ON x.map_id = m.id WHERE n.parent_id IS NOT NULL').filter((r) => has(r.text)), (r) => ({ label: r.text, kind: r.year ? `Map, ${r.year}` : 'Map of a project', href: r.year ? `#/life/notes?view=map&y=${r.year}&node=${r.id}` : `#/life/projects/${r.project_id}/map?node=${r.id}` }));
     if (this.meds) add(this.meds.list().filter((m) => has(m.name)), (m) => ({ label: m.name, kind: 'Medicine', href: '#/life/meds' }));
     return out;
   }
@@ -206,7 +261,8 @@ class LifeSpace {
     const today = this.day.today(); const f = str(q, 100).toLowerCase(); const seen = new Set();
     const goals = this.day.year(Number(today.slice(0, 4))).goals.map((g) => ({ kind: 'goal', id: g.id, title: g.title, when: 'Goal' }));
     const plans = this.plans.between(addDays(today, -14), addDays(today, 60)).filter((p) => !seen.has(p.id) && seen.add(p.id)).map((p) => ({ kind: 'plan', id: p.id, title: p.title, when: p.on }));
-    return [...goals, ...plans].filter((x) => x.title.toLowerCase().includes(f)).slice(0, 40);
+    const projects = this.projects.list(today).filter((p) => !p.doneAt).map((p) => ({ kind: 'project', id: p.id, title: p.title, when: 'Project' }));
+    return [...projects, ...goals, ...plans].filter((x) => x.title.toLowerCase().includes(f)).slice(0, 40);
   }
 
   // --- capture
@@ -283,6 +339,13 @@ class LifeSpace {
     }
     const used = plans.length || this.day.topThree(day).some((t) => t.text) || this.day.list(day).some((x) => x.sent_to === day);
     if (me.closeOut && used && this.life.getSetting('closedOut', null) !== day) out.push({ key: `close|${day}`, level: 'nag', at: momentOf(day, me.closeOut), until: end, once: 2, every: 30, title: 'Plan tomorrow', body: 'One minute, and tomorrow starts easier.', done: ['close', null, day] });
+    const seen = this.life.getSetting('datesSeen', {}); const nine = momentOf(day, '09:00'); const late = (t) => (now >= t ? now : t); // the PC may start later than that
+    for (const x of this.dates.list(day)) {
+      if (x.remindDays === null || x.days < 0 || x.days > x.remindDays) continue;
+      const key = `date:${x.id}|${x.next}|${x.days ? 'soon' : 'today'}`; if (seen[key]) continue;
+      out.push({ key, level: 'nudge', at: late(nine), until: x.days ? momentOf(x.next, '00:00') : end, title: x.days ? `${x.title}, ${x.days === 1 ? 'tomorrow' : `in ${x.days} days`}` : `Today: ${x.title}`, body: new Date(`${x.next}T12:00`).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' }), done: ['date', key, day] });
+    }
+    if (me.reviewDay !== null && weekday(day) === me.reviewDay) { const w = this.reviews.due(day, me.reviewDay); if (w) out.push({ key: `review|${w}`, level: 'nudge', at: late(momentOf(day, me.reviewAt)), until: end, title: 'Your weekly review', body: 'Five minutes: what went well, what slipped, and three things for next week.', done: ['review', w, day] }); }
     return out;
   }
 
@@ -307,6 +370,9 @@ class LifeSpace {
     log[str(key, 120)] = { ...(log[key] || { n: 0, last: 0 }), snoozed: this.now() + Math.min(240, Math.max(5, Number(minutes) || 30)) * 60000 };
     this.life.setSetting('nags', log); this.touch();
   }
+
+  /** "Got it" on a date's reminder. */
+  dateSeen(key) { const now = this.day.today(); const seen = Object.fromEntries(Object.entries(this.life.getSetting('datesSeen', {})).filter(([k]) => (k.split('|')[1] || '') >= now)); seen[str(key, 120)] = 1; this.life.setSetting('datesSeen', seen); this.touch(); }
 
   inBed() { this.life.setSetting('inBed', this.#night()); this.touch(); }
 

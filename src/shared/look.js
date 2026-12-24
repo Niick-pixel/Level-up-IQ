@@ -5,8 +5,9 @@ export const BACKDROPS = [['forty', 'Forty'], ['plain', 'Plain']];
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
 export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
-export const NAV = { life: ['home', 'today', 'week', 'calendar', 'focus', 'year', 'maps', 'notes', 'meds', 'me'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
+export const NAV = { life: ['home', 'today', 'plan', 'focus', 'projects', 'year', 'notes', 'meds', 'me'], gym: ['home', 'train', 'games', 'chess', 'learn', 'review', 'stats'] };
 export const ALWAYS = ['home', 'today', 'meds', 'train']; // can be moved, not hidden
+const NOW = { week: 'plan', calendar: 'plan', maps: 'notes' }; // pages that became part of another one in 2.7
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 export function cleanLook(v, base = LOOK) {
@@ -22,8 +23,11 @@ export function cleanLook(v, base = LOOK) {
 export function cleanNav(v) {
   const out = {};
   for (const [space, ids] of Object.entries(NAV)) {
-    const seen = new Set();
-    const list = (Array.isArray(obj(v)[space]) ? v[space] : []).filter((n) => ids.includes(n?.id) && !seen.has(n.id) && seen.add(n.id)).map((n) => ({ id: n.id, off: Boolean(n.off) && !ALWAYS.includes(n.id) }));
+    const seen = new Map(); const had = Array.isArray(obj(v)[space]) ? v[space] : []; const list = [];
+    for (const n of had) {
+      const id = NOW[n?.id] && !(n.id === 'maps' && had.some((x) => x?.id === 'notes')) ? NOW[n.id] : n?.id; if (!ids.includes(id)) continue;
+      if (!seen.has(id)) { seen.set(id, { id, off: Boolean(n.off) && !ALWAYS.includes(id) }); list.push(seen.get(id)); } else if (id !== n.id && !n.off) seen.get(id).off = false; // one of the two was in the bar, so it stays
+    }
     ids.forEach((id, i) => { if (!seen.has(id)) list.splice(i, 0, { id, off: false }); });
     out[space] = list;
   }

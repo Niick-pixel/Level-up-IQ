@@ -22,7 +22,7 @@ if (process.env.SMOKE_DAMAGE) { // see what you'd see after a disk problem
   fs.writeFileSync(path.join(dir, 'life.db'), 'this is not a database at all, only text');
 }
 const pages = process.argv.slice(2).filter((a) => a.startsWith('/'));
-const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/today', '/life/week', '/life/calendar', '/life/focus', '/life/year', '/life/morning', '/gym/home', '/life/meds', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/settings/personal', '/licenses', '/whats-new'];
+const PAGES = pages.length ? pages : ['/', '/dev/glass', '/life/today', '/life/week', '/life/calendar', '/life/plan', '/life/projects', '/life/review', '/life/focus', '/life/year', '/life/morning', '/gym/home', '/life/meds', '/gym/train', '/games', '/play/sudoku', '/chess', '/keywords', '/map', '/watch', '/learned', '/keyword/entropy', '/review', '/cards', '/stats', '/mix', '/marathon', '/playlists', '/skill/logic', '/settings', '/settings/personal', '/licenses', '/whats-new'];
 const problems = [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 setTimeout(() => { console.error('smoke: took too long'); app.exit(2); }, 100 * 1000);

@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { keyOf, addDays } = require('../../shared/recurrence.js');
 
-const KINDS = ['plan', 'list', 'top'];
+const KINDS = ['plan', 'list', 'top', 'task', 'project'];
 const text = (v) => { const s = String(v ?? '').trim().slice(0, 200); if (!s) throw new Error('What will you work on?'); return s; };
 
 class Focus {

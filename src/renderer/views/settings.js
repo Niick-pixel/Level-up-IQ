@@ -14,7 +14,7 @@ import { MODE_LABELS } from '../../shared/difficulty.js';
 
 const THEMES = [['night', 'Night'], ['dusk', 'Dusk'], ['forest', 'Forest'], ['sand', 'Sand'], ['day', 'Day']];
 const SWATCHES = ['#b6a6ff', '#7db7ff', '#4cc9e0', '#5fd6a0', '#a6d35c', '#ffd166', '#ffa552', '#ff7f6b', '#ff8fb8', '#d18cff', '#0f6f8f', '#2f6b4f', '#8a5a00', '#a63d2f', '#6a4c93', '#5b6472'];
-const PAGES = { home: 'Home', today: 'Today', week: 'Week', calendar: 'Calendar', focus: 'Focus', year: 'Year', maps: 'Maps', notes: 'Notes', meds: 'Meds', me: 'Me', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
+const PAGES = { home: 'Home', today: 'Today', plan: 'Plan', focus: 'Focus', projects: 'Projects', year: 'Year', notes: 'Notes', meds: 'Meds', me: 'Me', train: 'Train', games: 'Games', chess: 'Chess', learn: 'Learn', review: 'Review', stats: 'Stats' };
 // [id, name, what's in it, icon]; the groups are the headings on the left
 const GROUPS = [
   ['Look', [['look', 'Appearance', 'Theme and glass.', 'palette'], ['personal', 'Personalization', 'Colours, background, type, corners, spacing and saved setups.', 'sliders'], ['bar', 'Bar and pages', 'The order of the pages, and which ones you see.', 'panel']]],
