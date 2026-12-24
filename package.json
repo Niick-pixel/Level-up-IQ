@@ -1,7 +1,7 @@
 {
   "name": "mind-gym",
   "productName": "Forty",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Life and Gym: your day, a medicine alarm that waits for an answer, and brain training. Offline-first, private, no telemetry.",
   "main": "src/main/main.js",
   "author": "Nicolas",
@@ -77,6 +77,7 @@
     "fast-xml-parser": "^5.11.1",
     "flag-icons": "^7.5.0",
     "fuse.js": "^7.5.0",
+    "ical.js": "2.2.1",
     "qrcode-generator": "2.0.4",
     "ts-fsrs": "^5.4.2"
   },

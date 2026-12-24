@@ -5,6 +5,7 @@ import { icon } from '../ui/icons.js';
 import { act, undoToast, reason } from './forms.js';
 import { blocks, inline, toggleLine, continueList } from '../../shared/markdown.js';
 import { keyOf } from '../../shared/recurrence.js';
+import { notesTabs } from './notes-tabs.js';
 
 const life = window.api.life;
 const ago = (t) => { const d = new Date(t); const today = keyOf(new Date()) === keyOf(d); return today ? d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hour12: false }) : d.toLocaleDateString('en', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }); };
@@ -69,7 +70,7 @@ export async function renderNotes(view, params) {
   const daily = act(async () => { if (!await leave()) return; const d = new Date(); const id = await life.dailyNote(keyOf(d), d.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })); cur = null; await openNote(id, { write: true }); const t = pane.querySelector('textarea'); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); });
   const remove = act(async () => { await flush(); const n = cur; cur = null; const old = await life.removeNote(n.id); empty(); drawList(); undoToast('Note deleted.', async () => { await life.restoreNote(old); drawList(); openNote(old.id); }); });
   const linkTo = act(async () => {
-    const box = h('input', { type: 'text', placeholder: 'Find a plan or goal', 'aria-label': 'Find a plan or goal', autofocus: true, autocomplete: 'off' }); const menu = h('div', { class: 'menu', style: { maxHeight: '44vh', overflow: 'auto' } });
+    const box = h('input', { type: 'text', placeholder: 'Find a plan, goal or project', 'aria-label': 'Find a plan, goal or project', autofocus: true, autocomplete: 'off' }); const menu = h('div', { class: 'menu', style: { maxHeight: '44vh', overflow: 'auto' } });
     const pick = await sheet((close) => { const run = async () => { const xs = await life.linkable(box.value); fill(menu, xs.length ? xs.map((x) => h('button', { type: 'button', onclick: () => close(x) }, h('span', { class: 'grow' }, x.title), h('span', { class: 'label' }, x.when))) : h('p', { class: 'muted' }, 'Nothing found.')); }; box.addEventListener('input', run); run(); return [h('h2', {}, 'Link this note to…'), box, menu, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'))]; }, { label: 'Link this note' });
     if (pick) { await life.linkNote(cur.id, pick.kind, pick.id); cur.links = (await life.note(cur.id)).links; paint(); }
   });
@@ -91,14 +92,14 @@ export async function renderNotes(view, params) {
     const setMode = (m) => { mode = m; seg.set?.(m); fill(body, m === 'write' ? text : read()); body.classList.toggle('writing', m === 'write'); if (m === 'write') text.focus({ preventScroll: true }); };
     const seg = segmented({ label: 'View', options: [['write', 'Write'], ['read', 'Read']], value: mode, onChange: setMode });
     n.toggle = () => setMode(mode === 'write' ? 'read' : 'write');
-    fill(pane, h('header', { class: 'note-head' }, title, state, seg, iconButton('pin', n.pinned ? 'Unpin' : 'Pin to the top', act(async (e) => { n.pinned = !n.pinned; e?.currentTarget?.setAttribute('aria-pressed', String(n.pinned)); await life.pinNote(n.id, n.pinned); paint(); drawList(); }), { 'aria-pressed': String(n.pinned) }), iconButton('link', 'Link to a plan or goal', linkTo), iconButton('copy', 'Save as a Markdown file', act(async () => { const f = await life.saveFile(n.title || 'Note', 'md', `${n.title ? `# ${n.title}\n\n` : ''}${n.body}`); if (f) toast(`Saved as ${f}.`); })), iconButton('trash', 'Delete this note', remove)),
+    fill(pane, h('header', { class: 'note-head' }, title, state, seg, iconButton('pin', n.pinned ? 'Unpin' : 'Pin to the top', act(async (e) => { n.pinned = !n.pinned; e?.currentTarget?.setAttribute('aria-pressed', String(n.pinned)); await life.pinNote(n.id, n.pinned); paint(); drawList(); }), { 'aria-pressed': String(n.pinned) }), iconButton('link', 'Link to a plan, goal or project', linkTo), iconButton('copy', 'Save as a Markdown file', act(async () => { const f = await life.saveFile(n.title || 'Note', 'md', `${n.title ? `# ${n.title}\n\n` : ''}${n.body}`); if (f) toast(`Saved as ${f}.`); })), iconButton('trash', 'Delete this note', remove)),
       n.links.length ? h('div', { class: 'chips' }, n.links.map((l) => h('span', { class: 'chip' }, h('a', { href: l.href }, l.title), h('button', { type: 'button', class: 'x', 'aria-label': `Remove the link to ${l.title}`, onclick: act(async () => { await life.unlinkNote(n.id, l.kind, l.id); n.links = n.links.filter((x) => x !== l); paint(); }) }, icon('close'))))) : null, body);
     setMode(mode); if (mode === 'write' && !n.body) title.focus();
   }
 
   const keys = (e) => { if (!e.ctrlKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(); if (k === 'n') { e.preventDefault(); make(); } else if (k === 'e' && cur) { e.preventDefault(); cur.toggle(); } else if (k === 's') { e.preventDefault(); flush(); } };
   document.addEventListener('keydown', keys); const hide = () => { flush(); }; addEventListener('blur', hide); addEventListener('pagehide', hide);
-  view.append(h('div', { class: 'life notes fills' }, h('aside', { class: 'lg-card' }, h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', title: 'Ctrl+N', onclick: make }, icon('plus'), ' New note'), h('button', { class: 'btn', type: 'button', onclick: daily }, 'Today’s note')), find, tags, list), pane));
+  view.append(h('div', { class: 'life notes fills' }, h('aside', { class: 'lg-card' }, notesTabs('notes'), h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', title: 'Ctrl+N', onclick: make }, icon('plus'), ' New note'), h('button', { class: 'btn', type: 'button', onclick: daily }, 'Today’s note')), find, tags, list), pane));
   empty(); const want = params?.get('id'); if (want) await openNote(want); await drawList();
   return () => { gone = true; document.removeEventListener('keydown', keys); removeEventListener('blur', hide); removeEventListener('pagehide', hide); leave(); };
 }

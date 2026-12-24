@@ -73,7 +73,7 @@ button.chip:hover, a.chip:hover { background: var(--surface-2); }
 .field:last-child { border-bottom: none; }
 .field .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .field.warn .hint { color: var(--warn); }
-select, input[type="number"], input[type="time"], input[type="date"], input[type="text"], textarea {
+select, input[type="number"], input[type="time"], input[type="date"], input[type="text"], input[type="password"], textarea {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;

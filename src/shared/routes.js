@@ -6,6 +6,9 @@ const MOVED = [
   [/^\/$/, '/life/home'],
   [/^\/life$/, '/life/home'],
   [/^\/gym$/, '/gym/home'],
+  [/^\/life\/week$/, '/life/plan?view=week'],
+  [/^\/life\/calendar$/, '/life/plan?view=month'],
+  [/^\/life\/maps$/, '/life/notes?view=map'],
   [/^\/mix$/, '/gym/train/mix'],
   [/^\/checkin$/, '/gym/train/checkin'],
   [/^\/marathon$/, '/gym/train/marathon'],
@@ -36,7 +39,7 @@ export function canonical(hash) {
   const query = q < 0 ? '' : raw.slice(q);
   for (const [re, to] of MOVED) {
     const m = re.exec(path);
-    if (m) return to.replace('$1', m[1] ?? '') + query;
+    if (m) { const now = to.replace('$1', m[1] ?? ''); return now.includes('?') && query ? `${now}&${query.slice(1)}` : now + query; }
   }
   return path + query;
 }

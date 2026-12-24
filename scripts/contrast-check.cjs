@@ -6,6 +6,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mgc-')); const set = app.setP
 require('electron').globalShortcut.register = () => false;
 const [W, H] = (process.env.SIZE || '1600x1000').split('x').map(Number); const FULL = process.env.SEED === 'full'; const OUT = process.env.OUT; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, knowsName: true, morningCheckin: false, persistNotice: true, persistVersion: 1, checkinCountAsked: true, offlineMode: true, glass: 'full', lastSeenVersion: require('../package.json').version, windowBounds: { x: 0, y: 0, width: W, height: H } }));
+if (FULL) require('./more-life.cjs').before(dir);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let started = false;
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 85000);
 app.on('browser-window-created', (_e, w) => w.webContents.once('did-finish-load', () => { if (started || !w.webContents.getURL().split('#')[0].endsWith('mind-gym/index.html')) return; started = true; go(w).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAILED', e); app.exit(1); }); }));
@@ -25,14 +26,15 @@ async function go(w) {
     if (${FULL}) { for (const [title, time] of [['Walk', '08:00'], ['Call', '11:00'], ['Read', '20:00']]) await l.addPlan({ title, date: t, time, durationMin: 30 }); await l.addHabit({ name: 'Stretch', rule: { freq: 'daily' } }); await l.donePlan((await l.today()).plans[0].id, t, true);
       for (let i = 0; i < 40; i++) { await l.metric(day(-i), 'sleep_min', 380 + ((i * 47) % 120)); await l.metric(day(-i), 'mood', 2 + (i % 3)); await l.metric(day(-i), 'water', 3 + (i % 5)); } await l.saveGoal(new Date().getFullYear(), { title: 'Read 24 books' }); localStorage.setItem('home.trend', 'sleep_min'); }
     return 1; })()`);
+  const more = FULL ? await js(require('./more-life.cjs').page) : {}; // PROJ and HABIT in PAGES are the ones made here
   await js('location.reload(); 0').catch(() => {}); await wait(1300);
-  for (const page of (process.env.PAGES || 'life/home').split(',')) for (const theme of (process.env.THEMES || 'day,sand,night,dusk,forest').split(',')) {
+  for (const page of (process.env.PAGES || 'life/home').replaceAll('PROJ', more.project).replaceAll('HABIT', more.habit).split(',')) for (const theme of (process.env.THEMES || 'day,sand,night,dusk,forest').split(',')) {
     await js(`api.setSettings({ theme: '${theme}' }).then(() => { location.hash = '#/${page}'; })`); await wait(900);
     const texts = JSON.parse(await js(`(() => { const out = []; const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
       const rgba = (v) => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data]; };
       const cut = (e, b) => { for (let x = e.parentElement; x && x.id !== 'view'; x = x.parentElement) if (/auto|scroll/.test(getComputedStyle(x).overflowY)) { const o = x.getBoundingClientRect(); if (b.top < o.top || b.bottom > o.bottom) return true; } return false; }; // half scrolled away
       const it = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
-      while ((n = it.nextNode())) { const e = n.parentElement; if (!n.data.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('script, style, [hidden], .toast, :disabled')) continue;
+      while ((n = it.nextNode())) { const e = n.parentElement; if (!n.data.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('script, style, [hidden], .toast, :disabled, .sr')) continue;
         const r = document.createRange(); r.selectNodeContents(n); const s = getComputedStyle(e); const color = rgba(e.closest('svg') ? s.fill : s.color); const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700);
         for (const b of r.getClientRects()) { const x = b.x + b.width / 2; const y = b.y + b.height / 2; const top = document.elementFromPoint(x, y); if (cut(e, b) || b.width < 3 || b.height < 3 || !top || !(e.contains(top) || top.contains(e))) continue; out.push({ t: n.data.trim().slice(0, 40), color, big, r: [b.x, b.y, b.width, b.height] }); } }
       const st = document.createElement('style'); st.id = 'no-text'; st.textContent = '* { color: transparent !important; transition: none !important; } svg text { fill: transparent !important; }'; document.head.append(st); return JSON.stringify(out); })()`));

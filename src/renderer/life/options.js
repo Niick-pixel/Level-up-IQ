@@ -2,6 +2,7 @@
 import { h, toast } from '../ui/dom.js';
 import { sheet } from '../ui/kit.js';
 import { act, LEVELS, warnNever } from './forms.js';
+import { calendarBox } from './calendars.js';
 
 const NAMES = { CommandOrControl: 'Ctrl', Control: 'Ctrl', Super: 'Win' };
 export const keyName = (k) => k.split('+').map((p) => NAMES[p] || p).join(' + ');
@@ -34,9 +35,11 @@ export function lifeOptions(d, cap, morning = null) {
     row('Water', 'Spread over the hours you’re awake. It reminds you when you’re two glasses behind.', num('water', 'Glasses a day', 1, { min: 1, max: 30 }), 'glasses', level('waterLevel', 3, 'Water reminder')),
     row('Sleep goal', null, num('sleepMin', 'Hours of sleep', 60, { min: 3, max: 15, step: 0.25 }), 'hours'), row('Move goal', null, num('moveMin', 'Minutes of moving', 1, { min: 5, max: 600 }), 'minutes'), row('Reading goal', null, num('pages', 'Pages a day', 1, { min: 1, max: 500 }), 'pages'),
     row('Plan tomorrow', 'One reminder and one repeat, on days you used. Empty turns it off.', time('closeOut', 'Evening reminder')),
+    row('Weekly review', 'Five minutes: what went well, what slipped, three things for next week.', h('select', { 'aria-label': 'Day of the weekly review', onchange: act((e) => life.me({ reviewDay: e.target.value === '' ? null : Number(e.target.value) })) }, [['', 'Off'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday'], [1, 'Monday']].map(([v, t]) => h('option', { value: v, selected: v === (me.reviewDay ?? '') }, t))), time('reviewAt', 'Time of the weekly review')),
     row('Nag every', null, h('input', { type: 'number', min: 5, max: 120, value: me.nagEvery, 'aria-label': 'Minutes between nags', style: { width: '86px' }, onchange: act((e) => life.me({ nagEvery: Number(e.target.value) })) }), 'minutes'),
     row('Tick habits after training', 'Only for habits where you set the minutes. This is the one place where Gym touches Life.', h('input', { type: 'checkbox', class: 'switch', checked: me.gymTick, 'aria-label': 'Tick habits after training', onchange: act((e) => life.me({ gymTick: e.target.checked })) })),
-    row('Quick capture', 'Opens a line from anywhere in Windows. Click and press the keys you want.', keyBox, h('button', { class: 'btn small', type: 'button', onclick: act(async () => say(await life.setCaptureKey(''))) }, 'Turn off'), state));
+    row('Quick capture', 'Opens a line from anywhere in Windows. Click and press the keys you want.', keyBox, h('button', { class: 'btn small', type: 'button', onclick: act(async () => say(await life.setCaptureKey(''))) }, 'Turn off'), state),
+    h('div', { class: 'field cal-field' }, h('div', {}, 'Your real calendar', h('div', { class: 'hint' }, 'Google or Outlook, read-only.')), calendarBox()));
 }
 
 export async function openOptions() {

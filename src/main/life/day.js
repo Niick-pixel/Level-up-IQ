@@ -2,6 +2,7 @@
 // the one line, and the year card.
 const crypto = require('crypto');
 const { cleanRule, occursOn, addDays, isDate, keyOf, weekStart } = require('../../shared/recurrence.js');
+const { habitStats } = require('../../shared/habit-stats.js');
 const { LEVELS, TIME } = require('./plans');
 
 const DAY = 86400000;
@@ -96,22 +97,24 @@ class Day {
   addHabit(input) {
     const id = crypto.randomUUID();
     const pos = this.#q('SELECT max(position) m FROM habits').get().m ?? 0;
-    this.#q('INSERT INTO habits (id, name, rule_json, annoy, gym_minutes, position, created_at, archived_at, remind_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)').run(id, ...Object.values(this.#habit(input)).slice(0, 4), pos + 1, this.now(), this.#habit(input).remind_at);
+    this.#q('INSERT INTO habits (id, name, rule_json, annoy, gym_minutes, position, created_at, archived_at, remind_at, small) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)').run(id, ...Object.values(this.#habit(input)).slice(0, 4), pos + 1, this.now(), this.#habit(input).remind_at, this.#habit(input).small);
     return id;
   }
 
   #habit(x) {
-    const h = { name: text(x.name, 120, 'What’s the habit?'), rule_json: JSON.stringify(cleanRule(x.rule) || { freq: 'daily', every: 1 }), annoy: LEVELS.includes(x.annoy) ? x.annoy : 'quiet', gym_minutes: x.gymMinutes ? Math.min(600, Math.max(1, Math.round(Number(x.gymMinutes)) || 0)) || null : null, remind_at: TIME.test(x.remindAt || '') ? x.remindAt : null };
+    const h = { name: text(x.name, 120, 'What’s the habit?'), rule_json: JSON.stringify(cleanRule(x.rule) || { freq: 'daily', every: 1 }), annoy: LEVELS.includes(x.annoy) ? x.annoy : 'quiet', gym_minutes: x.gymMinutes ? Math.min(600, Math.max(1, Math.round(Number(x.gymMinutes)) || 0)) || null : null, remind_at: TIME.test(x.remindAt || '') ? x.remindAt : null, small: text(x.small, 120) || null };
     if (h.annoy !== 'quiet' && !h.remind_at) throw new Error('Choose a time, so it knows when to remind you.');
     return h;
   }
 
-  editHabit(id, x) { const h = this.#habit(x); this.#q('UPDATE habits SET name = ?, rule_json = ?, annoy = ?, gym_minutes = ?, remind_at = ? WHERE id = ?').run(...Object.values(h), id); }
+  editHabit(id, x) { const h = this.#habit(x); this.#q('UPDATE habits SET name = ?, rule_json = ?, annoy = ?, gym_minutes = ?, remind_at = ?, small = ? WHERE id = ?').run(...Object.values(h), id); }
 
   archiveHabit(id, on = true) { this.#q('UPDATE habits SET archived_at = ? WHERE id = ?').run(on ? this.now() : null, id); }
 
-  setHabit(id, day, on) {
+  /** small: only the smaller version was done. The day counts, and it's remembered as a small one. */
+  setHabit(id, day, on, small = false) {
     date(day);
+    if (on && small) this.#q('INSERT OR IGNORE INTO habit_small VALUES (?, ?)').run(id, day); else this.#q('DELETE FROM habit_small WHERE habit_id = ? AND date = ?').run(id, day);
     if (on) this.#q('INSERT OR IGNORE INTO habit_log VALUES (?, ?, ?)').run(id, day, this.now());
     else this.#q('DELETE FROM habit_log WHERE habit_id = ? AND date = ?').run(id, day);
   }
@@ -122,8 +125,16 @@ class Day {
       const done = new Set(this.#q('SELECT date FROM habit_log WHERE habit_id = ?').all(r.id).map((x) => x.date));
       const start = [keyOf(new Date(r.created_at)), ...done].sort()[0];
       const week = [...Array(7)].map((_, i) => addDays(weekStart(day), i)).filter((d) => done.has(d)).length;
-      return { id: r.id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, done: done.has(day), due: isDue(rule, start, day), week, last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day) };
+      return { id: r.id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, didSmall: Boolean(r.small && this.#q('SELECT 1 FROM habit_small WHERE habit_id = ? AND date = ?').get(r.id, day)), done: done.has(day), due: isDue(rule, start, day), week, last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day) };
     });
+  }
+
+  /** Everything one habit's page needs. */
+  habitPage(id, today = this.today()) {
+    const r = this.#q('SELECT * FROM habits WHERE id = ?').get(id); if (!r) throw new Error('That habit isn’t here any more.');
+    const rule = JSON.parse(r.rule_json); const done = this.#q('SELECT date FROM habit_log WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date); const small = this.#q('SELECT date FROM habit_small WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date);
+    const start = [keyOf(new Date(r.created_at)), ...done].sort()[0]; const set = new Set(done);
+    return { id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, archived: Boolean(r.archived_at), today, start, days: done, smallDays: small, done: set.has(today), due: isDue(rule, start, today), run: runOf(rule, start, set, today), stats: habitStats({ rule, start, done, small, today }) };
   }
 
   /** The optional link with Gym: habits you asked to be ticked after N minutes of training. */

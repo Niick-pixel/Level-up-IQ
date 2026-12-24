@@ -28,7 +28,7 @@ test('notes: tags, full-text search, pin, daily note, delete and undo', (t) => {
   n.save(b, { body: 'Pack the stove' }); assert.equal(n.list({ q: 'tent' }).length, 0); assert.equal(n.list({ q: 'stove' }).length, 1); assert.deepEqual(n.get(b).tags, []);
   const d = n.daily('2026-06-10', 'Wed'); assert.equal(n.daily('2026-06-10', 'x'), d);
   const g = s.day.saveGoal(2026, { title: 'Piano' }); n.link(d, 'goal', g); assert.equal(n.get(d).links[0].title, 'Piano'); assert.equal(n.about('goal', g)[0].id, d);
-  assert.throws(() => n.link(d, 'medicine', 'x'), /plan or a goal/);
+  assert.throws(() => n.link(d, 'medicine', 'x'), /a plan, a goal or a project/);
   const gone = n.remove(d); assert.equal(n.get(d), null); n.restore(gone); assert.equal(n.get(d).daily, '2026-06-10'); assert.equal(n.get(d).links.length, 1);
   assert.throws(() => n.save(a, { body: 'x'.repeat(500001) }), /too long/); assert.match(n.get(a).body, /flores/);
 });

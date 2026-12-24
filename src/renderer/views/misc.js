@@ -20,6 +20,7 @@ export function renderLicenses(el) {
           row('ts-fsrs', 'MIT', 'https://github.com/open-spaced-repetition/ts-fsrs', 'Spaced-repetition scheduling (FSRS)'),
           row('fast-xml-parser', 'MIT', 'https://github.com/NaturalIntelligence/fast-xml-parser', 'Reading YouTube channel feeds'),
           row('chess.js', 'BSD-2-Clause', 'https://github.com/jhlywa/chess.js', 'Chess rules for the chess games'),
+          row('ical.js', 'MPL-2.0', 'https://github.com/kewisch/ical.js', 'Reading your Google or Outlook calendar (unmodified)'),
           row('flag-icons', 'MIT', 'https://github.com/lipis/flag-icons', 'Flag images'),
           row('world-atlas / Natural Earth', 'ISC / public domain', 'https://github.com/topojson/world-atlas', 'Country shapes for the map game (baked into the app when it’s built)'),
           row('Lichess puzzle database', 'CC0 1.0', 'https://database.lichess.org/#puzzles', 'The bundled chess puzzles'),

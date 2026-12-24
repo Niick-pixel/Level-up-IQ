@@ -1,11 +1,15 @@
 // Life's Home: where things stand, in one look. Today is for doing; this is for seeing.
 import { h, plural } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
 import { ring, segmented, checkCircle, iconButton, pill, nothing, goTo } from '../ui/kit.js';
 import { makeBoard, pageHead, kpi } from '../ui/board.js';
 import { floatGlass } from '../ui/liquid/use.js';
 import { areaChart, spark, weekSpark } from '../ui/charts.js';
 import { scoreCard } from '../ui/score.js';
 import { act, nice, howLong, planForm } from './forms.js';
+import { dateForm, dateRows, datesSheet } from './dates.js';
+import { dueText } from './projects.js';
+import { state } from '../state.js';
 import { medCard, closeOut } from './today.js';
 import { affects } from './affects.js';
 import { runningCard, startForm } from './focus.js';
@@ -13,6 +17,7 @@ import { showDay } from './day.js';
 import { lifeScore } from '../../shared/score.js';
 import { addDays, weekStart } from '../../shared/recurrence.js';
 import { dateFacts } from '../../shared/date-facts.js';
+import { whatChanged } from '../../shared/what-changed.js';
 
 const life = window.api.life;
 const last = (d, n) => Array.from({ length: n }, (_, i) => { const date = addDays(d.date, i + 1 - n); return { date, ...d.history.days[date] }; });
@@ -67,8 +72,8 @@ const CARDS = {
       paint();
       return h('div', { class: 'trend-card' }, h('div', { class: 'row', style: { justifyContent: 'space-between' } }, head, h('div', { class: 'row chips' }, Object.entries(TRENDS).map(([id, T]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(id === kind), onclick: (e) => { kind = id; write('home.trend', id); for (const c of e.currentTarget.parentElement.children) c.setAttribute('aria-pressed', String(c === e.currentTarget)); paint(); } }, T.name)))), box);
     } },
-  week: { name: 'This week', w: 7, h: 9, part: (d) => [d.date, last(d, 14)], short: (d) => !weekDone(d, 0) && !weekDone(d, 7), actions: (d) => (weekDone(d, 0) || weekDone(d, 7) ? h('a', { class: 'btn small ghost', href: '#/life/week' }, 'Open') : null), draw(d) {
-    if (!weekDone(d, 0) && !weekDone(d, 7)) return nothing('What you finish shows here, day by day.', goTo('Plan the week', '#/life/week'));
+  week: { name: 'This week', w: 7, h: 9, part: (d) => [d.date, last(d, 14)], short: (d) => !weekDone(d, 0) && !weekDone(d, 7), actions: (d) => (weekDone(d, 0) || weekDone(d, 7) ? h('a', { class: 'btn small ghost', href: '#/life/plan?view=week' }, 'Open') : null), draw(d) {
+    if (!weekDone(d, 0) && !weekDone(d, 7)) return nothing('What you finish shows here, day by day.', goTo('Plan the week', '#/life/plan?view=week'));
     const from = weekStart(d.date); const days = Array.from({ length: 7 }, (_, i) => { const date = addDays(from, i); return { date, ahead: date > d.date, ...d.history.days[date] }; }); const top = Math.max(1, ...days.map((x) => x.done || 0));
     const plans = days.reduce((a, x) => [a[0] + (x.plans?.[0] || 0), a[1] + (x.plans?.[1] || 0)], [0, 0]); const before = Array.from({ length: 7 }, (_, i) => d.history.days[addDays(from, i - 7)]?.done || 0).reduce((a, b) => a + b, 0); const now = days.reduce((a, x) => a + (x.done || 0), 0);
     return [h('div', { class: 'trend-sum' }, h('span', { class: 'figure' }, plural(now, 'thing')), h('span', { class: 'label' }, `done. ${plans[1] ? `${plans[0]} of ${plural(plans[1], 'plan')} kept. ` : ''}${before} last week`)),
@@ -79,7 +84,7 @@ const CARDS = {
     return rows.length ? h('div', { class: 'items' }, rows.map((r) => h('div', { class: `item ${r.on ? 'done' : ''}` }, checkCircle(`${r.t}, done`, r.on, act(r.set)), h('span', { class: 'figure when' }, r.at), h('span', { class: 'name' }, r.t)))) : nothing('Nothing planned yet.', goTo('Plan it in Today', '#/life/today')); } },
   score: { name: 'Forty score', w: 5, h: 9, min: 5, part: (d) => scoreOf(d), short: (d) => scoreOf(d).score === null, draw: (d) => scoreCard(scoreOf(d)) },
   streaks: { name: 'Habit by habit', w: 5, h: 9, part: (d) => d.habits, short: (d) => !d.habits.length, draw: (d) => (d.habits.length ? h('div', { class: 'habit-rows' }, h('div', { class: 'habit-row label', 'aria-hidden': 'true' }, h('span', {}), last(d, 7).map((x) => h('span', {}, short(x.date)[0]))),
-    d.habits.map((x) => h('div', { class: 'habit-row', role: 'img', 'aria-label': `${x.name}: ${x.last7.filter(Boolean).length} of the last 7 days` }, h('span', { class: 'name' }, x.name), x.last7.map((on) => h('i', { class: on ? 'on' : null }))))) : nothing('No habits yet.', goTo('Add one in Today', '#/life/today'))) },
+    d.habits.map((x) => h('div', { class: 'habit-row', role: 'group', 'aria-label': `${x.name}: ${x.last7.filter(Boolean).length} of the last 7 days` }, h('a', { class: 'name', href: `#/life/habit/${x.id}` }, x.name), x.last7.map((on) => h('i', { class: on ? 'on' : null }))))) : nothing('No habits yet.', goTo('Add one in Today', '#/life/today'))) },
   goals: { name: 'Goals', w: 5, h: 9, part: (d) => [d.year, d.paths], short: (d) => !d.year.goals.length, actions: (d) => !d.year.goals.length ? null : h('a', { class: 'btn small ghost', href: '#/life/year' }, 'Year'), draw: (d) => (d.year.goals.length ? h('div', { class: 'goal-list' }, d.year.goals.map((g) => { const p = d.paths[g.id]; const at = g.done_at ? 1 : p?.share ?? 0;
     return h('a', { class: `goal-mini ${g.done_at ? 'done' : ''}`, href: `#/life/year/goal/${g.id}` }, h('span', { class: 'row', style: { justifyContent: 'space-between', flexWrap: 'nowrap' } }, h('b', {}, g.title), h('span', { class: 'figure' }, g.done_at || p?.total ? `${Math.round(at * 100)} %` : '')), h('span', { class: 'meter' }, h('div', { style: { width: `${at * 100}%` } })), h('span', { class: 'small muted' }, g.done_at ? 'Reached' : p?.total ? `${p.done} of ${plural(p.total, 'step')}` : 'No path yet. Split it into months')); })) : nothing('What do you want this year?', goTo('Set a goal', '#/life/year'))) },
   heat: { name: 'Last 20 weeks', w: 10, h: 6, part: (d) => [d.date, last(d, 146)], draw(d) { const from = addDays(weekStart(d.date), -19 * 7); const days = Array.from({ length: 140 }, (_, i) => addDays(from, i));
@@ -89,23 +94,41 @@ const CARDS = {
   mood: { name: 'Mood', w: 5, h: 4, quiet: true, part: (d) => last(d, 14).map((x) => x.mood), short: (d) => !known(last(d, 14).map((x) => x.mood)).length, draw(d) { const m = last(d, 14).map((x) => x.mood ?? null); const got = known(m); if (!got.length) return [h('h2', {}, 'Mood, two weeks'), nothing('How are you today?', goTo('Note it in Today', '#/life/today'))];
     return kpi('Mood, two weeks', (got.reduce((a, b) => a + b, 0) / got.length).toFixed(1), `of 5, from ${plural(got.length, 'day')}`, got.length >= NIGHTS ? spark(m, 'Mood, last 14 days') : null); } },
 };
-const FIRST = [['meds', 20, 4], ['sleep', 5, 4], ['water', 5, 4], ['trend', 10, 14], ['done', 5, 4], ['habits', 5, 4], ['plan', 5, 10], ['score', 5, 10], ['week', 10, 7], ['streaks', 5, 7], ['goals', 5, 7]].map(([id, w, x]) => ({ id, w, h: x }));
+Object.assign(CARDS, {
+  dates: { name: 'Coming up', w: 5, h: 5, part: (d) => d.dates, short: (d) => !d.dates.length, actions: (d) => (d.dates.length ? [h('button', { class: 'btn small ghost', type: 'button', onclick: () => datesSheet() }, 'All'), iconButton('plus', 'New date', () => dateForm(), { class: 'icon-btn mini' })] : null), draw: (d) => (d.dates.length ? dateRows(d.dates.slice(0, 8)) : nothing('Count down to birthdays, trips and deadlines.', h('button', { class: 'btn small', type: 'button', onclick: () => dateForm() }, 'Add a date'))) },
+  three: { name: 'This week’s three', w: 5, h: 5, part: (d) => [d.three, weekStart(d.date)], draw: (d) => { const week = weekStart(d.date); return h('div', { class: 'top3 flat' }, d.three.map((t) => h('div', { class: `item ${t.doneAt ? 'done' : ''}` }, h('span', { class: 'figure' }, String(t.slot)),
+    h('input', { type: 'text', class: 'plain', value: t.text, placeholder: ['The one that matters most', 'Then this', 'And this'][t.slot - 1], 'aria-label': `This week’s ${t.slot}`, maxlength: 200, 'data-keep': `week${t.slot}`, onchange: act((e) => life.weekThree(week, t.slot, { text: e.target.value })), onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } }), t.text ? checkCircle(`${t.text}, done`, t.doneAt, act((on) => life.weekThree(week, t.slot, { done: on }))) : null))); } },
+  memory: { name: 'On this day', w: 10, h: 7, part: (d) => d.memories, short: (d) => !d.memories.length, draw: (d) => (d.memories.length ? h('div', { class: 'items memories' }, d.memories.map((m) => h('div', { class: 'memory' }, h('div', { class: 'label' }, `${m.when}, ${new Date(`${m.date}T12:00`).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}`), m.line ? h('p', {}, m.line) : null, m.note ? h('a', { href: `#/life/notes?id=${m.note.id}` }, icon('notes'), ' ', m.note.title || m.note.preview || 'Untitled') : null))) : nothing('Your daily lines and notes come back here after a month, half a year and every year.', goTo('Write today’s line', '#/life/today'))) },
+  projects: { name: 'Projects', w: 10, h: 7, part: (d) => [d.projects, d.date], short: (d) => !d.projects.some((p) => !p.doneAt), actions: (d) => (d.projects.length ? h('a', { class: 'btn small ghost', href: '#/life/projects' }, 'Open') : null), draw: (d) => { const on = d.projects.filter((p) => !p.doneAt); return on.length ? h('div', { class: 'goal-list' }, on.slice(0, 8).map((p) => h('a', { class: 'goal-mini', href: `#/life/projects/${p.id}` }, h('span', { class: 'row', style: { justifyContent: 'space-between', flexWrap: 'nowrap' } }, h('b', {}, p.title), h('span', { class: 'small muted' }, dueText(p, d.date))), h('span', { class: 'meter' }, h('div', { style: { width: `${p.total ? (p.done / p.total) * 100 : 0}%` } })), h('span', { class: 'small muted' }, p.next ? `Next: ${p.next.title}` : p.total ? 'Every task is done' : 'No tasks yet')))) : nothing('One place for the tasks, notes and time of one thing.', goTo('Start a project', '#/life/projects')); } },
+});
+const FIRST = [['meds', 20, 4], ['sleep', 5, 4], ['water', 5, 4], ['trend', 10, 14], ['done', 5, 4], ['habits', 5, 4], ['three', 5, 5], ['score', 5, 10], ['dates', 5, 5], ['week', 10, 7], ['streaks', 5, 7], ['goals', 5, 7], ['projects', 10, 7], ['memory', 10, 7]].map(([id, w, x]) => ({ id, w, h: x }));
+
+/** Someone who arranged Home gets the new cards once, after their own. What they hide stays hidden. */
+async function offerNew() {
+  if (state.settings.homeCards >= 27) return;
+  const mine = state.settings.boards['life-home']; const add = ['dates', 'three', 'projects', 'memory'].filter((id) => !mine?.some((c) => c.id === id)).map((id) => FIRST.find((c) => c.id === id));
+  state.settings = await window.api.setSettings({ homeCards: 27, ...(mine && { boards: { 'life-home': [...mine, ...add] } }) });
+}
 
 const hour = () => new Date().getHours();
 /** Until it's done, the morning check-in stays one click away. */
 function morningPill() { const b = pill('Morning check-in', () => { location.hash = '#/life/morning'; }, { cls: hour() < 12 ? 'now' : '' }); b.hidden = true; life.morningDue().then((on) => { b.hidden = !on; }).catch(() => {}); return b; }
 
+function reviewPill() { const b = pill('Weekly review', () => { location.hash = '#/life/review'; }, { cls: 'now' }); b.hidden = true; return b; }
+
 export async function renderHome(view) {
+  await offerNew().catch(() => {});
   const med = medCard(null, { home: true }); let d = null; let gone = false;
   const board = makeBoard({ id: 'life-home', cards: { ...CARDS, meds: { name: 'Medicine', w: 20, h: 4, el: med.el, size: (c) => (c.w === 20 && med.el.dataset.n < 3 ? { w: 10 } : {}) } }, first: FIRST, surface: 'lg-card', least: 40 }); // one or two doses leave room for a card next to it
-  const bar = h('div', { class: 'toolbar' }, morningPill(), pill('Plan tomorrow', () => closeOut(d), { cls: hour() >= 17 ? 'now' : '' }), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button); let glass = null;
+  const review = reviewPill(); const bar = h('div', { class: 'toolbar' }, morningPill(), review, pill('Plan tomorrow', () => closeOut(d), { cls: hour() >= 17 ? 'now' : '' }), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button); let glass = null;
   const f = dateFacts(new Date()); const title = h('div', {}); const page = h('div', { class: 'life home' }, title, board.el);
   view.append(page);
   async function draw() {
     const next = await life.home(); if (gone) return;
     const named = next.me.name; const say = `${f.hello.replace(/[.?]$/, '')}${named ? `, ${named}` : ''}${f.hello.slice(-1)}`;
     if (!d) { title.replaceChildren(pageHead(`${f.weekday}, ${f.day} ${f.month}`, say, bar)); glass = floatGlass(bar); }
-    d = next; board.update(d);
+    const line = [say, whatChanged(next.history.days, next.date).text].filter(Boolean).join(' '); const sub = title.querySelector('.top p'); if (sub.textContent !== line) sub.textContent = line;
+    review.hidden = !next.review; d = next; board.update(d);
   }
   try { await draw(); } catch (err) { page.replaceChildren(h('h1', {}, 'Home'), h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')), med.el); } // medicine still works without life.db's other parts
   const redraw = () => { if (!gone) draw().catch((err) => console.error(err)); };

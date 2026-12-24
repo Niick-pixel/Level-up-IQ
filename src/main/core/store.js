@@ -66,6 +66,7 @@ const DEFAULTS = {
   allowFullscreen: false, // opt-in; true fullscreen can delay Focus Point breaks
 
   // Online sources (all optional; the app works fully offline)
+  homeCards: 0, // up to which version Home's new cards were offered to a page you arranged yourself
   offlineMode: false,
   providers: {
     wikipedia: true, wikidata: true, opentdb: true, triviaapi: true, lichess: true,

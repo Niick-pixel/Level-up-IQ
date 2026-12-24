@@ -6,7 +6,9 @@ import { ring, checkCircle, iconButton, segmented, dots, sheet } from '../ui/kit
 import { icon } from '../ui/icons.js';
 import { waterGlass } from '../ui/water.js';
 import { medStrip } from './med-strip.js';
-import { act, planForm, habitForm, sortSheet, undoToast, nice, howLong } from './forms.js';
+import { act, planForm, habitForm, sortSheet, undoToast, nice, howLong, loadText } from './forms.js';
+import { inDays } from './dates.js';
+import { dayLoad, estimate } from '../../shared/realistic.js';
 import { openOptions } from './options.js';
 import { dateFacts } from '../../shared/date-facts.js';
 import { addDays } from '../../shared/recurrence.js';
@@ -20,13 +22,13 @@ const none = (text) => h('p', { class: 'muted empty' }, text);
 export function dateHero(now = new Date(), d = null) {
   const f = dateFacts(now);
   const next = [d?.next && { at: d.next.time, text: `${d.next.time} ${d.next.title}` }, d?.dose && new Date(d.dose.at).toDateString() === now.toDateString() && { at: d.dose.local.slice(11), text: `${d.dose.local.slice(11)} ${d.dose.name}` }].filter(Boolean).sort((a, b) => (a.at < b.at ? -1 : 1))[0];
-  const planned = Boolean(d?.things);
+  const planned = Boolean(d?.things); const soon = (d?.dates || []).filter((x) => x.days <= 7).slice(0, 2).map((x) => `${x.title}${x.turns ? ` turns ${x.turns}` : ''} ${inDays(x.days)}`).join(', ');
   return h('section', { class: 'lg-card date-hero', 'aria-label': 'Date' },
     h('div', { class: 'figure day' }, String(f.day)),
     h('div', { class: 'when' },
       h('h1', {}, `${f.weekday}, ${f.month}`),
       h('p', { class: 'hello' }, d?.me.name ? `${f.hello.replace(/[.?]$/, '')}, ${d.me.name}${f.hello.slice(-1)}` : f.hello, next ? ` Next: ${next.text}.` : ''),
-      planned ? h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, `${plural(f.left, 'day')} left in ${f.year}`) : null),
+      soon ? h('p', { class: 'small', style: { margin: '4px 0 0' } }, icon('flag'), ` ${soon}`) : planned ? h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, `${plural(f.left, 'day')} left in ${f.year}`) : null),
     planned ? ring(d.share, 'Done today', h('div', { class: 'figure' }, `${Math.round(d.share * 100)}`), h('div', { class: 'label' }, '% done'))
       : ring(f.share, `${f.year} so far`, h('div', { class: 'figure' }, String(f.left)), h('div', { class: 'label' }, f.left === 1 ? 'day left' : 'days left')));
 }
@@ -39,20 +41,56 @@ function top3(d) {
 
 export const levelMark = (p) => (p.annoy && p.annoy !== 'quiet' ? h('span', { class: `level ${p.annoy}`, title: { nudge: 'Nudge', nag: 'Nag', never: 'Never stop' }[p.annoy] }, icon('bell')) : null);
 
+/** What's still open today, as the realistic-day check wants it. */
+const openToday = (d) => [...d.plans.filter((p) => !p.doneAt).map((p) => ({ title: p.title, min: p.durationMin })), ...d.sent.filter((x) => !x.done_at).map((x) => ({ title: x.text }))];
+export const todayLoad = (d) => dayLoad({ items: openToday(d), ...d.load });
+
+/** Too much for one day: what can wait? The sum below changes while you choose. */
+function makeRoom(d) {
+  const plans = d.plans.filter((p) => !p.doneAt); const sent = d.sent.filter((x) => !x.done_at); const what = new Map();
+  return sheet((close) => {
+    const sum = h('p', { class: 'room-sum', role: 'status' });
+    const count = () => { const l = dayLoad({ ...d.load, items: [...plans.filter((p) => !what.get(p.id)).map((p) => ({ title: p.title, min: p.durationMin })), ...sent.filter((x) => !what.get(x.id)).map((x) => ({ title: x.text }))] }); sum.textContent = loadText(l) || (l.likely ? `About ${howLong(Math.max(5, Math.round(l.likely / 5) * 5))} left. That fits.` : 'That fits.'); sum.classList.toggle('full', Boolean(l.why)); };
+    const row = (id, title, min, options) => { const e = estimate({ title, min }, d.load.learned); const usual = e.how === 'same' && Math.abs(e.min - (min || 0)) > 4 ? `usually ${howLong(e.min)}` : e.how === 'usual' && Math.abs(e.min - min) > 4 ? `more like ${howLong(e.min)}` : null;
+      return h('div', { class: 'item' }, h('span', { class: 'name' }, title, h('span', { class: 'label' }, [min ? `planned ${howLong(min)}` : 'no length', usual].filter(Boolean).join(', '))), segmented({ label: title, options: [['', 'Today'], ...options], value: '', onChange: (v) => { what.set(id, v); count(); } })); };
+    count();
+    return h('form', { onsubmit: act(async (e) => {
+      e.preventDefault();
+      for (const p of plans) { const w = what.get(p.id); if (w === 'tomorrow') await life.postpone(p.id, p.date, addDays(d.date, 1)); else if (w === 'list') { await life.addItem(p.title); await life.removePlan(p.id, p.date, 'all'); } }
+      for (const x of sent) if (what.get(x.id) === 'list') await life.editItem(x.id, { sendTo: null });
+      close(true);
+    }) }, h('h2', {}, 'What can wait?'), sum, h('div', { class: 'items scroll' }, plans.map((p) => row(p.id, p.title, p.durationMin, [['tomorrow', 'Tomorrow'], ...(p.repeats ? [] : [['list', 'The List']])])), sent.map((x) => row(x.id, x.text, null, [['list', 'The List']]))),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Leave it'), h('button', { class: 'btn primary', type: 'submit' }, 'Done')));
+  }, { cls: 'wide', label: 'Make room' });
+}
+
+/** Put off again and again: usually it's too big to start. */
+function makeSmaller(s) {
+  const step = h('input', { type: 'text', value: s.title, maxlength: 200, 'aria-label': 'The first small step', autofocus: true, onfocus: (e) => e.target.select() }); const keep = h('input', { type: 'checkbox', class: 'switch', checked: true });
+  return sheet((close) => h('form', { onsubmit: act(async (e) => { e.preventDefault(); await life.smaller({ kind: s.kind, id: s.id, date: s.date, title: step.value, keep: keep.checked }); close(true); toast('On today’s plan, for a quarter of an hour.', 4000); }) },
+    h('h2', {}, 'Make it smaller'), h('p', { class: 'muted' }, 'What’s the first bit, small enough for fifteen minutes? Open the folder, find the number, write one line.'), step, h('label', { class: 'row check-line', style: { marginTop: '12px' } }, keep, 'Keep the whole thing on The List'),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), h('button', { class: 'btn primary', type: 'submit' }, 'Do that today'))), { label: 'Make it smaller' });
+}
+
+/** Low, late, or missed yesterday: then the smaller version is offered. */
+const hardDay = (d, x) => (d.mood !== null && d.mood <= 2) || (d.energy !== null && d.energy <= 2) || new Date().getHours() >= 20 || (x.rule.freq === 'daily' && !x.last7.at(-2) && x.last7.some(Boolean));
+
 const TILES = {
-  hero: { part: (d) => [d.date, d.share, d.next, d.dose, d.me.name, dateFacts(new Date()).hello], draw: (d) => dateHero(new Date(), d), bare: true },
+  hero: { part: (d) => [d.date, d.share, d.next, d.dose, d.me.name, d.dates, dateFacts(new Date()).hello], draw: (d) => dateHero(new Date(), d), bare: true },
 
   plan: {
-    part: (d) => [d.plans, d.sent, d.top, d.left],
+    part: (d) => [d.plans, d.sent, d.top, d.left, d.events, todayLoad(d).why && loadText(todayLoad(d)), d.byPlan],
     actions: (d) => iconButton('plus', 'New plan', () => planForm({ date: d.date })),
     draw(d) {
       const quick = h('input', { type: 'text', placeholder: 'Add: lunch with Sam 1pm', 'aria-label': 'Add to today', maxlength: 300, 'data-keep': 'quick' });
+      const full = loadText(todayLoad(d)); const event = (e) => h('div', { class: 'item event', title: `From ${e.calendar}${e.where ? `, ${e.where}` : ''}` }, icon('calendar'), h('span', { class: 'figure when' }, e.time || ''), h('span', { class: 'name' }, e.title), h('span', { class: 'label' }, e.allDay ? 'all day' : howLong(e.durationMin)));
       const row = (p) => h('div', { class: `item ${p.doneAt ? 'done' : ''}` }, checkCircle(`${p.title}, done`, p.doneAt, act((on) => life.donePlan(p.id, p.date, on))), h('span', { class: 'figure when' }, p.time || ''),
-        h('button', { class: 'name', type: 'button', onclick: () => planForm(p) }, p.title), levelMark(p), p.repeats ? h('span', { title: 'Repeats', role: 'img', 'aria-label': 'Repeats' }, icon('repeat')) : null, p.durationMin ? h('span', { class: 'label' }, howLong(p.durationMin)) : null,
+        h('button', { class: 'name', type: 'button', onclick: () => planForm(p) }, p.title, d.byPlan[p.id] ? h('span', { class: 'label' }, ` ${d.byPlan[p.id].title}`) : null), levelMark(p), p.repeats ? h('span', { title: 'Repeats', role: 'img', 'aria-label': 'Repeats' }, icon('repeat')) : null, p.durationMin ? h('span', { class: 'label' }, howLong(p.durationMin)) : null,
         p.doneAt ? null : iconButton('arrow', `Move “${p.title}” to tomorrow`, act(async () => { await life.postpone(p.id, p.date, addDays(d.date, 1)); undoToast('Moved to tomorrow.', () => life.undo()); }), { class: 'icon-btn mini' }));
       const sent = (x) => h('div', { class: `item ${x.done_at ? 'done' : ''}` }, checkCircle(`${x.text}, done`, x.done_at, act((on) => life.editItem(x.id, { done: on }))), h('span', { class: 'figure when' }), h('span', { class: 'name' }, x.text), iconButton('undo', `Back to The List: ${x.text}`, act(() => life.editItem(x.id, { sendTo: null })), { class: 'icon-btn mini' }));
-      return [top3(d),
-        h('div', { class: 'items' }, d.plans.map(row), d.sent.map(sent), d.plans.length + d.sent.length ? null : none('Nothing planned yet.')),
+      const timed = [...d.plans.map((p) => ({ at: p.time, el: row(p) })), ...d.events.map((e) => ({ at: e.time, el: event(e) }))].sort((a, b) => (a.at || '99').localeCompare(b.at || '99'));
+      return [top3(d), full ? h('div', { class: 'day-full' }, h('span', { class: 'grow' }, full), small('Make room', () => makeRoom(d))) : null,
+        h('div', { class: 'items' }, timed.map((x) => x.el), d.sent.map(sent), timed.length + d.sent.length ? null : none('Nothing planned yet.')),
         h('form', { class: 'quick', onsubmit: act(async (e) => {
           e.preventDefault();
           const t = quick.value.trim(); if (!t) return;
@@ -94,10 +132,10 @@ const TILES = {
   },
 
   habits: {
-    part: (d) => [d.habits, d.date],
+    part: (d) => [d.habits, d.date, d.mood, d.energy, new Date().getHours() >= 20],
     actions: (d) => iconButton('plus', 'New habit', () => habitForm(null, d.date)),
     draw: (d) => (d.habits.length ? h('div', { class: 'items' }, d.habits.toSorted((a, b) => b.due - a.due).map((x) => h('div', { class: `item habit ${x.done ? 'did' : ''} ${x.due ? '' : 'rest'}` }, checkCircle(`${x.name}, done today`, x.done, act((on) => life.habit(x.id, d.date, on))),
-      h('button', { class: 'name', type: 'button', onclick: () => habitForm(x, d.date) }, x.name, h('span', { class: 'label' }, x.rule.freq === 'times' ? `${x.week} of ${x.rule.times} this week` : x.due ? (x.run.n ? `${plural(x.run.n, x.run.unit)} in a row` : 'Today') : 'Not today')), levelMark(x), dots(x.last7, `${x.last7.filter(Boolean).length} of the last 7 days`)))) : none('Something small you want to do often.')),
+      h('a', { class: 'name', href: `#/life/habit/${x.id}` }, x.name, h('span', { class: 'label' }, x.didSmall ? `Smaller version: ${x.small}` : x.rule.freq === 'times' ? `${x.week} of ${x.rule.times} this week` : x.due ? (x.run.n ? `${plural(x.run.n, x.run.unit)} in a row` : 'Today') : 'Not today')), x.small && !x.done && x.due && hardDay(d, x) ? h('button', { class: 'chip', type: 'button', title: `Counts too: ${x.small}`, onclick: act(() => life.habit(x.id, d.date, true, 'small')) }, x.small) : null, levelMark(x), dots(x.last7, `${x.last7.filter(Boolean).length} of the last 7 days`)))) : none('Something small you want to do often.')),
   },
 
   list: {
@@ -201,13 +239,13 @@ export function closeOut(d) {
 
 /** What wants an answer: reminders that are nagging, and things put off three times. */
 export function asks(d) {
-  const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else closeOut(d); });
-  const word = { plan: 'Done', habit: 'Done', water: 'Drank one', bed: 'Good night', close: 'Plan it' };
-  return [d.nags.map((n) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, word[n.done[0]]), small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
+  const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else if (kind === 'date') await life.dateSeen(a); else if (kind === 'review') location.hash = `#/life/review?week=${a}`; else closeOut(d); });
+  const word = { plan: 'Done', habit: 'Done', water: 'Drank one', bed: 'Good night', close: 'Plan it', date: 'Got it', review: 'Start' };
+  return [d.nags.map((n) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, word[n.done[0]]), n.done[0] === 'date' ? null : n.done[0] === 'review' ? small('Not this week', () => life.skipReview(n.done[1])) : small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
     d.stuck.map((s) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, s.title), h('div', { class: 'small muted' }, `Put off ${plural(s.n, 'time')}. What do you really want to do with it?`)),
-      small('Do it now', async () => { if (s.kind === 'list') await life.editItem(s.id, { sendTo: d.date, fresh: true }); else await life.editPlan(s.id, s.date, { date: d.date, fresh: true }, 'all'); }),
-      small('Schedule it', async () => { if (s.kind === 'plan') { const p = d.plans.find((x) => x.id === s.id); if (p && await planForm(p)) await life.editPlan(s.id, s.date, { fresh: true }, 'all'); } else if (await planForm({ date: d.date, title: s.title })) await life.removeItem(s.id); }),
-      small('Delete it', async () => { if (s.kind === 'plan') { await life.removePlan(s.id, s.date, 'all'); undoToast('Deleted.', () => life.undo()); } else { const r = await life.removeItem(s.id); undoToast('Deleted.', () => life.restoreItem(r)); } })))];
+      small('Make it smaller', () => makeSmaller(s)),
+      small('Give it a day', async () => { if (s.kind === 'plan') { const p = d.plans.find((x) => x.id === s.id); if (p && await planForm(p)) await life.editPlan(s.id, s.date, { fresh: true }, 'all'); } else if (await planForm({ date: d.date, title: s.title })) await life.removeItem(s.id); }),
+      small('Drop it', async () => { if (s.kind === 'plan') { await life.removePlan(s.id, s.date, 'all'); undoToast('Dropped.', () => life.undo()); } else { const r = await life.removeItem(s.id); undoToast('Deleted.', () => life.restoreItem(r)); } })))];
 }
 
 /** Today's doses as a card. It's hidden only when there is nothing to take. */

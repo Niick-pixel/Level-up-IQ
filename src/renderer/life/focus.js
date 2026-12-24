@@ -14,6 +14,7 @@ export const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); cons
 /** What you could work on: today's plans, your three, what you sent to today, and The List. */
 export const tasksOf = (d) => [
   ...d.plans.filter((p) => !p.doneAt).map((p) => ({ title: p.title, kind: 'plan', refId: p.id, refDate: p.date, min: p.durationMin, from: p.time || 'Today' })),
+  ...(d.tasks || []).map((t) => ({ title: t.title, kind: 'task', refId: t.id, from: t.project })),
   ...d.top.filter((t) => t.text && !t.doneAt).map((t) => ({ title: t.text, kind: 'top', refId: String(t.slot), refDate: d.date, from: `Top ${t.slot}` })),
   ...d.sent.filter((x) => !x.done_at).map((x) => ({ title: x.text, kind: 'list', refId: x.id, from: 'Today' })),
   ...d.list.filter((x) => !x.done_at).map((x) => ({ title: x.text, kind: 'list', refId: x.id, from: 'The List' })),
@@ -27,7 +28,7 @@ export function runningCard(s, { small = false } = {}) {
   const tick = () => { const ms = passed(s); const left = plan - ms; r.set(ms / plan); time.textContent = mmss(Math.abs(left)); const say = !s.runningSince ? 'paused' : left >= 0 ? `left of ${howLong(s.plannedMin)}` : 'over'; if (line.textContent !== say) line.textContent = say; };
   tick(); const timer = setInterval(tick, 500);
   const el = h('div', { class: `focus-now ${small ? 'small-focus' : ''}` }, r, h('div', { class: 'focus-side' }, h('b', { class: 'focus-title' }, s.title),
-    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: finish(true) }, s.kind ? 'Done, tick it' : 'Done'), h('button', { class: 'btn', type: 'button', onclick: act(() => (s.runningSince ? life.pauseFocus() : life.resumeFocus())) }, s.runningSince ? 'Pause' : 'Go on'),
+    h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', onclick: finish(true) }, s.kind && s.kind !== 'project' ? 'Done, tick it' : 'Done'), h('button', { class: 'btn', type: 'button', onclick: act(() => (s.runningSince ? life.pauseFocus() : life.resumeFocus())) }, s.runningSince ? 'Pause' : 'Go on'),
       pill('+5 min', act(() => life.extendFocus(5))), pill('Stop here', finish(false), { cls: 'ghost' }))));
   return { el, stop: () => clearInterval(timer) };
 }
@@ -59,7 +60,7 @@ export async function renderFocus(view) {
       f.sessions.map((s) => { const real = s.ms / 60000; const top = Math.max(real, s.planned_min);
         return h('div', { class: 'session' }, h('div', { class: 'item' }, h('span', { class: 'name' }, s.finished ? h('span', { class: 'ok-mark', title: 'Finished' }, icon('check')) : null, s.title), iconButton('close', `Remove “${s.title}”`, act(async () => { const r = await life.removeFocus(s.id); undoToast('Removed.', () => life.restoreFocus(r)); }), { class: 'icon-btn mini' })),
           h('div', { class: 'versus', role: 'img', 'aria-label': `${Math.round(real)} minutes, planned ${s.planned_min}` }, h('i', { class: 'plan', style: { width: `${(s.planned_min / top) * 100}%` } }), h('i', { class: 'real', style: { width: `${(real / top) * 100}%` } })), h('div', { class: 'small muted' }, `${howLong(Math.max(1, Math.round(real)))}, planned ${howLong(s.planned_min)}`)); }),
-      h('p', { class: 'small muted', style: { margin: '14px 0 0' } }, f.guess === null ? `Your guesses: after five finished sessions you’ll see whether things take longer than you think. ${f.judged} so far.` : Math.abs(f.guess - 1) < 0.1 ? 'Your guesses are close: things take about as long as you plan.' : `Things take you about ${Math.round(Math.abs(f.guess - 1) * 100)} % ${f.guess > 1 ? 'longer' : 'less time'} than you plan (last ${f.judged}).`));
+      h('p', { class: 'small muted', style: { margin: '14px 0 0' } }, f.guess === null ? `Your guesses: after five finished sessions you’ll see whether things take longer than you think, and Today counts with it. ${f.judged} so far.` : Math.abs(f.guess - 1) < 0.1 ? 'Your guesses are close: things take about as long as you plan.' : `Things take you about ${Math.round(Math.abs(f.guess - 1) * 100)} % ${f.guess > 1 ? 'longer' : 'less time'} than you plan (last ${f.judged}).`));
     fill(chart, h('h2', {}, 'Focused minutes, two weeks'), f.days.some((x) => x.min) ? barsChart(f.days.map((x) => ({ label: nice(x.date), short: x.date.slice(8), value: x.min })), { format: (v) => `${v} min`, ariaLabel: 'Focused minutes per day, last two weeks' }) : h('p', { class: 'muted' }, 'Your first session shows up here.'));
   }
   await act(draw)();

@@ -31,6 +31,7 @@ const { configureRecovery, report, storageIssues, readJson, writeJson } = requir
 const { LifeDb } = require('./life/db');
 const { Meds } = require('./life/meds');
 const { registerLifeIpc, registerSpaceIpc } = require('./life/ipc');
+const { Calendars } = require('./life/calendars');
 const { LifeSpace } = require('./life/space');
 const { createCapture } = require('./life/capture-window');
 const { AlarmService } = require('./core/alarms/service');
@@ -408,6 +409,12 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     notify({ title: 'Time’s up', body: `${s.title}: ${s.plannedMin} minutes done. Finish it, or take a few more.`, silent: true }, () => { showWindow(); broadcast('navigate', '#/life/focus'); });
     const set = store.get(); broadcast('life:nag', { sound: set.reminderSound === 'none' ? 'chime' : set.reminderSound, volume: set.reminderVolume });
   } }) : null;
+  if (space) {
+    const file = path.join(dir, 'calendar.json');
+    space.calendars = new Calendars({ secrets, load: () => readJson(file, null), save: (d) => writeJson(file, d), fetch: (url, opts) => session.fromPartition('mind-gym-net').fetch(url, opts), changed: () => broadcast('life:changed'),
+      allowed: () => (DEMO ? 'Not in the demo.' : store.get().offlineMode ? 'Offline mode is on in Settings.' : !net.isOnline() ? 'There’s no internet right now.' : null) });
+    setTimeout(() => space.calendars.tick(), 15 * 1000); setInterval(() => space.calendars.tick(), 5 * 60 * 1000);
+  }
   const run = runner({ scripts: path.join(ASSETS, 'windows').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`) });
   const volumeFile = path.join(dir, 'volume-before.json');
   helpers = {

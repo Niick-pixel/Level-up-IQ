@@ -10,6 +10,7 @@ const NAMES = {
   nasa: { label: 'NASA API key', test: /^[A-Za-z0-9]{20,60}$/ },
   anthropic: { label: 'Anthropic API key (Claude)', test: /^sk-ant-[A-Za-z0-9_-]{20,200}$/ },
   phone: { label: 'phone backup topic', test: /^[A-Za-z0-9_-]{12,64}$/, own: true },
+  calendars: { label: 'calendar link', test: /^\{.*\}$/s, own: true },
 };
 
 class Secrets {
