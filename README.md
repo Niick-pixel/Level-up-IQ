@@ -26,6 +26,7 @@ The two sides are kept apart: no game ever shows up in Life, and no plan or medi
 - **Plan.** Your week or the month, on one page. In the week you drag, resize or use the keyboard; moving a repeating plan asks which ones. The month is coloured by what was done, habits, sleep or mood, with *What affects what*, which stays silent until both sides have five days.
 - **Your real calendar.** Google or Outlook events next to your plans, read-only, through the calendar's private link. Off until you add one.
 - **Dates that matter.** Birthdays, trips, renewals and deadlines, with the days to go and a reminder before.
+- **A week you type into.** *Pickleball fri 12pm* flies to its day. Click a plan for a small panel, drag it to another hour, drag one without a time onto the clock.
 - **A realistic day.** Today, Plan and the morning check-in say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
 - **Habits** each have a page: best weekday, usual gaps, 20 weeks, and a smaller version for hard days that also counts.
 - **Weekly review.** Five minutes: your week, what went well, what slipped, three things for next week.

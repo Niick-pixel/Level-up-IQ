@@ -34,10 +34,12 @@ async function go(win) {
   win.webContents.on('console-message', (m) => { if (m.level === 'error' && !require('./not-ours.cjs')(m)) { bad++; console.log('BAD page error:', m.message, m.sourceId, m.lineNumber); } });
   await wait(900); now('saving a setting'); await js('api.setSettings({ persistNotice: false })'); now('first screen'); await wait(200);
   const shot = async (name) => { if (OUT) fs.writeFileSync(path.join(OUT, `${name.replace(/[/?=]/g, '-')}.png`), (await win.webContents.capturePage()).toPNG()); };
+  // cards slide in when a page turns; on a busy computer that takes longer, and a card on its way isn't cut off
+  const still = async () => { for (let i = 0; i < 40 && await js(`[...document.querySelectorAll('.shelf > *')].some((e) => !/^(none|matrix\\(1, 0, 0, 1, 0, 0\\))$/.test(getComputedStyle(e).transform))`); i++) await wait(100); };
   const look = async (name) => {
     now(name); let m = await js(measure); const all = [...m.out]; const { pages, zoom } = m;
     await shot(name);
-    for (let i = 1; i < pages && i < 12; i++) { await js(`document.querySelectorAll('.dots-row button')[${i}]?.click(); 0`); await wait(450); m = await js(measure); all.push(...m.out.map((x) => `page ${i + 1}: ${x}`)); if (i < 4) await shot(`${name} ${i + 1}`); }
+    for (let i = 1; i < pages && i < 12; i++) { await js(`document.querySelectorAll('.dots-row button')[${i}]?.click(); 0`); await wait(450); await still(); m = await js(measure); all.push(...m.out.map((x) => `page ${i + 1}: ${x}`)); if (i < 4) await shot(`${name} ${i + 1}`); }
     n++; screens = n; now(`${name} is done`); if (all.length) { bad++; console.log(`BAD ${name}: ${[...new Set(all)].join('; ')}`); }
     if (pages > 1 || zoom < 1) console.log(`   ${name}: ${pages > 1 ? `${pages} pages` : ''}${zoom < 1 ? ` at ${Math.round(zoom * 100)} %` : ''}`);
   };

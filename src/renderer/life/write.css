@@ -49,3 +49,7 @@ input[type="text"].note-title { font-size: 24px; font-weight: 700; } .note-head 
 .t-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .t-dot, .t-here { fill: var(--accent); } .t-here { stroke: var(--solid); stroke-width: 2; }
 .t-base, .t-rule { stroke: color-mix(in srgb, var(--text) 20%, transparent); } .t-goal { stroke: var(--muted); stroke-dasharray: 4 5; } .t-key::before { content: ""; display: inline-block; width: 18px; border-top: 2px dashed var(--muted); vertical-align: middle; margin-right: 6px; }
 @media (max-width: 1130px) { .trends { grid-template-columns: repeat(2, minmax(0, 1fr)); } .notes { grid-template-columns: 240px 1fr; } }
+
+/* 2.10: jumping between ideas, and a plus where the next one goes */
+.map-jump { position: absolute; left: 14px; right: 14px; top: 12px; gap: 4px; flex-wrap: nowrap; overflow: auto hidden; } .map-jump:empty { display: none; } .map-jump .chip { flex: none; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-add { position: absolute; right: -13px; top: 50%; translate: 0 -50%; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); opacity: 0; pointer-events: none; } .map-add.left { right: auto; left: -13px; } .map-add .icon { width: 15px; height: 15px; } .map-node:is(:hover, .at) > .map-add { opacity: 1; pointer-events: auto; }

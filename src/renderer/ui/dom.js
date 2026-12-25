@@ -46,7 +46,8 @@ export function add(el, ...kids) {
 export function toast(message, ms = 2400) {
   const t = h('div', { class: 'toast', role: 'status' }, message);
   document.body.append(t);
-  setTimeout(() => t.remove(), ms);
+  const stack = () => { let up = 0; for (const x of [...document.querySelectorAll('.toast')].reverse()) { x.style.marginBottom = `${up}px`; up += x.offsetHeight + 8; } }; // the newest at the bottom, none on top of another
+  stack(); setTimeout(() => { t.remove(); stack(); }, ms);
 }
 
 export const fmtMinutes = (ms) => {
