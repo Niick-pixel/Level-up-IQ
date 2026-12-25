@@ -14,6 +14,7 @@ import { medCard, closeOut } from './today.js';
 import { affects } from './affects.js';
 import { runningCard, startForm } from './focus.js';
 import { showDay, noteDay } from './day.js';
+import { newYearCard } from './new-year.js';
 import { lifeScore } from '../../shared/score.js';
 import { addDays, weekStart } from '../../shared/recurrence.js';
 import { dateFacts } from '../../shared/date-facts.js';
@@ -123,7 +124,7 @@ export async function renderHome(view) {
   const med = medCard(null, { home: true }); let d = null; let gone = false;
   const board = makeBoard({ id: 'life-home', cards: { ...CARDS, meds: { name: 'Medicine', w: 20, h: 4, el: med.el, size: (c) => (c.w === 20 && med.el.dataset.n < 3 ? { w: 10 } : {}) } }, first: FIRST, surface: 'lg-card', least: 40 }); // one or two doses leave room for a card next to it
   const review = reviewPill(); const bar = h('div', { class: 'toolbar' }, morningPill(), review, pill('Plan tomorrow', act(() => closeOut()), { cls: hour() >= 17 ? 'now' : '' }), pill('Open Today', () => { location.hash = '#/life/today'; }), board.button); let glass = null;
-  const title = h('div', {}); const page = h('div', { class: 'life home' }, title, board.el);
+  const title = h('div', {}); const asks = h('div', { class: 'asks' }); let asked = ''; const page = h('div', { class: 'life home' }, title, asks, board.el);
   view.append(page);
   async function draw() {
     const next = await life.home(); if (gone) return;
@@ -131,6 +132,7 @@ export async function renderHome(view) {
     if (!d) { title.replaceChildren(pageHead(day, say, bar)); glass = floatGlass(bar); }
     const h1 = title.querySelector('h1'); if (h1.textContent !== day) h1.textContent = day; // past midnight
     const line = [say, whatChanged(next.history.days, next.date).text].filter(Boolean).join(' '); const sub = title.querySelector('.top p'); if (sub.textContent !== line) sub.textContent = line;
+    const ask = JSON.stringify(next.newYear); if (ask !== asked) { asked = ask; asks.replaceChildren(...[newYearCard(next.newYear)].filter(Boolean)); }
     review.hidden = !next.review; d = next; board.update(d);
   }
   try { await draw(); } catch (err) { page.replaceChildren(h('h1', {}, 'Home'), h('p', { class: 'g-msg bad' }, String(err.message).replace(/^.*?Error: /, '')), med.el); } // medicine still works without life.db's other parts

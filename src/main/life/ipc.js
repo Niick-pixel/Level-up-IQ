@@ -17,7 +17,7 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const answerOpts = (o) => ({ ...(Number.isFinite(obj(o).at) && { at: o.at }), confirmed: obj(o).confirmed === true });
 
 /** Today, plans, habits and the rest. `space` is null when life.db couldn't be opened. */
-function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile }) {
+function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = null }) {
   const on = (name, fn, { quiet = false } = {}) => ipcMain.handle(`life:${name}`, async (_e, ...a) => {
     if (!space) throw new Error('Your Life data couldn’t be opened. Me → Your data has your backups.');
     const r = await fn(...a);
@@ -41,8 +41,13 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile }) {
   read('year', (y) => space.yearPage(Math.round(Number(y))));
   read('day', (d) => space.dayView(d));
   on('wheel', (m, scores) => day.setWheel(str(m, 7), obj(scores)));
-  on('startYear', (y, o) => space.startYear(Math.round(Number(y)), { carry: obj(o).carry === true }));
+  on('startYear', (y, o) => { if (obj(o).carry === true) safety?.(); return space.startYear(Math.round(Number(y)), { carry: obj(o).carry === true }); });
   on('undoStartYear', (x) => space.undoStartYear(obj(x)));
+  read('newYear', () => space.newYear.page());
+  on('saveNewYear', (x) => { safety?.(); return space.newYear.save(obj(x)); }); // a full copy first
+  on('undoNewYear', () => space.newYear.undo());
+  on('newYearLater', () => space.newYear.later());
+  on('newYearNever', () => space.newYear.never());
   read('closePage', () => space.closePage());
   read('trends', (n) => space.trends(n));
   read('find', (q) => space.find(q));

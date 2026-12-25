@@ -99,7 +99,7 @@ export async function renderYear(view, params) {
     if (page.contains(document.activeElement) && document.activeElement.matches('input[type="text"].plain') && document.activeElement.value !== document.activeElement.defaultValue) return; // still typing
     d.month = y === thisYear ? d.today.slice(0, 7) : y < thisYear ? `${y}-12` : `${y}-01`; const { month } = d; const next = y + 1;
     board.update(d);
-    const now = JSON.stringify([d.word, d.next, d.carry, d.goals.length, d.goals.some((g) => !g.done_at)]); if (now === sig) return; sig = now;
+    const now = JSON.stringify([d.word, d.next, d.season, d.carry, d.goals.length, d.goals.some((g) => !g.done_at)]); if (now === sig) return; sig = now;
     fill(head, h('div', { class: 'year-head' }, h('h1', { class: 'figure' }, String(y)), h('div', { class: 'grow' }, h('div', { class: 'label' }, 'My word for the year'), h('input', { type: 'text', class: 'plain word', value: d.word, placeholder: 'Pick one', 'aria-label': `My word for ${y}`, maxlength: 60, onchange: act((e) => life.word(y, e.target.value)) })),
       toolbar(iconButton('left', String(y - 1), () => { location.hash = `#/life/year?y=${y - 1}`; }), y === thisYear ? null : h('a', { class: 'btn small', href: '#/life/year' }, 'This year'), y < thisYear + 1 && (y < thisYear || d.next) ? iconButton('right', String(next), () => { location.hash = `#/life/year?y=${next}`; }) : null, h('button', { class: 'btn small', type: 'button', onclick: act(async () => copyFor(await life.year(y), month)) }, 'Copy for Claude…'), board.button)),
     fresh(d));
@@ -107,9 +107,8 @@ export async function renderYear(view, params) {
   const carry = (to) => act(async () => { const made = await life.startYear(to, { carry: true }); location.hash = `#/life/year?y=${to}`; undoToast(`${plural(made.goals.length, 'goal')} copied, with the steps still open.`, () => life.undoStartYear(made)); });
   /** December and January: set up the new year. What's here stays as it is. */
   function fresh(d) {
-    const dec = d.today.slice(5, 7) === '12' && y === thisYear; const started = d.next; const next = y + 1;
     const card = (title, text, ...buttons) => h('div', { class: 'lg-card ask-card', style: { marginBottom: '14px' } }, h('div', { class: 'grow' }, h('b', {}, title), h('div', { class: 'small muted' }, text)), buttons);
-    if (dec && !started) return card(`${next} is close. Set it up now?`, `A new word and new goals. ${y} stays as it is.`, d.goals.some((g) => !g.done_at) ? h('button', { class: 'btn small', type: 'button', onclick: carry(next) }, 'Take my open goals along') : null, h('button', { class: 'btn small primary', type: 'button', onclick: act(async () => { await life.startYear(next); location.hash = `#/life/year?y=${next}`; }) }, `Set up ${next}`));
+    if (d.season && !d.season.done) { const n = d.season.year; return card(n === y ? `Set up ${n}?` : `${n} is close. Set it up now?`, `Your word, which goals come along, and the first steps. ${n - 1} stays as it is.`, h('a', { class: 'btn small primary', href: '#/life/new-year' }, `Set up ${n}`)); }
     if (d.carry.length && d.goals.length < 5 && (d.today.startsWith(`${y}-01`) || d.today.startsWith(`${y - 1}-12`))) return card(`${plural(d.carry.length, 'goal')} from ${y - 1} still open`, `${d.carry.join(', ')}. Copied with the steps still open; ${y - 1} stays as it is.`, h('button', { class: 'btn small primary', type: 'button', onclick: carry(y) }, 'Take them along'));
     return null;
   }
