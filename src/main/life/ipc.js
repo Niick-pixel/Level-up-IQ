@@ -115,6 +115,11 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   on('archiveHabit', (i, yes) => day.archiveHabit(id(i), yes !== false));
   on('habit', (i, d, yes, how) => day.setHabit(id(i), d, yes === true, how === 'small'));
   read('habitPage', (i) => day.habitPage(id(i)));
+  read('daysOff', () => day.daysOff());
+  on('addDaysOff', (a, b, why) => day.addDaysOff(a, b, why));
+  on('dropDaysOff', (a, b) => day.dropDaysOff(a, b));
+  on('putBackDaysOff', (xs) => day.putBackDaysOff(xs));
+  on('letGo', (d) => space.letGo(d));
   on('smaller', (x) => space.smaller(obj(x)));
   const { projects, dates, reviews } = space || {};
   read('projects', () => ({ today: day.today(), goals: day.year(Number(day.today().slice(0, 4))).goals, projects: projects.list(day.today()) }));

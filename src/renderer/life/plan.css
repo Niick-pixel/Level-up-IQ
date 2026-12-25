@@ -101,3 +101,8 @@ a.lg-card.project-card { height: 100%; display: flex; flex-direction: column; ga
 .plan-card > input { width: 100%; font-weight: 600; } .plan-card .when { display: grid; grid-template-columns: 1.35fr 1fr; gap: 6px; } .plan-card .when select { grid-column: 1 / -1; } .plan-card .row { gap: 6px; flex-wrap: nowrap; } .plan-card .primary { margin-left: auto; }
 @media (forced-colors: active) { .plan-card { border: 1px solid CanvasText; } } @media (max-width: 1240px) { .wk-type .chip:last-child { display: none; } }
 /* arranging needs the room */ .home:has(.tiles.editing) > .asks { display: none; }
+
+/* 2.11: days off, and filling in a day */
+.heat i.off:not(.ahead) { background: none; outline: 1.5px dashed color-mix(in srgb, var(--text) 42%, transparent); outline-offset: -1.5px; }
+.wk-off { display: block; width: calc(100% - 6px); margin: 0 3px 3px; padding: 2px 6px; border: 1.5px dashed color-mix(in srgb, var(--text) 42%, transparent); border-radius: 7px; background: none; color: var(--text); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fill-day header { flex-wrap: nowrap; margin-bottom: 10px; } .fill-day header h2 { margin: 0; text-align: center; } .fill-day .water { margin-top: 12px; flex-wrap: nowrap; } .fill-day .items.scroll { max-height: 176px; } .fill-day label.item { cursor: pointer; }

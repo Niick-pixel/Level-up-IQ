@@ -127,7 +127,7 @@ class LifeSpace {
     const nums = this.day.metrics(week[0], day);
     return {
       date: day, me: this.me(), goals: this.day.goals(), layout: this.layout(), tiles: TILES,
-      share: things.length ? things.filter(Boolean).length / things.length : null, things: things.length, offer: this.offer(),
+      share: things.length ? things.filter(Boolean).length / things.length : null, things: things.length, offer: this.offer(), off: this.day.offOn(day), forgotten: this.#forgotten(day),
       next: plans.find((p) => !p.doneAt && p.time && p.time >= hm) || null,
       plans, sent, top, left: this.plans.between(addDays(day, -7), addDays(day, -1)).filter((p) => !p.doneAt && !p.repeats), list: list.filter((x) => !x.sent_to),
       stuck: [...list.filter((x) => x.postponed >= 3 && !x.done_at).map((x) => ({ kind: 'list', id: x.id, title: x.text, n: x.postponed })), ...plans.filter((p) => p.postponed >= 3 && !p.doneAt).map((p) => ({ kind: 'plan', id: p.id, date: p.date, title: p.title, n: p.postponed }))],
@@ -183,15 +183,15 @@ class LifeSpace {
     const doses = this.meds ? days.flatMap((d) => this.meds.day(d).map((x) => ({ date: d, time: x.local?.slice(11) || null, name: x.name, state: x.answer?.type || (x.at <= this.now() ? 'open' : 'later'), late: x.answer?.type === 'taken' && !x.asNeeded ? Math.max(0, Math.round((x.answer.takenAt - x.at) / 60000)) : null, asNeeded: Boolean(x.asNeeded), due: x.at <= this.now() }))) : [];
     const nums = this.day.metrics(start, end); const of = (k) => nums.filter((n) => n.kind === k).map((n) => n.value); const sum = (xs) => xs.reduce((a, b) => a + b, 0);
     const past = days.filter((d) => d <= today);
-    let due = 0; let did = 0;
+    let due = 0; let did = 0; const off = this.day.off(); const short = days.some((d) => off.has(d));
     for (const h of this.life.db.prepare('SELECT * FROM habits WHERE archived_at IS NULL').all()) {
       const rule = JSON.parse(h.rule_json); const from = keyOf(new Date(h.created_at));
       const done = new Set(this.life.db.prepare('SELECT date FROM habit_log WHERE habit_id = ? AND date BETWEEN ? AND ?').all(h.id, start, end).map((r) => r.date));
-      if (rule.freq === 'times') { if (past.length && from <= end) { due += rule.times; did += Math.min(rule.times, done.size); } } else { const on = past.filter((d) => occursOn(rule, from < start ? from : start, d) && (d >= from || done.has(d))); due += on.length; did += on.filter((d) => done.has(d)).length; }
+      if (rule.freq === 'times') { if (past.length && from <= end) { const n = Math.min(rule.times, done.size); due += short ? n : rule.times; did += n; } } else { const on = past.filter((d) => occursOn(rule, from < start ? from : start, d) && (done.has(d) || (d >= from && !off.has(d)))); due += on.length; did += on.filter((d) => done.has(d)).length; }
     }
     const must = doses.filter((d) => !d.asNeeded && d.due);
     return {
-      days, today, plans, doses, me: this.me(), events: this.events(start, end), dates: this.dates.between(start, end), three: this.reviews.three(start), byPlan: this.projects.byPlan(),
+      days, today, plans, doses, me: this.me(), events: this.events(start, end), dates: this.dates.between(start, end), off: Object.fromEntries(days.filter((d) => off.has(d)).map((d) => [d, this.day.offOn(d)])), three: this.reviews.three(start), byPlan: this.projects.byPlan(),
       load: Object.fromEntries(days.filter((d) => d >= today).map((d) => { const l = this.load(d); const open = plans.filter((p) => p.on === d && !p.doneAt).map((p) => ({ title: p.title, min: p.durationMin })); return [d, dayLoad({ items: open, ...l })]; })),
       numbers: {
         plans: [plans.filter((p) => p.doneAt).length, plans.filter((p) => p.on <= today).length], habits: [did, due], sleep: of('sleep_min').length ? sum(of('sleep_min')) / of('sleep_min').length : null, move: sum(of('move_min')), water: of('water').length ? sum(of('water')) / of('water').length : null,
@@ -230,10 +230,20 @@ class LifeSpace {
     this.touch();
   }
 
-  /** One day in short, for the heatmap. */
+  /** Yesterday, when nothing at all was noted although you usually do. */
+  #forgotten(today) {
+    const y = addDays(today, -1); if (this.life.getSetting('letGo', null) === y || this.day.offOn(y)) return null;
+    const some = (a, b) => ['metrics', 'habit_log', 'daily_line', 'plan_done'].some((t) => this.life.db.prepare(`SELECT 1 FROM ${t} WHERE date BETWEEN ? AND ? LIMIT 1`).get(a, b));
+    return some(y, y) || !some(addDays(y, -14), addDays(y, -1)) ? null : y;
+  }
+
+  /** "It's fine as it is": don't ask about this day again. */
+  letGo(d) { this.life.setSetting('letGo', str(d, 10)); this.touch(); }
+
+  /** One day in short, for the heatmap, and everything needed to fill it in afterwards. */
   dayView(d) {
-    const metric = (k) => this.day.metric(d, k);
-    return { date: d, plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), list: this.life.db.prepare('SELECT text FROM list_items WHERE done_at >= ? AND done_at < ? ORDER BY done_at').all(momentOf(d, '00:00'), momentOf(addDays(d, 1), '00:00')).map((r) => r.text), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
+    const metric = (k) => this.day.metric(d, k); const today = this.day.today();
+    return { date: d, today, off: this.day.offOn(d), goals: this.day.goals(), mood: metric('mood'), energy: metric('energy'), habitList: this.day.habits(d).filter((x) => x.done || (d >= x.since && (x.due || this.day.offOn(d)))), plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), list: this.life.db.prepare('SELECT text FROM list_items WHERE done_at >= ? AND done_at < ? ORDER BY done_at').all(momentOf(d, '00:00'), momentOf(addDays(d, 1), '00:00')).map((r) => r.text), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
   }
 
   // --- Me and search
@@ -241,11 +251,11 @@ class LifeSpace {
   /** Every noted number by day, plus the share of habits done. Medicine is left out on purpose. */
   trends(days = 90) {
     const to = this.day.today(); const n = Math.min(400, Math.max(7, Math.round(Number(days)) || 90)); const from = addDays(to, 1 - n);
-    const out = {}; const at = (d) => (out[d] ||= {});
+    const out = {}; const at = (d) => (out[d] ||= {}); const off = this.day.off();
     for (const r of this.day.metrics(from, to)) at(r.date)[r.kind] = r.value;
     const habits = this.life.db.prepare('SELECT * FROM habits WHERE archived_at IS NULL').all().map((h) => ({ rule: JSON.parse(h.rule_json), start: keyOf(new Date(h.created_at)), done: new Set(this.life.db.prepare('SELECT date FROM habit_log WHERE habit_id = ? AND date BETWEEN ? AND ?').all(h.id, from, to).map((r) => r.date)) })).filter((h) => h.rule.freq !== 'times');
     for (let d = from; d <= to; d = addDays(d, 1)) {
-      const due = habits.filter((h) => h.done.has(d) || (d >= h.start && occursOn(h.rule, h.start, d)));
+      const due = habits.filter((h) => h.done.has(d) || (!off.has(d) && d >= h.start && occursOn(h.rule, h.start, d)));
       if (due.length && (d < to || due.every((h) => h.done.has(d)))) at(d).habits = due.filter((h) => h.done.has(d)).length / due.length; // today isn't over
     }
     return { from, to, days: out, goals: this.day.goals() };
@@ -445,11 +455,12 @@ class LifeSpace {
     const from = addDays(this.day.today(), -2); const to = addDays(from, 10);
     const armed = this.life.getSetting('armed', {});
     const groups = new Map(); const names = new Map(); const done = new Set();
+    const off = Object.fromEntries(this.life.db.prepare('SELECT date, created_at FROM days_off').all().map((r) => [r.date, r.created_at])); // one that already rang keeps ringing until it's answered
     const add = (id, name, key, at, local, isDone) => { names.set(id, name); if (!groups.has(id)) groups.set(id, []); groups.get(id).push({ key, at, local }); if (isDone) done.add(key); };
     for (const p of this.plans.between(from, to)) if (p.annoy === 'never' && p.time) add(`plan:${p.id}`, p.title, `plan:${p.id}|${p.date}|${p.time}`, momentOf(p.on, p.time), `${p.on} ${p.time}`, p.doneAt);
     for (const h of this.life.db.prepare("SELECT * FROM habits WHERE annoy = 'never' AND archived_at IS NULL AND remind_at IS NOT NULL").all()) {
       const rule = cleanRule(JSON.parse(h.rule_json)); const start = keyOf(new Date(h.created_at));
-      for (let d = from; d <= to; d = addDays(d, 1)) if (rule?.freq === 'times' ? d >= start : occursOn(rule, start, d)) add(`habit:${h.id}`, h.name, `habit:${h.id}|${d}|${h.remind_at}`, momentOf(d, h.remind_at), `${d} ${h.remind_at}`, Boolean(this.life.db.prepare('SELECT 1 FROM habit_log WHERE habit_id = ? AND date = ?').get(h.id, d)));
+      for (let d = from; d <= to; d = addDays(d, 1)) if ((rule?.freq === 'times' ? d >= start : occursOn(rule, start, d)) && !(off[d] < momentOf(d, h.remind_at))) add(`habit:${h.id}`, h.name, `habit:${h.id}|${d}|${h.remind_at}`, momentOf(d, h.remind_at), `${d} ${h.remind_at}`, Boolean(this.life.db.prepare('SELECT 1 FROM habit_log WHERE habit_id = ? AND date = ?').get(h.id, d)));
     }
     const me = this.me();
     if (me.bedLevel === 'never') for (let d = from; d <= to; d = addDays(d, 1)) { let t = momentOf(d, me.bed); if (new Date(t).getHours() < 12) t = momentOf(addDays(d, 1), me.bed); add('bed:', 'Bedtime', `bed:|${d}|${me.bed}`, t, `${keyOf(new Date(t))} ${me.bed}`, this.life.getSetting('inBed', null) === d); }

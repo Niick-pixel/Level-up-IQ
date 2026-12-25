@@ -93,3 +93,39 @@ test('setting up the new year: once, as copies, and one undo takes all of it bac
   assert.throws(() => s.newYear.save({ goals: Array.from({ length: 5 }, (_, i) => ({ title: `G${i}` })) }), /Five/); assert.equal(everything(), before, 'nothing half saved');
   s.clock.t = new Date(2027, 1, 1, 9).getTime(); assert.equal(s.newYear.offer(), null); assert.throws(() => s.newYear.save({}), /January/);
 });
+
+test('days off: runs wait, percentages leave them out, and it can be taken back', (t) => {
+  const s = space(t, new Date(2026, 5, 1, 7).getTime()); const D = (d) => `2026-06-${String(d).padStart(2, '0')}`; // Monday
+  const h = s.day.addHabit({ name: 'Stretch' }); const h3 = s.day.addHabit({ name: 'Run', rule: { freq: 'times', times: 3 } });
+  for (const d of [1, 2, 3, 6, 7, 8, 9]) s.day.setHabit(h, D(d), true);
+  for (const d of [1, 2, 3, 15, 16, 17]) s.day.setHabit(h3, D(d), true); // the week of the 8th is missed
+  s.clock.t = new Date(2026, 5, 9, 20).getTime(); const run = (id = h) => s.day.habits().find((x) => x.id === id).run.n;
+  assert.equal(run(), 4);
+  const { days, added } = s.day.addDaysOff(D(4), D(5), 'Ill'); s.touch(); assert.equal(days, 2);
+  assert.equal(run(), 7); assert.equal(s.day.habitPage(h).stats.best, 7); assert.equal(s.day.habitPage(h).stats.share, 1);
+  assert.deepEqual(s.day.daysOff(), [{ from: D(4), to: D(5), why: 'Ill', days: 2 }]);
+  assert.deepEqual(s.week(D(1)).numbers.habits, [8, 8]); assert.equal(s.week(D(1)).off[D(4)].why, 'Ill'); assert.equal(s.trends(30).days[D(4)]?.habits, undefined);
+  const again = s.day.addDaysOff(D(5), D(6), ''); assert.deepEqual(again.added.map((x) => x.date), [D(6)]); s.day.putBackDaysOff(again.added);
+  s.day.setHabit(h, D(4), true); assert.equal(run(), 8); s.day.setHabit(h, D(4), false); // doing it anyway counts
+  s.day.putBackDaysOff(added); assert.equal(run(), 4); assert.deepEqual(s.day.daysOff(), []);
+  s.clock.t = new Date(2026, 5, 17, 20).getTime(); assert.equal(run(h3), 1); s.day.addDaysOff(D(10), D(10), 'Rest'); assert.equal(run(h3), 2);
+  s.day.addDaysOff(D(17), D(17)); assert.equal(s.day.habits().find((x) => x.id === h).due, false); assert.equal(s.today().off.why, '');
+  assert.throws(() => s.day.addDaysOff(D(5), D(4)), /before/); assert.throws(() => s.day.addDaysOff('x', D(4)), /date/);
+});
+
+test('a forgotten yesterday is asked about once, and can be filled in', (t) => {
+  const s = space(t, new Date(2026, 5, 1, 7).getTime()); const D = (d) => `2026-06-${String(d).padStart(2, '0')}`;
+  assert.equal(s.today().forgotten, null); // someone new
+  const h = s.day.addHabit({ name: 'Stretch' }); s.day.setMetric(D(1), 'water', 4); s.clock.t = new Date(2026, 5, 3, 9).getTime(); s.touch();
+  assert.equal(s.today().forgotten, D(2));
+  assert.deepEqual(s.dayView(D(2)).habitList.map((x) => x.name), ['Stretch']); assert.deepEqual(s.dayView('2026-05-20').habitList, []);
+  s.letGo(D(2)); assert.equal(s.today().forgotten, null); s.life.setSetting('letGo', null);
+  s.day.setHabit(h, D(2), true); assert.equal(s.today().forgotten, null); assert.equal(s.dayView(D(2)).habitList[0].done, true);
+});
+
+test('a habit alarm that rang before the day off keeps ringing; the next one doesn’t come', (t) => {
+  const s = space(t, new Date(2026, 5, 1, 7).getTime()); s.addHabit({ name: 'Stretch', annoy: 'never', remindAt: '08:00' }); const D = (d) => `2026-06-${String(d).padStart(2, '0')}`;
+  const keys = () => JSON.stringify(s.joinAlarm({ schedules: () => [] }).schedules()); s.clock.t = new Date(2026, 5, 2, 9).getTime(); s.touch();
+  const before = keys(); s.day.addDaysOff(D(2), D(3)); s.touch(); const after = keys();
+  assert.ok(before.includes(D(3))); assert.ok(after.includes(D(2))); assert.ok(!after.includes(`|${D(3)}|`)); assert.ok(after.includes(D(4)));
+});

@@ -6,6 +6,7 @@ import { ring, checkCircle, iconButton, segmented, dots, sheet } from '../ui/kit
 import { icon } from '../ui/icons.js';
 import { waterGlass } from '../ui/water.js';
 import { medStrip } from './med-strip.js';
+import { daysOff, offText } from './off.js';
 import { act, planForm, habitForm, sortSheet, undoToast, nice, howLong, loadText } from './forms.js';
 import { inDays } from './dates.js';
 import { dayLoad, estimate } from '../../shared/realistic.js';
@@ -140,11 +141,11 @@ const TILES = {
   },
 
   habits: {
-    icon: 'repeat', fact: (d) => count(d.habits.filter((x) => (x.rule.freq === 'times' ? x.done : x.due)).map((x) => x.done), ' today'),
-    part: (d) => [d.habits, d.date, d.mood, d.energy, new Date().getHours() >= 20],
-    actions: (d) => iconButton('plus', 'New habit', () => habitForm(null, d.date)),
+    icon: 'repeat', fact: (d) => count(d.habits.filter((x) => (x.rule.freq === 'times' ? x.done : x.due)).map((x) => x.done), ' today') || (d.off ? offText(d.off) : ''),
+    part: (d) => [d.habits, d.off, d.date, d.mood, d.energy, new Date().getHours() >= 20],
+    actions: (d) => [iconButton('pause', 'Days off', act(() => daysOff(d.date))), iconButton('plus', 'New habit', () => habitForm(null, d.date))],
     draw: (d) => (d.habits.length ? h('div', { class: 'items' }, d.habits.toSorted((a, b) => b.due - a.due).map((x) => h('div', { class: `item habit ${x.done ? 'did' : ''} ${x.due ? '' : 'rest'}` }, checkCircle(`${x.name}, done today`, x.done, act((on) => life.habit(x.id, d.date, on))),
-      h('a', { class: 'name', href: `#/life/habit/${x.id}` }, x.name, h('span', { class: 'label' }, x.didSmall ? `Smaller version: ${x.small}` : x.rule.freq === 'times' ? `${x.week} of ${x.rule.times} this week` : x.due ? (x.run.n ? `${plural(x.run.n, x.run.unit)} in a row` : 'Today') : 'Not today')), x.small && !x.done && x.due && hardDay(d, x) ? h('button', { class: 'chip', type: 'button', title: `Counts too: ${x.small}`, onclick: act(() => life.habit(x.id, d.date, true, 'small')) }, x.small) : null, levelMark(x), dots(x.last7, `${x.last7.filter(Boolean).length} of the last 7 days`)))) : none('Something small you want to do often.')),
+      h('a', { class: 'name', href: `#/life/habit/${x.id}` }, x.name, h('span', { class: 'label' }, x.didSmall ? `Smaller version: ${x.small}` : x.rule.freq === 'times' ? `${x.week} of ${x.rule.times} this week` : x.due ? (x.run.n ? `${plural(x.run.n, x.run.unit)} in a row` : 'Today') : d.off ? (x.run.n ? `Day off. ${plural(x.run.n, x.run.unit)} in a row wait` : 'Day off') : 'Not today')), x.small && !x.done && x.due && hardDay(d, x) ? h('button', { class: 'chip', type: 'button', title: `Counts too: ${x.small}`, onclick: act(() => life.habit(x.id, d.date, true, 'small')) }, x.small) : null, levelMark(x), dots(x.last7, `${x.last7.filter(Boolean).length} of the last 7 days`)))) : none('Something small you want to do often.')),
   },
 
   list: {
@@ -257,6 +258,7 @@ export function asks(d) {
   const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else if (kind === 'date') await life.dateSeen(a); else if (kind === 'review') location.hash = `#/life/review?week=${a}`; else await closeOut(); });
   const word = { plan: 'Done', habit: 'Done', water: 'Drank one', bed: 'Good night', close: 'Plan it', date: 'Got it', review: 'Start' };
   return [d.nags.map((n) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, word[n.done[0]]), n.done[0] === 'date' ? null : n.done[0] === 'review' ? small('Not this week', () => life.skipReview(n.done[1])) : small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
+    d.forgotten ? h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, 'Nothing was noted yesterday.'), h('div', { class: 'small muted' }, 'Sleep, water, habits, a line: fill it in, or leave it.')), small('It’s fine', () => life.letGo(d.forgotten)), h('button', { class: 'btn small primary', type: 'button', onclick: act(async () => (await import('./day.js')).fillDay(d.forgotten)) }, 'Fill it in')) : [],
     d.stuck.map((s) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, s.title), h('div', { class: 'small muted' }, `Put off ${plural(s.n, 'time')}. What do you really want to do with it?`)),
       small('Make it smaller', () => makeSmaller(s)),
       small('Give it a day', async () => { if (s.kind === 'plan') { const p = d.plans.find((x) => x.id === s.id); if (p && await planForm(p)) await life.editPlan(s.id, s.date, { fresh: true }, 'all'); } else if (await planForm({ date: d.date, title: s.title })) await life.removeItem(s.id); }),
@@ -303,7 +305,7 @@ export function renderToday(view) {
     d = next;
     const dense = d.layout.find((t) => t.id === 'hero')?.w < 20; page.classList.toggle('dense', dense);
     // with everything on one screen, what wants an answer goes on top of the plan and takes no room from the rest
-    const inPlan = dense && d.layout.some((t) => t.id === 'plan') && !doses({ w: 6, h: 3 }).lead; page.classList.toggle('packed', inPlan); const a = JSON.stringify([d.nags, d.stuck, d.offer, inPlan]);
+    const inPlan = dense && d.layout.some((t) => t.id === 'plan') && !doses({ w: 6, h: 3 }).lead; page.classList.toggle('packed', inPlan); const a = JSON.stringify([d.nags, d.forgotten, d.stuck, d.offer, inPlan]);
     if (a !== asked) { asked = a; fill(nags, asks(d).flat()); if (inPlan) nags.querySelectorAll('.lg-card').forEach((x) => x.classList.replace('lg-card', 'lg-inset')); fill(offer, everything(d)); }
     board.update(d, d.layout);
     const slab = inPlan ? board.el.querySelector('[data-tile="plan"]') : null; if (slab) { if (nags.parentElement !== slab) slab.querySelector(':scope > .body').before(nags); } else if (nags.parentElement !== page) board.el.before(nags);

@@ -119,13 +119,40 @@ class Day {
     else this.#q('DELETE FROM habit_log WHERE habit_id = ? AND date = ?').run(id, day);
   }
 
+  // --- days off
+
+  /** The days off as a Set of dates. */
+  off() { return new Set(this.#q('SELECT date FROM days_off').all().map((r) => r.date)); }
+
+  offOn(day) { const r = this.#q('SELECT why FROM days_off WHERE date = ?').get(day); return r ? { why: r.why } : null; }
+
+  /** Days in a row with the same reason are one entry, newest first. */
+  daysOff() {
+    const out = [];
+    for (const r of this.#q('SELECT * FROM days_off ORDER BY date').all()) { const l = out.at(-1); if (l && l.why === r.why && addDays(l.to, 1) === r.date) { l.to = r.date; l.days++; } else out.push({ from: r.date, to: r.date, why: r.why, days: 1 }); }
+    return out.reverse();
+  }
+
+  /** Returns which days weren't off before (or had another reason), so exactly that can be taken back. */
+  addDaysOff(from, to, why = '') {
+    date(from); date(to); if (to < from) throw new Error('The last day is before the first.'); if (addDays(from, 365) < to) throw new Error('A year at a time is the limit.');
+    const w = text(why, 60); const added = []; let days = 0;
+    this.life.tx(() => { for (let d = from; d <= to; d = addDays(d, 1)) { days++; const had = this.offOn(d); if (had && (!w || had.why === w)) continue; added.push({ date: d, was: had ? had.why : null }); this.#q('INSERT INTO days_off VALUES (?, ?, ?) ON CONFLICT(date) DO UPDATE SET why = excluded.why').run(d, w, this.now()); } });
+    return { days, added };
+  }
+
+  putBackDaysOff(added) { this.life.tx(() => { for (const x of (Array.isArray(added) ? added : []).slice(0, 400)) { date(x?.date); if (typeof x.was === 'string') this.#q('UPDATE days_off SET why = ? WHERE date = ?').run(text(x.was, 60), x.date); else this.#q('DELETE FROM days_off WHERE date = ?').run(x.date); } }); }
+
+  dropDaysOff(from, to) { return Number(this.#q('DELETE FROM days_off WHERE date BETWEEN ? AND ?').run(date(from), date(to)).changes); }
+
   habits(day = this.today()) {
+    const off = this.off();
     return this.#q('SELECT * FROM habits WHERE archived_at IS NULL ORDER BY position').all().map((r) => {
       const rule = JSON.parse(r.rule_json);
       const done = new Set(this.#q('SELECT date FROM habit_log WHERE habit_id = ?').all(r.id).map((x) => x.date));
       const start = [keyOf(new Date(r.created_at)), ...done].sort()[0];
       const week = [...Array(7)].map((_, i) => addDays(weekStart(day), i)).filter((d) => done.has(d)).length;
-      return { id: r.id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, didSmall: Boolean(r.small && this.#q('SELECT 1 FROM habit_small WHERE habit_id = ? AND date = ?').get(r.id, day)), done: done.has(day), due: isDue(rule, start, day), week, last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day) };
+      return { id: r.id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, didSmall: Boolean(r.small && this.#q('SELECT 1 FROM habit_small WHERE habit_id = ? AND date = ?').get(r.id, day)), done: done.has(day), due: isDue(rule, start, day) && !off.has(day), since: start, week, last7: [...Array(7)].map((_, i) => done.has(addDays(day, i - 6))), run: runOf(rule, start, done, day, off) };
     });
   }
 
@@ -133,8 +160,8 @@ class Day {
   habitPage(id, today = this.today()) {
     const r = this.#q('SELECT * FROM habits WHERE id = ?').get(id); if (!r) throw new Error('That habit isn’t here any more.');
     const rule = JSON.parse(r.rule_json); const done = this.#q('SELECT date FROM habit_log WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date); const small = this.#q('SELECT date FROM habit_small WHERE habit_id = ? ORDER BY date').all(id).map((x) => x.date);
-    const start = [keyOf(new Date(r.created_at)), ...done].sort()[0]; const set = new Set(done);
-    return { id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, archived: Boolean(r.archived_at), today, start, days: done, smallDays: small, done: set.has(today), due: isDue(rule, start, today), run: runOf(rule, start, set, today), stats: habitStats({ rule, start, done, small, today }) };
+    const start = [keyOf(new Date(r.created_at)), ...done].sort()[0]; const set = new Set(done); const off = this.off();
+    return { id, name: r.name, rule, annoy: r.annoy, gymMinutes: r.gym_minutes, remindAt: r.remind_at, small: r.small, archived: Boolean(r.archived_at), today, start, days: done, smallDays: small, done: set.has(today), due: isDue(rule, start, today) && !off.has(today), offDays: [...off], run: runOf(rule, start, set, today, off), stats: habitStats({ rule, start, done, small, today, off: [...off] }) };
   }
 
   /** The optional link with Gym: habits you asked to be ticked after N minutes of training. */
@@ -252,19 +279,20 @@ class Day {
 
 const isDue = (rule, start, day) => rule.freq === 'times' || occursOn(rule, start, day);
 
-/** How long it's been going: days it was due, or weeks for "N times a week". Today still open doesn't break it. */
-function runOf(rule, start, done, day) {
+/** How long it's been going: days it was due, or weeks for "N times a week". Today still open doesn't break it, and neither does a day off. */
+function runOf(rule, start, done, day, off = new Set()) {
   let n = 0;
   if (rule.freq === 'times') {
     const met = (w) => [...Array(7)].filter((_, i) => done.has(addDays(w, i))).length >= rule.times;
     let w = weekStart(day);
     if (met(w)) n++;
-    for (w = addDays(w, -7); w >= addDays(start, -7) && met(w); w = addDays(w, -7)) n++;
+    const rest = (x) => [...Array(7)].some((_, i) => off.has(addDays(x, i))); // a short week waits: it doesn't count and doesn't break anything
+    for (w = addDays(w, -7); w >= addDays(start, -7) && (met(w) || rest(w)); w = addDays(w, -7)) if (met(w)) n++;
     return { n, unit: 'week' };
   }
   for (let d = day; d >= start; d = addDays(d, -1)) {
     if (done.has(d)) n++; // an extra day counts too
-    else if (occursOn(rule, start, d) && d !== day) break;
+    else if (occursOn(rule, start, d) && d !== day && !off.has(d)) break;
   }
   return { n, unit: 'day' };
 }
