@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.0: beyond the plan
+
+**Days off.** Ill, on holiday or resting: say so, for a day or a whole stretch, also afterwards. No habit is due on a day off. Your run waits, the day leaves the percentages, and what you do anyway still counts. You'll find it on the Habits tile, on every habit's page and in the week. Medicine and plans go on as usual.
+
+**Fill in a day you forgot.** Sleep, mood, energy, water, habits and the day's line, for yesterday or any day before. Open a day in the calendar or the year and choose *Fill it in*, or answer Today when it says nothing was noted yesterday. *It's fine* is an answer too.
+
+**The tray does more.** Right-click Forty's icon to add something, open Today, start a focus session or note a glass of water.
+
 ## 2.10.0: a week you type into
 
 **Type a plan and watch it fly to its day.** Above the week there's a line: *pickleball fri 12pm*, *yoga every tue 7am*. The day it lands on lights up, and a message says the day and time, with Undo. If it's in another week, *Show it* takes you there.

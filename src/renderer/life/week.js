@@ -5,6 +5,7 @@ import { iconButton } from '../ui/kit.js';
 import { toolbar } from '../ui/board.js';
 import { icon } from '../ui/icons.js';
 import { act, planForm, askScope, undoToast, howLong, nice, loadText, sortSheet } from './forms.js';
+import { daysOff, offText } from './off.js';
 import { planCard, closePlanCard } from './plan-card.js';
 import { motion } from '../ui/motion.js';
 import { datesSheet, dateForm, kindIcon } from './dates.js';
@@ -156,7 +157,7 @@ export function renderWeek(view, params, tabs = null) {
   function paint() {
     const [a, b] = [w.days[0], w.days[6]].map((d) => new Date(`${d}T12:00`)); const mon = (d) => d.toLocaleDateString('en', { month: 'long' });
     title.textContent = a.getMonth() === b.getMonth() ? `${a.getDate()} to ${b.getDate()} ${mon(b)}` : `${a.getDate()} ${mon(a)} to ${b.getDate()} ${mon(b)}`;
-    fill(heads, h('span', {}), w.days.map((d) => { const x = new Date(`${d}T12:00`); return h('div', { class: d === w.today ? 'today' : '' }, h('div', { class: 'wk-date' }, h('span', { class: 'label' }, x.toLocaleDateString('en', { weekday: 'short' })), h('span', { class: 'figure' }, String(x.getDate())), iconButton('plus', `New plan on ${nice(d)}`, () => planForm({ date: d }), { class: 'icon-btn mini' })), loadMark(w.load[d]),
+    fill(heads, h('span', {}), w.days.map((d) => { const x = new Date(`${d}T12:00`); return h('div', { class: d === w.today ? 'today' : '' }, h('div', { class: 'wk-date' }, h('span', { class: 'label' }, x.toLocaleDateString('en', { weekday: 'short' })), h('span', { class: 'figure' }, String(x.getDate())), iconButton('plus', `New plan on ${nice(d)}`, () => planForm({ date: d }), { class: 'icon-btn mini' })), w.off[d] ? h('button', { class: 'wk-off label', type: 'button', onclick: act(() => daysOff(w.today, d)) }, offText(w.off[d])) : null, loadMark(w.load[d]),
       (w.dates[d] || []).map((y) => h('button', { class: 'wk-any date', type: 'button', title: y.title, onclick: act(async () => { const all = await life.dates(); const one = all.find((z) => z.id === y.id); if (one) await dateForm(one); }) }, icon(kindIcon(y.kind)), y.title)), allDay(w.events.filter((e) => e.date === d && e.allDay)),
       w.plans.filter((p) => p.on === d && !p.time).map((p) => h('button', { class: `wk-any ${p.doneAt ? 'done' : ''}`, type: 'button', title: `${p.title}. Drag it onto an hour to give it a time.`, 'data-key': keyFor(p), onclick: (e) => { if (!e.currentTarget.dataset.dragged) edit(p, e.currentTarget); }, onpointerdown: (e) => dragAny(p, e.currentTarget, e) }, p.title))); }));
     fill(cols, w.days.map((d) => h('div', { class: `wk-day ${d === w.today ? 'today' : ''}`, 'data-day': d, onclick: (e) => { if (e.target !== e.currentTarget) return; create(d, Math.max(0, Math.min(1410, Math.floor(((e.clientY - e.currentTarget.getBoundingClientRect().top) / HOUR) * 2) * 30))); } },

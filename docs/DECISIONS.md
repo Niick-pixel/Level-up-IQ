@@ -212,3 +212,13 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **The panel next to a plan isn't a dialog**, so it's the one exception to "every dialog via `sheet()`". The week stays usable behind it. It's solid, because glass never lies on glass. Clicking elsewhere keeps what you changed (with Undo); Escape doesn't.
 - **A typed plan without a day is for today.** The message says so.
 - **Examples fill the line, they save nothing.**
+
+## 2.11: days off, a forgotten day, the tray
+
+- **A day off is for every habit**, not one by one. When you're ill, you're ill.
+- **It holds the run, it doesn't lengthen it.** For "three times a week", a week with a day off neither counts nor breaks anything, unless you did all three.
+- **A habit alarm that already rang keeps ringing** when you declare the day off afterwards. It ends when you answer it. Later ones that day don't ring. Medicine isn't touched at all.
+- **Doses can't be filled in here.** They have their own history in Meds, with the time you took them.
+- **Today asks about yesterday only if** nothing at all was noted and you noted something in the two weeks before. One *It's fine* and it's quiet.
+- **No doses in the tray.** An answer to a medicine needs its name and time in front of you.
+- **Migration 005** adds one table, `days_off`. A full copy of the data is made first, as always.

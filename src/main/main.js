@@ -237,10 +237,23 @@ function applyTheme(themeName) {
 // ---------------------------------------------------------------------------
 // Optional extras (all off by default: Focus Point owns the tray and interruptions)
 
+/** A glass from the tray: saved, and said, because you don't see the page. */
+function drankOne() {
+  const day = space.day.today(); space.day.addMetric(day, 'water', 1); space.touch(); alarms?.check();
+  notify({ title: `${space.day.metric(day, 'water')} of ${space.day.goals().water} glasses today`, body: 'Noted.', silent: true }, () => { showWindow(); broadcast('navigate', '#/life/today'); });
+}
+
 function trayMenu() {
-  const st = reminders?.status();
+  const st = reminders?.status(); const go = (to) => () => { showWindow(); broadcast('navigate', to); };
   return Menu.buildFromTemplate([
     { label: 'Open Forty', click: showWindow },
+    ...(space ? [ // no doses here: an answer to a medicine needs its name and its time in front of you
+      { label: 'Add something', click: () => capture?.toggle() },
+      { label: 'Today', click: go('#/life/today') },
+      { label: 'Start focus', click: go('#/life/focus') },
+      { label: 'Drank a glass of water', click: drankOne },
+      { type: 'separator' },
+    ] : []),
     { label: st?.due ? `Start the ${st.due.time} check-in` : 'Quick check-in', click: () => { showWindow(); broadcast('navigate', '#/checkin'); } },
     { label: 'Daily Mix', click: () => { showWindow(); broadcast('navigate', '#/mix'); } },
     { label: 'Review cards', click: () => { showWindow(); broadcast('navigate', '#/review'); } },
