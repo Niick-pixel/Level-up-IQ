@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.10.0: a week you type into
+
+**Type a plan and watch it fly to its day.** Above the week there's a line: *pickleball fri 12pm*, *yoga every tue 7am*. The day it lands on lights up, and a message says the day and time, with Undo. If it's in another week, *Show it* takes you there.
+
+- **A small panel next to the plan.** Click a plan to change its name, day, time or length, tick it or delete it. *More…* opens the full form. Escape changes nothing.
+- **Plans without a time can be dragged** from the top of the day onto an hour.
+- **Dragging is clearer:** the plan tilts a little, and the day it would land on lights up.
+- **The week opens around now**, also in the evening.
+- **Mind maps grow open** from the middle. Inside an idea, the others are one click away at the top. A plus next to an idea adds one under it, and an empty idea says *Open to start*.
+
+**Fixed**
+
+- Double-clicking an idea on the map did nothing. Now it opens, or lets you rename it when you're inside.
+- Two messages at the bottom no longer cover each other.
+
 ## 2.9.0: Today on one screen
 
 **Your whole day at once.** All fourteen tiles of Today fit on one screen: plan, medicine, habits, water, sleep, moving, reading, check-in, The List and the rest.

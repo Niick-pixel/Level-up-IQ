@@ -31,7 +31,7 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   read('today', () => ({ ...space.today(), dose: alarms.status().next, never: space.neverCount() }));
   read('parse', (t) => space.parse(t));
   read('dump', (t) => space.dump(t));
-  on('save', (items) => space.save(items));
+  on('save', (items) => { const r = space.save(items); return { ...r, undo: r.made.length === 1 && r.made[0][0] === 'plan' ? plans.last() : null }; });
   on('layout', (l) => space.setLayout(l));
   on('todayAll', (what) => space.todayAll(what));
   on('me', (p) => space.setMe(obj(p)));

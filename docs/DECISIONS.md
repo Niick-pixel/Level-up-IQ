@@ -205,3 +205,10 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **% done counts habits that are due.** "Three times a week" isn't due on a particular day, so it counts when it's done. Medicine stays out: it isn't an achievement.
 - **Numbers roll for 180 ms, medicine never does.**
 - Two old rules changed on purpose: seven tiles at first is now fourteen, and the date and medicine no longer always span the page.
+
+## 2.10: a week you type into
+
+- **Saved first, then the flight.** The plan is in the database before anything moves. With reduced motion it's simply there.
+- **The panel next to a plan isn't a dialog**, so it's the one exception to "every dialog via `sheet()`". The week stays usable behind it. It's solid, because glass never lies on glass. Clicking elsewhere keeps what you changed (with Undo); Escape doesn't.
+- **A typed plan without a day is for today.** The message says so.
+- **Examples fill the line, they save nothing.**
