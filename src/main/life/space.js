@@ -14,6 +14,7 @@ const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
 const { addDays, keyOf, isDate, cleanRule, occursOn, weekday, weekStart } = require('../../shared/recurrence.js');
+const { TODAY } = require('../../shared/look.js');
 const { learn, estimate, usualDay, timeLeft, dayLoad, minutesOf } = require('../../shared/realistic.js');
 
 const HOUR = 3600 * 1000;
@@ -22,7 +23,7 @@ const TILES = ['hero', 'meds', 'plan', 'dump', 'water', 'habits', 'list', 'sleep
 const FIRST = [['hero', 20, 0], ['meds', 20, 0], ['plan', 10, 14], ['dump', 5, 7], ['water', 5, 7], ['habits', 5, 7], ['list', 5, 7]];
 /** 2.0 had three sizes; since 2.2 a tile has a width (of 20) and a height in rows. */
 const OLD = { S: [5, 7], M: [7, 7], L: [10, 14] };
-const sized = (t) => { const [w, h] = OLD[t.size] || [5, 7]; const n = (v, d, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d); return ['hero', 'meds'].includes(t.id) ? { id: t.id, w: 20, h: 0 } : { id: t.id, w: n(t.w, w, 4, 20), h: n(t.h, h, 0, 40) }; };
+const sized = (t) => { const [w, h] = OLD[t.size] || [5, 7]; const n = (v, d, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d); return ['hero', 'meds'].includes(t.id) ? { id: t.id, w: n(t.w, 20, 5, 20), h: n(t.h, 0, 0, 40) } : { id: t.id, w: n(t.w, w, 4, 20), h: n(t.h, h, 0, 40) }; };
 const str = (v, n = 200) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 class LifeSpace {
@@ -81,10 +82,27 @@ class LifeSpace {
   // --- Today
 
   layout() {
-    const saved = this.life.getSetting('today', null);
-    const list = (Array.isArray(saved) ? saved : FIRST.map(([id, w, h]) => ({ id, w, h }))).filter((t) => TILES.includes(t.id));
+    const saved = this.life.getSetting('today', null); const start = this.#start();
+    const list = (Array.isArray(saved) ? saved : start === 'all' ? TODAY : FIRST.map(([id, w, h]) => ({ id, w, h }))).filter((t) => TILES.includes(t.id));
     if (!list.some((t) => t.id === 'meds')) list.splice(1, 0, { id: 'meds', w: 20, h: 0 }); // never hidden; empty without medicine
     return list.map(sized);
+  }
+
+  /** Who already used Today keeps their own until they say so. A new install starts with everything. */
+  #start() {
+    let s = this.life.getSetting('todayStart', null); if (s) return s;
+    s = Array.isArray(this.life.getSetting('today', null)) || ['plans', 'habits', 'list_items', 'metrics'].some((t) => this.life.db.prepare(`SELECT 1 FROM ${t} LIMIT 1`).get()) ? 'own' : 'all';
+    this.life.setSetting('todayStart', s); return s;
+  }
+
+  /** Whether Today should show the offer of everything on one screen: 'new', 'trying' or null. */
+  offer() { const o = this.life.getSetting('todayOffer', null); return this.#start() === 'all' ? null : !o ? 'new' : o.trying ? 'trying' : null; }
+
+  /** try: everything at once, yours is kept. keep, back: what you decided. no: not now. */
+  todayAll(what) {
+    const o = this.life.getSetting('todayOffer', null);
+    if (what === 'try') { this.life.setSetting('todayOffer', { trying: true, was: this.life.getSetting('today', null) }); this.life.setSetting('today', TODAY); } else if (what === 'back' && o && 'was' in o) { this.life.setSetting('today', o.was); this.life.setSetting('todayOffer', { trying: false }); } else if (what === 'keep' && o) this.life.setSetting('todayOffer', { ...o, trying: false }); else if (what === 'no') this.life.setSetting('todayOffer', { trying: false }); else throw new Error('There’s nothing to put back.');
+    this.touch(); return this.layout();
   }
 
   setLayout(list) {
@@ -101,21 +119,21 @@ class LifeSpace {
     const plans = this.plans.between(day, day);
     const list = this.day.list(day);
     const sent = list.filter((x) => x.sent_to === day);
-    const top = this.day.topThree(day);
-    const things = [...plans.map((p) => p.doneAt), ...sent.map((x) => x.done_at), ...top.filter((t) => t.text).map((t) => t.doneAt)];
+    const top = this.day.topThree(day); const habits = this.day.habits(day);
+    const things = [...plans.map((p) => p.doneAt), ...sent.map((x) => x.done_at), ...top.filter((t) => t.text).map((t) => t.doneAt), ...habits.filter((h) => (h.rule.freq === 'times' ? h.done : h.due)).map((h) => h.done)]; // “three times a week” counts on the days you do it
     const hm = `${String(new Date(now).getHours()).padStart(2, '0')}:${String(new Date(now).getMinutes()).padStart(2, '0')}`;
     const metric = (k) => this.day.metric(day, k);
     const week = [...Array(7)].map((_, i) => addDays(day, i - 6));
     const nums = this.day.metrics(week[0], day);
     return {
       date: day, me: this.me(), goals: this.day.goals(), layout: this.layout(), tiles: TILES,
-      share: things.length ? things.filter(Boolean).length / things.length : null, things: things.length,
+      share: things.length ? things.filter(Boolean).length / things.length : null, things: things.length, offer: this.offer(),
       next: plans.find((p) => !p.doneAt && p.time && p.time >= hm) || null,
       plans, sent, top, left: this.plans.between(addDays(day, -7), addDays(day, -1)).filter((p) => !p.doneAt && !p.repeats), list: list.filter((x) => !x.sent_to),
       stuck: [...list.filter((x) => x.postponed >= 3 && !x.done_at).map((x) => ({ kind: 'list', id: x.id, title: x.text, n: x.postponed })), ...plans.filter((p) => p.postponed >= 3 && !p.doneAt).map((p) => ({ kind: 'plan', id: p.id, date: p.date, title: p.title, n: p.postponed }))],
       water: metric('water') || 0, waterBehind: this.#waterBehind(day), sleep: metric('sleep_min'), move: metric('move_min') || 0, mood: metric('mood'), energy: metric('energy'),
       sleepWeek: week.map((d) => ({ date: d, value: nums.find((x) => x.kind === 'sleep_min' && x.date === d)?.value ?? null })),
-      habits: this.day.habits(day), reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
+      habits, reading: this.day.reading(day), counters: this.day.counters(), line: this.day.line(day), lines: this.day.recentLines(day),
       year: this.day.year(Number(day.slice(0, 4))), inBed: this.life.getSetting('inBed', null) === this.#night(), closed: this.life.getSetting('closedOut', null) === day, nags: this.waiting(),
       canUndo: this.plans.undos.length > 0, focus: this.focus.current(),
       load: this.load(day), events: this.events(day, day), dates: this.dates.list(day).filter((x) => x.days >= 0).slice(0, 12), tasks: this.projects.next(day).filter((t) => t.planned !== day), byPlan: this.projects.byPlan(), review: this.reviews.due(day, this.me().reviewDay), three: this.reviews.three(weekStart(day)),

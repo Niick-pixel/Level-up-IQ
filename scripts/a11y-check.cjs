@@ -5,7 +5,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mga-')); const set = app.setP
 require('electron').globalShortcut.register = () => false;
 const OUT = process.env.LIFE_OUT; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const [W, H] = (process.env.SIZE || '1280x820').split('x').map(Number); const THEME = process.env.THEME || 'night';
-fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ windowBounds: { x: 0, y: 0, width: W, height: H }, theme: THEME, offlineMode: true, chessProgress: { rook: { done: true, stars: 3 } } }));
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ windowBounds: { x: 0, y: 0, width: W, height: H }, theme: THEME, ...(process.env.BACKDROP && { look: { backdrop: process.env.BACKDROP } }), offlineMode: true, chessProgress: { rook: { done: true, stars: 3 } } }));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let bad = 0; let started = false;
 setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 80000);
 app.on('browser-window-created', (_e, w) => { if (started || ['Medicine', 'Quick capture'].includes(w.getTitle())) return; started = true; w.webContents.once('did-finish-load', () => go(w).then(() => require('./leave.cjs')(bad ? 1 : 0), (e) => { console.log('FAIL', e); app.exit(1); })); });
@@ -26,7 +26,7 @@ async function go(w) {
   await click('Next'); await wait(400); await js('(() => { const f = document.querySelector(".welcome form"); f.querySelector("input").value = "Sample 10 mg, 1 tablet every day at 23:57"; f.requestSubmit(); })()'); await wait(500); await scan('medicine form'); await click('It’s right, start the alarm'); await wait(500);
   ok('a medicine from one line', await js('/Sample every day at 23:57/.test(document.querySelector(".have").innerText)')); await scan('welcome 3'); await shot('welcome-3');
   await click('Next'); await wait(400); await scan('welcome 4'); await shot('welcome-4'); await js('[...document.querySelectorAll(".pick")].find((x) => /Reading/.test(x.innerText)).querySelector("input").click()'); await click('Open Today'); await wait(900);
-  ok('it lands on Today with what you chose', await js('location.hash === "#/life/today" && Boolean(document.querySelector("[data-tile=reading]")) && /Robin/.test(document.body.innerText)'));
+  ok('it lands on Today with what you chose', await js('location.hash === "#/life/today" && !document.querySelector("[data-tile=reading]") && Boolean(document.querySelector("[data-tile=sleep]")) && /Robin/.test(document.body.innerText)'));
   ok('and doesn’t come back', await js('api.getSettings().then((s) => s.welcomed)'));
   await js(`(async () => { const l = api.life; const t = (await l.today()).date; await l.addPlan({ title: 'Walk', date: t, time: '08:00', durationMin: 30 }); await l.addPlan({ title: 'Call', date: t, time: '11:00', durationMin: 45, annoy: 'nudge' }); await l.addHabit({ name: 'Stretch', rule: { freq: 'daily' } }); await l.addItem('Fix the shelf'); await l.metric(t, 'water', 3); await l.metric(t, 'sleep_min', 430); await l.metric(t, 'mood', 4); await l.addNote({ title: 'A note', body: 'Some #text and - [ ] a box' }); await l.saveGoal(new Date().getFullYear(), { title: 'A goal', next: 'A step' }); await l.layout((await l.today()).tiles.map((id) => ({ id, size: 'M' }))); })()`);
   const more = await js(require('./more-life.cjs').page);

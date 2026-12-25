@@ -55,6 +55,7 @@ const DEFAULTS = {
   // Difficulty (1.1): 'adaptive' follows your ratings; the others keep levels in a band
   difficultyMode: 'adaptive', // adaptive | easy | medium | hard | expert
 
+  openOn: 'home', // home | today | last: the page Forty opens with
   morningCheckin: true, // Life opens with the morning check-in, once a day
   welcomed: false, // the short tour of 2.0 was finished or skipped
   knowsName: false, // was told once that Mind Gym is now called Forty
@@ -101,6 +102,7 @@ function sanitize(partial) {
       case 'nav': out[k] = cleanNav(v); break;
       case 'boards': out[k] = cleanBoards(v); break;
       case 'setups': out[k] = cleanSetups(v, THEMES); break;
+      case 'openOn': if (['home', 'today', 'last'].includes(v)) out[k] = v; break;
       case 'theme': if (THEMES.includes(v)) out[k] = v; break;
       case 'sessionMinutes': out[k] = clampInt(v, 3, 60); break;
       case 'difficultyBias': out[k] = clampInt(v, -2, 2); break;

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.9.0: Today on one screen
+
+**Your whole day at once.** All fourteen tiles of Today fit on one screen: plan, medicine, habits, water, sleep, moving, reading, check-in, The List and the rest.
+
+- **It's yours to accept.** Forty shows you the new arrangement first. Your own is kept until you choose *Keep this*, and it comes back with one click.
+- **Counts where you look.** Each tile says how far you are: *3 to go*, *2 of 4 today*, *6.5 h on average*. Mood and energy have words under their pictures.
+- **"Done today" counts habits too**, the ones due today, and says how many: *5 of 9*. A habit you do three times a week counts on the days you do it. Water, sleep and medicine aren't part of it.
+- **The line to add a plan is always in view**, and so is the one of The List. Reminders sit on top of the plan and no longer push everything down.
+- **Medicine is never cut off.** When the doses don't fit beside the date they get the full width, at the top.
+- **Open Forty on** Home, Today, or where you left off: Settings, *Window and startup*.
+- **One colour**, a third background next to Forty and Plain: a wash of your accent. Off until you choose it.
+
+On a small screen (1366 × 768), three or more medicines still push some tiles to a second page. Text never gets smaller to make room.
+
 ## 2.8.0: Your 2027
 
 **Set up the new year in about five minutes.** From 15 December to the end of January, Home and the Year page offer it: a look back, your word, which goals come along, where you stand, and the first small step for each.

@@ -1,7 +1,7 @@
 // How the app looks and what is where: checked here, so an odd settings file can't break the screen.
 import { HEX } from './colour.js';
 
-export const BACKDROPS = [['forty', 'Forty'], ['plain', 'Plain']];
+export const BACKDROPS = [['forty', 'Forty'], ['colour', 'One colour'], ['plain', 'Plain']];
 export const TYPES = [['forty', 'Forty'], ['system', 'System'], ['serif', 'Serif'], ['rounded', 'Rounded'], ['mono', 'Mono']];
 export const LOOK = { accentLife: '', accentGym: '', backdrop: 'forty', clarity: 85, radius: 100, space: 100, size: 100, type: 'forty' };
 const RANGE = { clarity: [0, 100], radius: [20, 160], space: [60, 160], size: [85, 125] };
@@ -42,6 +42,8 @@ export function cleanBoard(v) {
   return v.filter((c) => typeof c?.id === 'string' && /^[a-z0-9-]{1,30}$/.test(c.id) && !seen.has(c.id) && seen.add(c.id)).slice(0, 40)
     .map((c) => ({ id: c.id, w: Math.min(COLS, Math.max(4, Math.round(Number(c.w)) || 5)), h: Math.min(40, Math.max(0, Math.round(Number(c.h)) || 0)) }));
 }
+/** Everything on Today at once: four columns, seventeen rows. */
+export const TODAY = [['hero', 6, 3], ['dump', 5, 5], ['water', 5, 4], ['checkin', 4, 5], ['meds', 6, 3], ['sleep', 5, 4], ['habits', 5, 6], ['streaks', 4, 4], ['plan', 6, 11], ['move', 5, 4], ['line', 4, 4], ['list', 5, 6], ['reading', 5, 5], ['year', 4, 4]].map(([id, w, h]) => ({ id, w, h }));
 export const BOARDS = ['life-home', 'life-today', 'life-calendar', 'life-year', 'gym-home', 'gym-stats'];
 export function cleanBoards(v) {
   const out = {};

@@ -196,3 +196,12 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Everything is saved in one go, at the end.** Until then it's a draft in the window's own storage. Undo restores the year, its goals, steps, projects, plans and map bubbles; the life wheel stays, because where you stand today is a fact about today.
 - **The wheel saves only if you moved it.** A wheel full of fives nobody chose would be invented data.
 - The check runs in any month by telling the setup which year it is.
+
+## 2.9: Today on one screen
+
+- **An existing Today is never rearranged.** `todayStart` remembers whether someone had one before 2.9 (`own`) or started with everything (`all`). The offer keeps the old arrangement next to the new one, so *Put mine back* is exact.
+- **Tiles follow their own size, not the window's** (container queries on each tile's body). The same tile works at any size someone drags it to.
+- **A dose is measured, not guessed.** The width the doses need decides whether medicine stays beside the date or takes the full width first. A medicine name can be long.
+- **% done counts habits that are due.** "Three times a week" isn't due on a particular day, so it counts when it's done. Medicine stays out: it isn't an achievement.
+- **Numbers roll for 180 ms, medicine never does.**
+- Two old rules changed on purpose: seven tiles at first is now fourteen, and the date and medicine no longer always span the page.

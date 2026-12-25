@@ -33,6 +33,7 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile, safety = 
   read('dump', (t) => space.dump(t));
   on('save', (items) => space.save(items));
   on('layout', (l) => space.setLayout(l));
+  on('todayAll', (what) => space.todayAll(what));
   on('me', (p) => space.setMe(obj(p)));
   on('goals', (p) => day.setGoals(obj(p)));
 

@@ -95,10 +95,10 @@ test('history and calendar: what each day held, plans still ahead, and no medici
   assert.equal(s.calendar('2027-02').to, '2027-02-28'); assert.throws(() => s.calendar('2026-13'), /month/); assert.ok(s.home().history.days['2026-12-20']);
 });
 
-test('Today: old sizes become widths, and the date and medicine always span the page', (t) => {
+test('Today: old sizes become widths, and the date and medicine span the page until you change them', (t) => {
   const { s, life } = make(t); life.setSetting('today', [{ id: 'hero', size: 'L' }, { id: 'water', size: 'S' }, { id: 'plan', size: 'L' }]);
   assert.deepEqual(s.layout(), [{ id: 'hero', w: 20, h: 0 }, { id: 'meds', w: 20, h: 0 }, { id: 'water', w: 5, h: 7 }, { id: 'plan', w: 10, h: 14 }]);
-  assert.deepEqual(s.setLayout([{ id: 'meds', w: 4, h: 3 }, { id: 'water', w: 99, h: -4 }]), [{ id: 'meds', w: 20, h: 0 }, { id: 'water', w: 20, h: 0 }]);
+  assert.deepEqual(s.setLayout([{ id: 'meds', w: 4, h: 3 }, { id: 'water', w: 99, h: -4 }]), [{ id: 'meds', w: 5, h: 3 }, { id: 'water', w: 20, h: 0 }]);
 });
 
 test('looks: odd values fall back, every page stays reachable, setups are checked', () => {
