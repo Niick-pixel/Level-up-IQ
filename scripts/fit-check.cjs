@@ -18,11 +18,11 @@ setTimeout(() => { const c = page && !page.isDestroyed() ? page : null; console.
 let started = -1000; app.whenReady().then(() => { started = process.uptime() * 1000; now('ready, no window yet'); });
 
 // What may scroll inside its own box: text you write or read, lists you search in, and the hours of the week.
-const MAY = '.note-body, .note-list, .wk-scroll, .menu, .strip, .chess-moves, .moves, textarea, .items, .habit-rows, .goal-list, .set-nav, .task-list';
+const MAY = '.scroll-in, .counter, .note-body, .note-list, .wk-scroll, .menu, .strip, .chess-moves, .moves, textarea, .items, .habit-rows, .goal-list, .set-nav, .task-list';
 const measure = `(() => { const v = document.getElementById('view'); const out = []; const name = (e) => e.tagName.toLowerCase() + (e.className?.baseVal === undefined && e.className ? '.' + String(e.className).trim().split(/\\s+/).join('.') : '') + (e.getAttribute('aria-label') ? '[' + e.getAttribute('aria-label').slice(0, 24) + ']' : '');
   if (v.scrollHeight > v.clientHeight + 1 || v.scrollWidth > v.clientWidth + 1) out.push('the page is ' + v.scrollWidth + '×' + v.scrollHeight + ' in ' + v.clientWidth + '×' + v.clientHeight);
   for (const e of v.querySelectorAll('*')) { if (!e.clientHeight || e.closest('.away, svg') || e.matches('.booked, .plain, input, select, .sr, .map-stage, .wk-block, .wk-any')) continue; const o = getComputedStyle(e); const by = e.scrollHeight - e.clientHeight;
-    if (by > 3 && /auto|scroll/.test(o.overflowY) && !e.closest(${JSON.stringify(MAY)}) && !e.querySelector(${JSON.stringify(MAY.split(', ').filter((x) => /items|rows|goal|task/.test(x)).join(', '))})) out.push(name(e) + (e.closest('[data-tile]') ? ' in ' + e.closest('[data-tile]').dataset.tile : '') + ' scrolls by ' + by);
+    if (by > 3 && /auto|scroll/.test(o.overflowY) && !e.closest(${JSON.stringify(MAY)}) && !e.querySelector(${JSON.stringify(MAY.split(', ').filter((x) => /items|rows|goal|task|scroll-in|counter/.test(x)).join(', '))})) out.push(name(e) + (e.closest('[data-tile]') ? ' in ' + e.closest('[data-tile]').dataset.tile : '') + ' scrolls by ' + by);
     else if (by > 6 && o.overflowY === 'hidden' && e.matches('.slab, .kpi, .lg-card, .shelf > *, .shelf')) out.push(name(e) + ' cuts off ' + by); }
   const z = v.querySelector('.staged')?.style.zoom; const dots = document.querySelectorAll('.pager:not([hidden]) .dots-row button').length;
   return { out: [...new Set(out)], pages: dots || 1, zoom: z ? Number(z) : 1 }; })()`;

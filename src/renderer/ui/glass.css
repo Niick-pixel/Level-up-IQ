@@ -131,3 +131,6 @@ kbd { font-family: var(--font-label); }
 a.btn { display: inline-block; text-decoration: none; color: var(--text); }
 .num-col { white-space: nowrap; }
 a.btn.primary { color: var(--accent-ink); }
+
+/* one colour: the accent, washed out on a light theme and as a glow on a dark one */
+html[data-backdrop="colour"] #wallpaper { background: radial-gradient(120% 110% at 75% 0%, color-mix(in srgb, var(--accent) 34%, var(--bg)), color-mix(in srgb, var(--accent) 9%, var(--bg)) 75%); } html[data-backdrop="colour"] [data-theme="light"] #wallpaper { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 12%, var(--bg)), color-mix(in srgb, var(--accent) 28%, var(--bg))); }

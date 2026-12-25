@@ -72,7 +72,11 @@ async function go(win) {
 
   async function dayAndWeek() {
   await js("location.hash='#/life/today'; 0"); await wait(1100); await shot('today');
-  ok('seven tiles', await js('document.querySelectorAll(".slab").length === 7'));
+  ok('everything on one screen', await js('document.querySelectorAll(".slab:not(.away)").length === 14 && document.querySelector(".pager")?.hidden !== false'));
+  { // someone who had a Today before 2.9 keeps it until they say so
+    const db = new (require('node:sqlite').DatabaseSync)(path.join(dir, 'life.db')); const put = db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json'); put.run('todayStart', '"own"'); db.close(); const n = () => js('document.querySelectorAll(".slab").length'); const say = (t) => js(`[...document.querySelectorAll('.offer .btn')].find((b) => b.textContent === '${t}').click()`);
+    await js("location.hash='#/life/home'; 0"); await wait(500); await js("location.hash='#/life/today'; 0"); await wait(900); ok('an older Today stays as it was', await n() === 7); await shot('today-own'); await say('Show me'); await wait(700); ok('everything can be tried', await n() === 14); await shot('today-try'); await say('Put mine back'); await wait(700); ok('and put back', await n() === 7 && await js('!document.querySelector(".offer .btn")'));
+  }
   // typing survives a redraw
   await js('(() => { const i = document.querySelector("[data-keep=quick]"); i.focus(); i.value = "half a thought"; i.setSelectionRange(4, 4); })()');
   await js('api.life.addItem("Another")'); await js('api.life.today().then(async (d) => { await api.life.addPlan({ title: "New one", date: d.date }) })'); await wait(400);

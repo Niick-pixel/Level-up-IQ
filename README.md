@@ -21,7 +21,7 @@ The two sides are kept apart: no game ever shows up in Life, and no plan or medi
 ## Life
 
 - **Home.** Where things stand: what changed this week, today, sleep, water, habits, medicine, a chart over time, this week's three, dates coming up, the Forty score, goals, projects and what you wrote on this day before.
-- **Today.** Up to 14 tiles, 7 at first: the date and what's next, medicine, the plan with a top three, *Clear your head*, water, habits and The List, then sleep, movement, reading, mood, days since, one line a day and the year.
+- **Today.** Your whole day on one screen, in up to 14 tiles you can move, resize or hide: the date and what's next, medicine, the plan with a top three, *Clear your head*, water, habits and The List, then sleep, movement, reading, mood, days since, one line a day and the year.
 - **Medicine.** Daily, some weekdays, every few days or hours, days on and off, or when needed. The full story is in [The medicine alarm](#the-medicine-alarm).
 - **Plan.** Your week or the month, on one page. In the week you drag, resize or use the keyboard; moving a repeating plan asks which ones. The month is coloured by what was done, habits, sleep or mood, with *What affects what*, which stays silent until both sides have five days.
 - **Your real calendar.** Google or Outlook events next to your plans, read-only, through the calendar's private link. Off until you add one.

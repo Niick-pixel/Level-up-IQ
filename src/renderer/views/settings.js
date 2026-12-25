@@ -154,7 +154,7 @@ function personalSection(save, field) {
     const name = h('input', { type: 'text', placeholder: 'Name this setup', 'aria-label': 'Name this setup', maxlength: 40 }); const { setups } = state.settings;
     fill(box,
       h('div', { class: 'lg-card' }, accent('accentLife', 'Life’s colour'), accent('accentGym', 'Gym’s colour')),
-      h('div', { class: 'lg-card' }, field('Background', 'Forty is the wallpaper, light or dark with your theme. Plain is one quiet colour.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
+      h('div', { class: 'lg-card' }, field('Background', 'Forty is the wallpaper, light or dark with your theme. One colour is a wash of the accent. Plain is quiet.', segmented({ label: 'Background', options: BACKDROPS, value: l.backdrop, onChange: (v) => set({ backdrop: v }) })),
         field('Type', 'System uses Windows’ own letters.', h('div', { class: 'type-picks', role: 'radiogroup', 'aria-label': 'Type' }, TYPES.map(([id, n]) => h('button', { type: 'button', role: 'radio', class: `btn type-${id}`, 'aria-checked': String(l.type === id), onclick: () => set({ type: id }) }, `${n} Aa 12`)))),
         range('size', 'Size of everything', 'Text and controls together. It changes when you let go.', 85, 125, 5, false), range('radius', 'Round corners', null, 20, 160), range('space', 'Space between cards', null, 60, 160)),
       h('div', { class: 'lg-card' }, h('div', { class: 'field' }, h('div', {}, h('div', {}, 'Saved setups'), h('div', { class: 'hint' }, 'Theme, colours, bar and where your cards are, under one name. Today’s cards aren’t part of it.')),
@@ -357,6 +357,7 @@ function habitSection(save, field, toggle, number) {
       field('Always on', 'One switch for reminders, the tray icon and start with Windows. Forty then stays running all day and reminds you at your times. On by default.', master),
       field('When you close the window', CLOSE, closing),
       field('Tray icon', TRAY, toggle('trayIcon', draw)),
+      field('Open Forty on', 'The page you see first. The morning check-in still comes before it, if it’s on.', segmented({ label: 'Open Forty on', options: [['home', 'Home'], ['today', 'Today'], ['last', 'Where I left off']], value: state.settings.openOn, onChange: (v) => save({ openOn: v }) })),
       field('Start with Windows', START, toggle('launchAtLogin', draw)),
       field('Progress on the taskbar button', 'Fills toward today’s goal; turns yellow with an orange dot when a check-in is waiting.', toggle('taskbarProgress')));
     fill(reminders,

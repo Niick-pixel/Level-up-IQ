@@ -41,8 +41,10 @@ let renderId = 0;
 // Each space reopens where you left it. Losing this only costs a click, so it isn't in settings.
 const last = {
   get: (s) => { try { return localStorage.getItem(`last.${s}`) || HOME[s]; } catch { return HOME[s]; } },
-  set: (s, path) => { try { localStorage.setItem(`last.${s}`, resumePath(path)); } catch { /* fine */ } },
+  set: (s, path) => { try { localStorage.setItem('last.space', s); localStorage.setItem(`last.${s}`, resumePath(path)); } catch { /* fine */ } },
 };
+/** The page Forty opens with (Settings, Window). */
+const opensOn = () => { if (state.settings.openOn === 'today') return '/life/today'; if (state.settings.openOn !== 'last') return HOME.life; let s = 'life'; try { s = localStorage.getItem('last.space') === 'gym' ? 'gym' : 'life'; } catch { /* Life */ } return last.get(s); };
 const go = (path) => { location.hash = `#${path}`; };
 
 // ---- the bar
@@ -235,7 +237,7 @@ async function main() {
   document.addEventListener('keydown', keys);
   startPager();
   window.addEventListener('hashchange', route);
-  if (!settings.welcomed && !location.hash) location.hash = '#/welcome'; else route();
+  if (!settings.welcomed && !location.hash) location.hash = '#/welcome'; else { if (!location.hash) history.replaceState(null, '', `#${opensOn()}`); route(); }
   if (settings.welcomed && !settings.knowsName) {
     toast('Mind Gym is now called Forty. Everything is where you left it.', 9000);
     window.api.setSettings({ knowsName: true });
