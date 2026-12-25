@@ -91,3 +91,4 @@ a.lg-card.project-card { height: 100%; display: flex; flex-direction: column; ga
 /* 2.8: setting up a new year */
 .review-steps.five-steps { grid-template-columns: repeat(5, 1fr); } .new-year .big-word { width: 100%; margin-top: 14px; padding: 14px 18px; height: auto; font-family: var(--font-figure); font-size: 40px; line-height: 1.1; font-weight: 700; } .new-year .ny-goal, .new-year .ny-step { flex-wrap: wrap; gap: 10px; padding: 10px 0; } .new-year .name { flex: 1 1 280px; min-width: 0; } .new-year .name input { width: 100%; margin-top: 4px; } .new-year .name .label { display: block; margin-top: 3px; } .new-year .quick { margin-top: 12px; } .new-year .wheel-pair { margin-top: 8px; }
 .ny-card > .icon { width: 26px; height: 26px; flex: none; color: var(--accent); }
+/* arranging needs the room */ .home:has(.tiles.editing) > .asks { display: none; }
