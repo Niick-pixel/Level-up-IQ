@@ -81,7 +81,7 @@ export function planForm(p) {
           if (!Object.keys(patch).length) { close(); return; }
           const scope = p.repeats && !('rule' in patch) && !('until' in patch) ? await askScope('Change') : 'all';
           if (!scope) return;
-          id = await life.editPlan(p.id, p.date, patch, scope);
+          ({ id } = await life.editPlan(p.id, p.date, patch, scope));
         }
         close(id);
         if (x.annoy === 'never' && p.annoy !== 'never') warnNever();
@@ -90,8 +90,8 @@ export function planForm(p) {
     const remove = act(async () => {
       const scope = p.repeats ? await askScope('Delete') : 'all';
       if (!scope) return;
-      await life.removePlan(p.id, p.date, scope); close(true);
-      undoToast('Deleted.', () => life.undo());
+      const n = await life.removePlan(p.id, p.date, scope); close(true);
+      undoToast('Deleted.', () => life.undo(n));
     });
     return h('form', { class: 'med-form', onsubmit: save }, h('h2', {}, isNew ? 'New plan' : 'Change this plan'), field('What', title),
       h('div', { class: 'two three' }, field('Day', date), field('Time', time), field('How long', long)), h('div', { class: 'two' }, repeat, field('Until (optional)', until)), level,

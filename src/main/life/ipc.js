@@ -41,7 +41,9 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile }) {
   read('year', (y) => space.yearPage(Math.round(Number(y))));
   read('day', (d) => space.dayView(d));
   on('wheel', (m, scores) => day.setWheel(str(m, 7), obj(scores)));
-  on('startYear', (y, o) => day.startYear(Math.round(Number(y)), { carry: obj(o).carry === true }));
+  on('startYear', (y, o) => space.startYear(Math.round(Number(y)), { carry: obj(o).carry === true }));
+  on('undoStartYear', (x) => space.undoStartYear(obj(x)));
+  read('closePage', () => space.closePage());
   read('trends', (n) => space.trends(n));
   read('find', (q) => space.find(q));
   read('map', (y) => (obj(y).project ? space.maps.forProject(id(y.project)) : space.maps.forYear(Math.min(2200, Math.max(1900, Math.round(Number(y)) || new Date().getFullYear())))));
@@ -88,11 +90,12 @@ function registerSpaceIpc({ ipcMain, space, alarms, capture, saveFile }) {
   on('removeFocus', (i) => focus.remove(id(i)));
   on('restoreFocus', (r) => focus.restore(obj(r)));
   on('addPlan', (x) => space.addPlan(obj(x)));
-  on('editPlan', (i, d, patch, scope) => space.editPlan(id(i), d, obj(patch), scope));
-  on('removePlan', (i, d, scope) => space.removePlan(id(i), d, scope));
+  // each change returns its own number, so "Undo" in a message takes back that one
+  on('editPlan', (i, d, patch, scope) => { const pid = space.editPlan(id(i), d, obj(patch), scope); return { id: pid, undo: plans.last() }; });
+  on('removePlan', (i, d, scope) => { space.removePlan(id(i), d, scope); return plans.last(); });
   on('donePlan', (i, d, yes) => plans.setDone(id(i), d, yes === true));
-  on('postpone', (i, d, to) => plans.postpone(id(i), d, to));
-  on('undo', () => plans.undo());
+  on('postpone', (i, d, to) => { plans.postpone(id(i), d, to); return plans.last(); });
+  on('undo', (n) => plans.undo(Number.isInteger(n) ? n : null));
 
   on('metric', (d, kind, v) => day.setMetric(d, str(kind, 12), v));
   on('addMetric', (d, kind, by) => day.addMetric(d, str(kind, 12), Number(by) || 0));

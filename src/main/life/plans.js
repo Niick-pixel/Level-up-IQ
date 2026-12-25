@@ -16,7 +16,7 @@ const mins = (v) => { if (v == null || v === '') return null; const n = Math.rou
 const level = (v) => (LEVELS.includes(v) ? v : 'quiet');
 
 class Plans {
-  constructor(life, { now = Date.now } = {}) { this.life = life; this.db = life.db; this.now = now; this.undos = []; }
+  constructor(life, { now = Date.now } = {}) { this.life = life; this.db = life.db; this.now = now; this.undos = []; this.count = 0; }
 
   #q(sql) { return this.db.prepare(sql); }
 
@@ -27,7 +27,7 @@ class Plans {
   #copy(ids) {
     return ids.map((id) => ({
       id, plan: this.#q('SELECT * FROM plans WHERE id = ?').get(id) || null,
-      changes: this.#q('SELECT * FROM plan_changes WHERE plan_id = ?').all(id), done: this.#q('SELECT * FROM plan_done WHERE plan_id = ?').all(id),
+      changes: this.#q('SELECT * FROM plan_changes WHERE plan_id = ? ORDER BY date').all(id), done: this.#q('SELECT * FROM plan_done WHERE plan_id = ? ORDER BY date').all(id),
     }));
   }
 
@@ -37,14 +37,21 @@ class Plans {
   #change(what, ids, fn) {
     const before = this.#copy(ids);
     const out = this.life.tx(fn);
-    this.undos.push({ what, before });
+    this.undos.push({ n: ++this.count, what, before, after: this.#copy(ids) });
     if (this.undos.length > UNDO_LIMIT) this.undos.shift();
     return out;
   }
 
-  undo() {
-    const u = this.undos.pop();
-    if (!u) return null;
+  /** The number of the last change, for a message that can take back that one and no other. */
+  last() { return this.undos.at(-1)?.n ?? null; }
+
+  /** The newest change, or change `n`: that one only if its plans still are as it left them. */
+  undo(n = null) {
+    const at = n === null ? this.undos.length - 1 : this.undos.findIndex((x) => x.n === n);
+    const u = this.undos[at];
+    if (!u) { if (n === null) return null; throw new Error('That was already taken back.'); }
+    if (n !== null && JSON.stringify(this.#copy(u.after.map((x) => x.id))) !== JSON.stringify(u.after)) throw new Error('That plan has changed since. Press Ctrl+Z in Today or the week to go back step by step.');
+    this.undos.splice(at, 1);
     this.life.tx(() => {
       for (const b of u.before) {
         this.#q('DELETE FROM plans WHERE id = ?').run(b.id);
@@ -102,12 +109,16 @@ class Plans {
     return id;
   }
 
-  setDone(id, day, on = true) {
+  setDone(id, day, on = true, { silent = false } = {}) {
     this.#row(id); date(day);
-    this.#change(on ? 'done' : 'not done', [id], () => {
+    const run = () => {
       if (on) this.#q('INSERT OR IGNORE INTO plan_done VALUES (?, ?, ?)').run(id, day, this.now());
       else this.#q('DELETE FROM plan_done WHERE plan_id = ? AND date = ?').run(id, day);
-    });
+    };
+    if (!silent) { this.#change(on ? 'done' : 'not done', [id], run); return; }
+    // an answered alarm isn't a step to undo, and undoing an older step mustn't lose the answer
+    run(); const [{ done }] = this.#copy([id]); const row = done.find((d) => d.date === day);
+    for (const u of this.undos) for (const c of [...u.before, ...u.after]) if (c.id === id && c.plan) c.done = [...c.done.filter((d) => d.date !== day), ...(row ? [row] : [])].sort((a, b) => a.date.localeCompare(b.date));
   }
 
   /**

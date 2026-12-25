@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.7.1: the right day
+
+**Fixed**
+- **Typed plans that landed on the wrong day.** *Date night sat 7:30pm* goes to Saturday, *dinner new year's eve* to 31 December, *every day except sunday* leaves out Sunday and *until march* ends in March. *Mon-thu*, *530pm*, *tomorrow 9-10* and *noon to 1pm* work too. When something could mean two things, Forty asks.
+- **Plan tomorrow wiped the three things you had already written for tomorrow.** It shows them now and changes only what you change. After midnight, until 04:00, tomorrow is the day that has just begun.
+- **Undo in a message took back your newest change** instead of the one the message was about. It also no longer forgets an alarm you answered.
+- **Taking goals along to the new year lost their steps.** The steps still open come along as copies, and so does your main goal. The offer stays through January. This year stays as it is, and one Undo takes it all back.
+- Home showed yesterday's date and greeting after midnight.
+- Some buttons on Home led to cards you had hidden. Sleep, mood and today's line now open right there.
+- A day in *Every day* with only things from The List said nothing was noted.
+- The welcome page said 93 games. It's 176.
+
+Your data, games, medicine and alarms are unchanged.
+
 ## 2.7.0: Life, joined up
 
 **Nine tabs.** *Plan* is Week and Calendar in one page. The map moved into *Notes*. *Projects* is new. Old links, your order and your hidden tabs keep working.

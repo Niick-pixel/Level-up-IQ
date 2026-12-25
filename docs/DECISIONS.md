@@ -180,3 +180,11 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **What changed compares 7 days with the 28 before,** and speaks only with enough days on both sides and a difference you'd notice.
 - **A project's map has its own table** instead of a column in `maps`, so exports from older versions still import.
 - **Tests changed on purpose:** tab names in `life-paths.test.mjs`, the message about links in `life-notes.test.mjs`, and tab names and the cards on Home in the Life, smoke, fit and accessibility checks. Part 6 of the Life check is new.
+
+## 2.7.1: the right day
+
+- **A plan is still on one day.** "Dec 20 to dec 24" saves the first day and says so, instead of pretending.
+- **An hour said without am, pm or "at"** ("fri 7") is filled in and asked about, never taken silently.
+- **Undo in a message has a number.** If that plan changed since, it refuses and says so, because putting back an old copy would lose the newer change. Ctrl+Z still goes back step by step.
+- **An answered "Never stop" alarm isn't an undo step,** and undoing something older keeps the answer.
+- **Goals are copied to the new year, never moved.** Months with something open become January, February and so on. Steps don't take their plans along.
