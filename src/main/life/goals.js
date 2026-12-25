@@ -2,7 +2,7 @@
 // plan; finishing that plan finishes the step.
 const crypto = require('crypto');
 const { isDate, weekStart } = require('../../shared/recurrence.js');
-const { MONTH, progress, splitAmount, monthsLeft } = require('../../shared/goal-path.js');
+const { MONTH, progress, splitAmount, monthsLeft, weeksOf } = require('../../shared/goal-path.js');
 
 const text = (v) => { const s = String(v ?? '').trim().slice(0, 200); if (!s) throw new Error('What’s the step?'); return s; };
 const COLS = 'id, goal_id, parent_id, period, title, done_at, plan_id, plan_date, position';
@@ -63,6 +63,17 @@ class Goals {
     const plan = this.plans.create({ title: s.title, date: day, goalId: s.goal_id });
     this.#q('UPDATE goal_steps SET plan_id = ?, plan_date = ? WHERE id = ?').run(plan, day, id);
     return plan;
+  }
+
+  /** Copies what's still open to a goal of another year: the first month with something open becomes January, and so on. Plans stay where they are. */
+  copyOpen(from, to, year) {
+    const all = this.steps(from); const kids = (s) => all.filter((k) => k.parentId === s.id);
+    const open = all.filter((s) => !s.parentId && (kids(s).length ? kids(s).some((k) => !k.done) : !s.done)); const months = [...new Set(open.map((s) => s.period))].sort();
+    for (const s of open) {
+      const month = `${year}-${String(Math.min(12, months.indexOf(s.period) + 1)).padStart(2, '0')}`; const weeks = weeksOf(month); const left = kids(s).filter((k) => !k.done); const was = [...new Set(left.map((k) => k.period))].sort();
+      const id = this.add(to, { title: s.title, period: month });
+      for (const k of left) this.add(to, { title: k.title, period: weeks[Math.min(weeks.length - 1, was.indexOf(k.period))], parentId: id });
+    }
   }
 
   /** Returns the rows, so they can be put back. */

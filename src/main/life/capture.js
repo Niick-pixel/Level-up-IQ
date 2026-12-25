@@ -41,10 +41,14 @@ class Rest {
     return m;
   }
 
-  cut(at, len) {
-    this.o = `${this.o.slice(0, at)}\u0001${this.o.slice(at + len)}`; // a mark, so words on both sides don't join
-    this.f = `${this.f.slice(0, at)}\u0001${this.f.slice(at + len)}`;
+  cut(at, len) { this.put(at, len, '\u0001'); } // a mark, so words on both sides don't join
+
+  put(at, len, text) {
+    this.o = `${this.o.slice(0, at)}${text}${this.o.slice(at + len)}`;
+    this.f = `${this.f.slice(0, at)}${text}${this.f.slice(at + len)}`;
   }
+
+  swap(re, text) { const m = re.exec(this.f); if (m) this.put(m.index, m[0].length, text); }
 }
 
 function takeDuration(r) {
@@ -69,6 +73,13 @@ function takeRepeat(r, unsure) {
     if (n >= 1 && n <= 7) return { rule: { freq: 'times', times: n } };
   }
   if (r.take(/\b(?:(?:every|on|each)\s+)?(?:weekdays?|work ?days?|week days)\b|\b(?:de\s+|every\s+)?(?:lunes a viernes|(?:monday|mon)\s*(?:-|to|through|thru|till)\s*(?:friday|fri))\b|\bentre semana\b|\b(?:cada|todos los) dias? (?:laborable|habil)(?:es)?\b/)) return { rule: { freq: 'weekly', every: 1, days: [1, 2, 3, 4, 5] } };
+  // mon-thu / monday to thursday / de lunes a jueves
+  if ((m = r.take(new RegExp(`\\b(?:(every|each|cada|todos los|weekly)\\s+)?(?:de\\s+|from\\s+)?(${DAY_ANY})\\s*(?:-|–|to|through|thru|till|a)\\s*(${DAY_ANY})\\b`)))) {
+    const a = dayNo(m[2]); const b = dayNo(m[3]); const days = [];
+    for (let d = a; days.push(d) < 7 && d !== b;) d = (d + 1) % 7;
+    if (!m[1]) unsure.push('Every week on these days?');
+    return { rule: { freq: 'weekly', every: 1, days } };
+  }
   if (r.take(/\b(?:every|on|each)\s+weekends?\b|\b(?:on\s+)?weekends\b|\b(?:(?:cada|todos los|los)\s+)?fin(?:es)? de semana\b(?<=(?:cada|todos los|los|fines).*)/)) return { rule: { freq: 'weekly', every: 1, days: [0, 6] } };
   if (r.take(/\b(?:every other day|every second day|un dia si y (?:otro|uno) no|dia por medio|dia de por medio)\b/)) return { rule: { freq: 'daily', every: 2 } };
 
@@ -95,7 +106,8 @@ function takeRepeat(r, unsure) {
   if ((m = r.take(new RegExp(`\\b(?:on\\s+)?(?:${EVERY}|los)\\s+(${DAY_LIST})`)))) return { rule: { freq: 'weekly', every: 1, days: daysIn(m[1]) } };
   if ((m = r.take(new RegExp(`\\b(?:on\\s+)?((?:mon|tues|wednes|thurs|fri|satur|sun)days|sabados|domingos)\\b(?:${SEP}(?:${DAY_ANY})\\b)*`)))) return { rule: { freq: 'weekly', every: 1, days: daysIn(m[0]) } };
   // "mon wed fri" with nothing else: a list of days nearly always means every week, but ask
-  if ((m = r.take(new RegExp(`\\b(?:on\\s+|el\\s+)?(${DAY_ANY})\\b(?:${SEP}(?:${DAY_ANY})\\b)+`)))) {
+  if ((m = new RegExp(`\\b(?:on\\s+|el\\s+)?(${DAY_ANY})\\b(?:${SEP}(?:${DAY_ANY})\\b)+`).exec(r.f)) && !/\b(?:with|con)\s+$/.test(r.f.slice(0, m.index))) { // "with Mar fri 1pm": a name
+    r.cut(m.index, m[0].length);
     const days = daysIn(m[0]);
     if (new Set(days).size > 1) { unsure.push('Every week on these days?'); return { rule: { freq: 'weekly', every: 1, days } }; }
   }
@@ -188,8 +200,12 @@ function takeTimes(r, part, unsure, { many = false } = {}) {
   return { times: found, duration: null };
 }
 
+const LONG = 'A plan is on one day, so this is only the first. Add the other days yourself?';
+// name, day, and whether the word is also said without meaning the day ("christmas presents")
+const FEASTS = [["new year['’]?s? eve|nochevieja|noche vieja|fin de ano", 'December 31'], ["new year['’]?s? day|ano nuevo", 'January 1', true], ['christmas eve|nochebuena|noche buena', 'December 24'], ['christmas day', 'December 25'], ['christmas|xmas|navidad', 'December 25', true], ["valentine['’]?s? day|san valentin", 'February 14', true], ['halloween', 'October 31', true]];
+
 /** The date, as "YYYY-MM-DD". Spanish is found here and handed to chrono in English. */
-function takeDate(r, now, { hasTime, unsure }) {
+function takeDate(r, now, { hasTime, unsure, ending = false }) {
   const today = keyOf(now);
   const read = (en) => { const d = chrono.en.casual.parseDate(en, now, { forwardDate: true }); return d ? keyOf(d) : null; };
   let m;
@@ -201,6 +217,16 @@ function takeDate(r, now, { hasTime, unsure }) {
   if (r.take(/\bpasado manana\b|\bthe day after tomorrow\b|\bday after tomorrow\b/)) return addDays(today, 2);
   if (r.take(/\bmanana\b|\b(?:tomorrow|tmrw|tmr|tomorow)\b/)) return addDays(today, 1);
   if (r.take(/\b(?:hoy|today)\b/)) return today;
+  // new year's eve / christmas day / nochebuena: with a time, or said last; "buy christmas presents" isn't a date
+  for (const [re, md, words] of FEASTS) {
+    const x = new RegExp(`(?:\\b(on|by|for|en|el|para)\\s+)?\\b(?:${re})(?![a-z])`).exec(r.f); if (!x) continue;
+    if (words && !hasTime && !x[1]) continue;
+    const d = read(`${md}`); r.holiday = r.o.slice(x.index, x.index + x[0].length).replace(/^(?:on|by|for|en|el|para)\s+/i, ''); r.cut(x.index, x[0].length);
+    if (!hasTime) unsure.push(`On ${md}?`);
+    return d;
+  }
+  // del 20 al 24 de diciembre: several days
+  if ((m = r.take(new RegExp(`\\b(?:del?|desde el)\\s+(\\d{1,2})\\s+(?:al?|hasta el)\\s+(\\d{1,2})\\s+de\\s+(${Object.keys(MONTHS).join('|')})\\b`)))) { unsure.push(LONG); return read(`${m[1]} ${MONTHS[m[3]]}`); }
   if ((m = r.take(new RegExp(`\\b(?:el\\s+|este\\s+|on\\s+)?(?:(?:el\\s+)?(?:proximo|siguiente|next)\\s+)(${DAY_FULL})\\b|\\b(?:el\\s+)?(${DAY_FULL})\\s+(?:que viene|proximo|siguiente)\\b`)))) {
     const d = nextWeekday(today, dayNo(m[1] || m[2]));
     unsure.push('This coming one, or the week after?');
@@ -211,7 +237,7 @@ function takeDate(r, now, { hasTime, unsure }) {
   if ((m = r.take(/\b(?:el\s+)(?:dia\s+)?(\d{1,2})\b(?!\s*(?:de\s+)?[a-z]*(?:pastilla|mg))|\bon the (\d{1,2})(?:st|nd|rd|th)?\b|\bthe (\d{1,2})(?:st|nd|rd|th)\b/))) return monthDayFrom(today, +(m[1] || m[2] || m[3]));
   if ((m = r.take(new RegExp(`\\b(?:(?:antes\\s+)?del\\s+|(?:el\\s+|este\\s+)?)(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\\b(?:\\s+(\\d{1,2})\\b(?!:))?`)))) {
     const day = nextWeekday(today, dayNo(m[1]));
-    if (!m[2]) return day;
+    if (!m[2]) { r.sameDay = weekday(today) === dayNo(m[1]); return r.sameDay ? today : day; }
     const said = monthDayFrom(today, +m[2]); // "jueves 11"
     if (said && weekday(said) === dayNo(m[1])) return said;
     unsure.push(`Is ${m[2]} the day or the time?`);
@@ -227,16 +253,25 @@ function takeDate(r, now, { hasTime, unsure }) {
   }
 
   // English, straight from chrono. Short words that are also ordinary words need a hint.
-  for (const hit of chrono.en.casual.parse(r.f, now, { forwardDate: true })) {
+  // "date night sat": the night belongs to the date, not to Saturday, so chrono doesn't get to see it
+  const seen = r.f.replace(new RegExp(`\\b(morning|afternoon|evening|night)(?=\\s+(?:${DAY_ANY})\\b)`, 'g'), (w) => 'x'.repeat(w.length));
+  for (const hit of chrono.en.casual.parse(seen, now, { forwardDate: true })) {
     const t = hit.text;
+    if (new RegExp(`^${N}\\s*(?:days?|weeks?|months?|years?|hours?|minutes?)$`).test(t.trim())) continue; // "take 2 days off": a length
     const before = /\b(on|this|next|by|in|until)\s*$/.exec(r.f.slice(0, hit.index));
     const atEnd = !r.f.slice(hit.index + t.length).replace(/[\u0001\s.!]/g, '');
     if (/^(sat|sun|mon|wed|mar|may|march|second|now|august)$/.test(t.trim()) && !(before || atEnd || hasTime)) continue;
-    if (/^(may|march|mar|august|now|second)$/.test(t.trim()) && !before) continue;
+    if (/^(sat|sun|mar)$/.test(t.trim()) && /\b(the|with|con)\s*$/.test(r.f.slice(0, hit.index))) continue; // the sun, with Mar
+    if (/^(may|march|mar|august|now|second)$/.test(t.trim()) && !before && !ending) continue;
     if (!/[a-z]/.test(t) && !/\//.test(t)) continue; // a bare number isn't a date
     if (!hit.start.isCertain('day') && !hit.start.isCertain('weekday') && !hit.start.isCertain('month')) continue;
     const from = before && before[1] !== 'until' ? before.index : hit.index;
-    r.cut(from, hit.index + t.length - from);
+    // "dinner fri 19", when Friday isn't the 19th: the number is left, and read as the hour
+    const loose = new RegExp(`^(?:${DAY_ANY})\\s+(\\d{1,2})$`).exec(t); const size = loose && Number(keyOf(hit.start.date()).slice(8)) !== +loose[1] ? t.length - loose[1].length : t.length;
+    r.cut(from, hit.index + size - from);
+    if (hit.end && keyOf(hit.end.date()) !== keyOf(hit.start.date())) unsure.push(LONG);
+    if (ending && !hit.start.isCertain('day') && !hit.start.isCertain('weekday')) unsure.push(`Until ${new Date(hit.start.date()).toLocaleDateString('en', { day: 'numeric', month: 'long' })}?`);
+    r.sameDay = hit.start.isCertain('weekday') && !hit.start.isCertain('day') && !/this|today/.test(before?.[1] || t) && keyOf(hit.start.date()) === today;
     return keyOf(hit.start.date());
   }
   return null;
@@ -250,7 +285,7 @@ function monthDayFrom(today, d) {
 const MED = /\b(pills?|tablets?|capsules?|medicines?|medication|meds|antibiotics?|inhaler|insulin|vitamins?|pastillas?|tabletas?|capsulas?|medicinas?|medicamentos?|antibioticos?|inhalador|insulina|vitaminas?|jarabe|gotas)\b|\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|iu|ui)\b/;
 const ERRAND = /\b(buy|order|get|pick up|refill|collect|return|ask|research|comprar|pedir|recoger|buscar|preguntar|llamar|call|pharmacy|farmacia|doctor|appointment|cita)\b/;
 const EDGE_START = /^(?:[\s,.;:\-–\u0001]|(?:and|y|to|a|on|el|los|at|by|que)\b(?=\s*\u0001)|(?:and|y|to|que)\b\s)+/i;
-const EDGE_END = /(?:[\s,.;:\-–\u0001]|\b(?:and|y|at|on|by|for|in|from|the|a las|a la|a|el|la|los|las|de|en|por|para|para el|del|starting|from|desde))+$/i;
+const EDGE_END = /(?:[\s,.;:\-–\u0001]|\b(?:and|y|at|on|by|for|in|from|the|a las|a la|a|el|la|los|las|de|en|por|para|para el|del|starting|from|desde|until|till|hasta))+$/i;
 
 function tidy(o) {
   let s = o.replace(/^\s*(?:please\s+)?(?:remind me (?:to|about)|remember to|recu[eé]rdame|recordarme|acordarme de|recordar)\s+(?:que\s+)?/i, '');
@@ -288,9 +323,19 @@ function parseLine(text, { now = new Date() } = {}) {
   if ((repeat || isMed) && (m = r.take(new RegExp(`\\b(?:for|por|durante)\\s+(?:the next\\s+|los proximos\\s+)?${N}\\s+(days?|dias?|weeks?|semanas?)\\b`)))) course = num(m[1]) * (/^(w|s)/.test(m[2]) ? 7 : 1);
   if ((m = /\b(?:until|till|hasta)\b\s*(.*)$/.exec(r.f)) && repeat) {
     const tail = new Rest(r.o.slice(m.index + m[0].length - m[1].length));
-    const d = takeDate(tail, now, { hasTime: true, unsure });
-    if (d) { until = d; r.o = `${r.o.slice(0, m.index)}\u0001${tail.o}`; r.f = `${r.f.slice(0, m.index)}\u0001${tail.f}`; }
-  }
+    const d = takeDate(tail, now, { hasTime: true, unsure, ending: true });
+    if (d) { until = d; r.o = `${r.o.slice(0, m.index)}\u0001${tail.o}`; r.f = `${r.f.slice(0, m.index)}\u0001${tail.f}`; } else unsure.push('Until when?');
+  } else if (m && /[a-z\d]/.test(m[1])) unsure.push('Does it last until then? A plan is on one day.');
+
+  // every day except sunday / todos los días menos el domingo
+  if (repeat && (m = r.take(new RegExp(`\\b(?:except|but not|but|excepto|menos|salvo)\\s+(?:for\\s+|on\\s+|los\\s+|el\\s+)?(${DAY_LIST})`)))) {
+    const off = daysIn(m[1]); const { rule } = repeat;
+    if ((rule.freq === 'daily' || rule.freq === 'weekly') && rule.every === 1) repeat.rule = { freq: 'weekly', every: 1, days: (rule.days || [0, 1, 2, 3, 4, 5, 6]).filter((d) => !off.includes(d)) }; else unsure.push(`Not on ${off.map((d) => EN_DAY[d]).join(' or ')}? Set the days yourself.`);
+  } else if (repeat && (m = /\b(?:except|excepto|salvo)\b.*$/.exec(r.f))) unsure.push(`Forty can’t leave this out: ${r.o.slice(m.index).replace(/\u0001/g, '').trim()}.`);
+
+  // noon in a stretch: "noon to 1pm", "11 to noon"; and times without a colon: "530pm", "at 1730"
+  r.swap(/\bnoon\b(?=\s*(?:-|–|to|until|till)\s*\d)/, '12pm'); r.swap(/(?<=\b\d{1,2}\s*(?:-|–|to|until|till)\s*)noon\b/, '12pm');
+  if ((m = /\b(1[0-2]|0?[1-9])([0-5]\d)(?=\s*[ap]\.?m\b)/.exec(r.f)) || (m = /(?<=\bat\s+)([01]\d|2[0-3])([0-5]\d)\b(?!\s*(?:mg|ml|%|\/))/.exec(r.f))) r.put(m.index, m[0].length, `${m[1]}:${m[2]}`);
 
   let duration = null;
   const len = takeDuration(r);
@@ -306,7 +351,7 @@ function parseLine(text, { now = new Date() } = {}) {
   if (tonight) { part = 'night'; date ??= today; }
   let t = times.length ? { times, duration: null } : takeTimes(r, part, unsure, { many: isMed });
   if (!t.times.length || unsure.some((u) => / or /.test(u))) {
-    const p = r.take(/\b(?:(?:por|en|de) la|this|in the|esta)\s+(manana|madrugada|tarde|noche|morning|afternoon|evening)\b|\b(?<=(?:tomorrow|day|yesterday|\u0001)\s*)(morning|afternoon|evening|night)\b/);
+    const p = r.take(/\b(?:(?:por|en|de) la|this|in the|esta)\s+(manana|madrugada|tarde|noche|morning|afternoon|evening)\b|\b(?<=(?:tomorrow|day|yesterday|\u0001|\b(?:mon|tues?|weds?|thurs?|thur?|fri|sat|sun))\s*)(morning|afternoon|evening|night)\b/);
     if (p) {
       part = partOf(p[1] || p[2]);
       if (/^(this|esta)/.test(p[0])) date ??= today;
@@ -323,12 +368,22 @@ function parseLine(text, { now = new Date() } = {}) {
   if (t.duration) duration = t.duration;
   times = t.times;
 
-  date ??= takeDate(r, now, { hasTime: times.length > 0, unsure });
+  date ??= takeDate(r, now, { hasTime: times.length > 0 || Boolean(part), unsure });
+  // what's left right after the day: "fri 7", "tomorrow 9-10". Probably the time, so it's filled in and asked about
+  if (date && !times.length && !part && !med) {
+    const late = /\b(dinner|supper|drinks|movie|party|cena|cenar|cine|fiesta)\b/.test(r.f) ? 'night' : null;
+    const x = /(?:^|\u0001|\s)(\d{1,2})(?::(\d\d))?\s*[-–]\s*(\d{1,2})(?::(\d\d))?(?=\s*(?:$|\u0001))/.exec(r.f); const one = /\u0001\s*(\d{1,2})(?=\s*(?:$|\u0001))/.exec(r.f);
+    const from = x && +x[1] < 24 && +x[3] <= 24 && !/(?:pages?|chapters?|units?|paginas?|capitulos?|rooms?|no\.?)\s*$/.test(r.f.slice(0, x.index + 1)) ? resolveHour(+x[1], null, late, x[1]) : null;
+    if (from) {
+      const a = from.h * 60 + +(x[2] || 0); let b = (+x[3] % 24) * 60 + +(x[4] || 0); while (b <= a) b += 720;
+      times = [hhmm(from.h, +(x[2] || 0))]; duration ??= b - a; unsure.push(`${times[0]} to ${hhmm(Math.floor(b / 60) % 24, b % 60)}?`); r.cut(x.index, x[0].length);
+    } else if (one && +one[1] > 0 && +one[1] < 24) { const at = resolveHour(+one[1], null, late, one[1]); times = [hhmm(at.h)]; unsure.push(`At ${times[0]}${at.sure ? '' : `, or ${hhmm((at.h + 12) % 24)}`}?`); r.cut(one.index, one[0].length); }
+  }
   const said = times.length > 0;
   if (!times.length && !med && part) { times = [PART_TIME[part]]; unsure.push(`Around ${PART_TIME[part]}?`); }
   if (times.length > 1 && !isMed) unsure.push(`More than one time: ${times.join(', ')}`);
 
-  const title = tidy(r.o);
+  let title = tidy(r.o); if (!title && r.holiday) title = r.holiday[0].toUpperCase() + r.holiday.slice(1);
   let rule = repeat?.rule || null;
   const nowTime = hhmm(now.getHours(), now.getMinutes());
   if (repeat?.monthDay) date ??= monthDayFrom(today, repeat.monthDay);
@@ -360,11 +415,15 @@ function parseLine(text, { now = new Date() } = {}) {
     if (!said && duration && rule.every === 1 && !['monthly', 'yearly'].includes(rule.freq)) return { ...base, rule, kind: 'habit', title: `${title} · ${duration} min`, date: first, until: end };
     return said || ['monthly', 'yearly'].includes(rule.freq) || rule.every > 1 ? { ...base, rule, kind: 'repeat', date: first, until: end } : { ...base, rule, kind: 'habit', date: first, until: end };
   }
+  if (r.sameDay && date === today) { // "thursday 6pm", said on a Thursday
+    if (base.time && base.time <= nowTime) base.date = addDays(today, 7); else unsure.push('Today, or in a week?');
+  }
   if (base.time && !date) {
     base.date = base.time > nowTime ? today : addDays(today, 1);
     if (base.time <= nowTime) unsure.push('Tomorrow, because that time has passed today');
   }
   if (base.date || base.time) {
+    if (new RegExp(`\\b(?:${DAY_FULL}|fri|thu|thurs?|tues?|weds?)\\b`).test(fold(title)) && !unsure.length) unsure.push('Is this the right day?');
     if (base.date < today) unsure.push('This date is in the past');
     if (!title) unsure.push('What is it?');
     return { ...base, kind: 'plan' };

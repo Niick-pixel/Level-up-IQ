@@ -43,7 +43,7 @@ html[data-glass="off"] .lg-card.lg-card { background: var(--solid); backdrop-fil
 .bar .new.lg { min-height: 0; height: 48px; padding: 0 20px 0 15px; display: inline-flex; align-items: center; gap: 7px; }
 /* what a page can do, as one bar. At most one of them stands out: the one for this time of day */
 .toolbar { display: inline-flex; align-items: center; gap: 2px; height: 48px; padding: 5px; border-radius: 99px; }
-.toolbar .btn { min-height: 0; height: 38px; padding: 0 15px; border: 0; background: none; color: var(--text); font-weight: 600; }
+.toolbar .btn { min-height: 0; height: 38px; padding: 0 15px; border: 0; background: none; color: var(--text); font-weight: 600; } .toolbar a.btn { display: inline-flex; align-items: center; }
 .toolbar .segmented { background: none; box-shadow: none; padding: 0; } .toolbar .segmented .thumb { top: 0; } .toolbar .btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .toolbar .btn:is(.now, [aria-pressed="true"]) { background: color-mix(in srgb, var(--solid) 72%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
 .notice { position: fixed; z-index: 43; inset: auto 0 46px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 40px); padding: 8px 10px 8px 20px; border-radius: 26px; }

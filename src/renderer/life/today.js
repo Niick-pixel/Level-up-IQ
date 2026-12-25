@@ -86,7 +86,7 @@ const TILES = {
       const full = loadText(todayLoad(d)); const event = (e) => h('div', { class: 'item event', title: `From ${e.calendar}${e.where ? `, ${e.where}` : ''}` }, icon('calendar'), h('span', { class: 'figure when' }, e.time || ''), h('span', { class: 'name' }, e.title), h('span', { class: 'label' }, e.allDay ? 'all day' : howLong(e.durationMin)));
       const row = (p) => h('div', { class: `item ${p.doneAt ? 'done' : ''}` }, checkCircle(`${p.title}, done`, p.doneAt, act((on) => life.donePlan(p.id, p.date, on))), h('span', { class: 'figure when' }, p.time || ''),
         h('button', { class: 'name', type: 'button', onclick: () => planForm(p) }, p.title, d.byPlan[p.id] ? h('span', { class: 'label' }, ` ${d.byPlan[p.id].title}`) : null), levelMark(p), p.repeats ? h('span', { title: 'Repeats', role: 'img', 'aria-label': 'Repeats' }, icon('repeat')) : null, p.durationMin ? h('span', { class: 'label' }, howLong(p.durationMin)) : null,
-        p.doneAt ? null : iconButton('arrow', `Move “${p.title}” to tomorrow`, act(async () => { await life.postpone(p.id, p.date, addDays(d.date, 1)); undoToast('Moved to tomorrow.', () => life.undo()); }), { class: 'icon-btn mini' }));
+        p.doneAt ? null : iconButton('arrow', `Move “${p.title}” to tomorrow`, act(async () => { const n = await life.postpone(p.id, p.date, addDays(d.date, 1)); undoToast('Moved to tomorrow.', () => life.undo(n)); }), { class: 'icon-btn mini' }));
       const sent = (x) => h('div', { class: `item ${x.done_at ? 'done' : ''}` }, checkCircle(`${x.text}, done`, x.done_at, act((on) => life.editItem(x.id, { done: on }))), h('span', { class: 'figure when' }), h('span', { class: 'name' }, x.text), iconButton('undo', `Back to The List: ${x.text}`, act(() => life.editItem(x.id, { sendTo: null })), { class: 'icon-btn mini' }));
       const timed = [...d.plans.map((p) => ({ at: p.time, el: row(p) })), ...d.events.map((e) => ({ at: e.time, el: event(e) }))].sort((a, b) => (a.at || '99').localeCompare(b.at || '99'));
       return [top3(d), full ? h('div', { class: 'day-full' }, h('span', { class: 'grow' }, full), small('Make room', () => makeRoom(d))) : null,
@@ -223,29 +223,29 @@ const svg = (inner) => { const s = document.createElementNS('http://www.w3.org/2
 export const face = (i) => svg(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', 'M9 9.5v.5', 'M15 9.5v.5', `M8 ${[16.5, 16, 15, 14.2, 13.6][i]} Q12 ${[12.5, 14, 15, 17, 19][i]} 16 ${[16.5, 16, 15, 14.2, 13.6][i]}`]);
 export const battery = (i) => svg(['M3 8h16v8H3z', 'M22 11v2', ...(i ? [`M6 12h${[0, 2, 5, 7.5, 10][i]}`] : [])]);
 
-export function closeOut(d) {
-  const plans = d.plans.filter((p) => !p.doneAt); const sent = d.sent.filter((x) => !x.done_at);
+export async function closeOut() {
+  const { date, to, late, plans, sent, top } = await life.closePage(); // what's true now, not when the page was drawn
   return sheet((close) => {
     const what = new Map();
     const pick = (key, name, options, value) => { what.set(key, value); return h('div', { class: 'item' }, h('span', { class: 'name' }, name), segmented({ label: name, options, value, onChange: (v) => what.set(key, v) })); };
-    const tops = [1, 2, 3].map((n) => h('input', { type: 'text', 'aria-label': `Tomorrow’s top ${n}`, placeholder: ['The one that matters most', 'Then this', 'And this'][n - 1], maxlength: 200, style: { width: '100%', marginBottom: '6px' }, autofocus: n === 1 && !plans.length && !sent.length }));
-    return h('form', { onsubmit: act(async (e) => { e.preventDefault(); await life.closeOut({ plans: plans.map((p) => ({ id: p.id, date: p.date, what: what.get(p.id) })), sent: sent.map((x) => ({ id: x.id, what: what.get(x.id) })), top: tops.map((t) => t.value) }); close(true); toast('Tomorrow is ready. Good night.', 4000); }) },
-      h('h2', {}, 'Plan tomorrow'), plans.length + sent.length ? h('p', { class: 'muted' }, 'Still open today:') : null,
+    const tops = [1, 2, 3].map((n) => h('input', { type: 'text', 'aria-label': `Tomorrow’s top ${n}`, placeholder: ['The one that matters most', 'Then this', 'And this'][n - 1], maxlength: 200, value: top[n - 1], style: { width: '100%', marginBottom: '6px' }, autofocus: n === 1 && !plans.length && !sent.length }));
+    return h('form', { onsubmit: act(async (e) => { e.preventDefault(); await life.closeOut({ plans: plans.map((p) => ({ id: p.id, date: p.date, what: what.get(p.id) })), sent: sent.map((x) => ({ id: x.id, what: what.get(x.id) })), date, top: tops.map((t, i) => (t.value.trim() === top[i] ? null : t.value)) }); close(true); toast('Tomorrow is ready. Good night.', 4000); }) },
+      h('h2', {}, 'Plan tomorrow'), plans.length + sent.length ? h('p', { class: 'muted' }, late ? 'Still open from yesterday:' : 'Still open today:') : null,
       h('div', { class: 'items scroll' }, plans.map((p) => pick(p.id, p.title, [['tomorrow', 'Tomorrow'], ['done', 'Done'], ['drop', p.repeats ? 'Skip' : 'Drop']], p.repeats ? 'drop' : 'tomorrow')), sent.map((x) => pick(x.id, x.text, [['list', 'The List'], ['done', 'Done']], 'list'))),
-      h('p', { class: 'muted', style: { margin: '14px 0 8px' } }, 'Tomorrow’s three:'), tops,
+      h('p', { class: 'muted', style: { margin: '14px 0 8px' } }, `Three for ${nice(to)}:`), tops,
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Later'), h('button', { class: 'btn primary', type: 'submit' }, 'Done')));
   }, { cls: 'wide', label: 'Plan tomorrow' });
 }
 
 /** What wants an answer: reminders that are nagging, and things put off three times. */
 export function asks(d) {
-  const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else if (kind === 'date') await life.dateSeen(a); else if (kind === 'review') location.hash = `#/life/review?week=${a}`; else closeOut(d); });
+  const did = (n) => act(async () => { const [kind, a, b] = n.done; if (kind === 'plan') await life.donePlan(a, b, true); else if (kind === 'habit') await life.habit(a, b, true); else if (kind === 'water') await life.addMetric(b, 'water', a); else if (kind === 'bed') await life.inBed(); else if (kind === 'date') await life.dateSeen(a); else if (kind === 'review') location.hash = `#/life/review?week=${a}`; else await closeOut(); });
   const word = { plan: 'Done', habit: 'Done', water: 'Drank one', bed: 'Good night', close: 'Plan it', date: 'Got it', review: 'Start' };
   return [d.nags.map((n) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, n.title), h('div', { class: 'small muted' }, n.body)), h('button', { class: 'btn small primary', type: 'button', onclick: did(n) }, word[n.done[0]]), n.done[0] === 'date' ? null : n.done[0] === 'review' ? small('Not this week', () => life.skipReview(n.done[1])) : small('In 30 minutes', () => life.snoozeNag(n.key, 30)))),
     d.stuck.map((s) => h('div', { class: 'lg-card ask-card' }, h('div', { class: 'grow' }, h('b', {}, s.title), h('div', { class: 'small muted' }, `Put off ${plural(s.n, 'time')}. What do you really want to do with it?`)),
       small('Make it smaller', () => makeSmaller(s)),
       small('Give it a day', async () => { if (s.kind === 'plan') { const p = d.plans.find((x) => x.id === s.id); if (p && await planForm(p)) await life.editPlan(s.id, s.date, { fresh: true }, 'all'); } else if (await planForm({ date: d.date, title: s.title })) await life.removeItem(s.id); }),
-      small('Drop it', async () => { if (s.kind === 'plan') { await life.removePlan(s.id, s.date, 'all'); undoToast('Dropped.', () => life.undo()); } else { const r = await life.removeItem(s.id); undoToast('Deleted.', () => life.restoreItem(r)); } })))];
+      small('Drop it', async () => { if (s.kind === 'plan') { const n = await life.removePlan(s.id, s.date, 'all'); undoToast('Dropped.', () => life.undo(n)); } else { const r = await life.removeItem(s.id); undoToast('Deleted.', () => life.restoreItem(r)); } })))];
 }
 
 /** Today's doses as a card. It's hidden only when there is nothing to take. */
@@ -264,7 +264,7 @@ export function renderToday(view) {
   let d = null; let gone = false; let turn = 0; let asked = '';
   const { el: strip, stop: stopMeds } = medCard();
   const board = makeBoard({ id: 'life-today', cards: { ...CARDS, meds: { ...CARDS.meds, el: strip, size: () => (strip.dataset.n < 3 ? { w: 10, whole: false } : {}) } }, first: FIRST, save: act((l) => life.layout(l)) });
-  const head = h('div', { class: 'today-pills' }, toolbar(h('button', { class: 'btn small', type: 'button', onclick: () => d && closeOut(d) }, 'Plan tomorrow'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), board.button));
+  const head = h('div', { class: 'today-pills' }, toolbar(h('button', { class: 'btn small', type: 'button', onclick: act(() => closeOut()) }, 'Plan tomorrow'), h('button', { class: 'btn small', type: 'button', onclick: act(openOptions) }, 'Goals and reminders'), board.button));
   const page = h('div', { class: 'life' }, head, nags, board.el);
 
   async function draw() {

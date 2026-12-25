@@ -27,7 +27,7 @@ export function renderWeek(view, params, tabs = null) {
     if ((patch.date ?? p.on) === p.on && (patch.time ?? p.time) === p.time && (patch.durationMin ?? p.durationMin) === p.durationMin) { redraw(); return; }
     try {
       const scope = p.repeats ? await askScope('Move') : 'all';
-      if (scope) { await life.editPlan(p.id, p.date, patch, scope); undoToast('Changed.', () => life.undo()); }
+      if (scope) { const { undo } = await life.editPlan(p.id, p.date, patch, scope); undoToast('Changed.', () => life.undo(undo)); }
     } catch (err) { toast(err.message.replace(/^.*?Error: /, ''), 5000); }
     redraw();
   }
@@ -80,7 +80,7 @@ export function renderWeek(view, params, tabs = null) {
       show(); el.scrollIntoView({ block: 'nearest' }); say.textContent = `${spot(m)}. Enter drops it, Escape puts it back.`;
     } else if (e.key === 'Enter' && moving) { e.preventDefault(); e.stopPropagation(); focusKey = keyFor(p); drop(); } else if (e.key === 'Escape' && moving) { e.preventDefault(); e.stopPropagation(); focusKey = keyFor(p); cancel(); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); focusKey = keyFor(p); planForm(p); } else if (e.key === ' ') { e.preventDefault(); e.stopPropagation(); focusKey = keyFor(p); act(() => life.donePlan(p.id, p.date, !p.doneAt))(); } else if (e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); remove(p); }
   }
-  const remove = act(async (p) => { const scope = p.repeats ? await askScope('Delete') : 'all'; if (scope) { await life.removePlan(p.id, p.date, scope); undoToast('Deleted.', () => life.undo()); cols.focus(); } });
+  const remove = act(async (p) => { const scope = p.repeats ? await askScope('Delete') : 'all'; if (scope) { const n = await life.removePlan(p.id, p.date, scope); undoToast('Deleted.', () => life.undo(n)); cols.focus(); } });
 
   function block({ p, start: s, end, col, cols: n }) {
     if (p.event) return h('div', { class: `wk-block event ${end - s <= 30 ? 'short' : ''}`, title: `${p.title}, from ${p.calendar}${p.where ? `, ${p.where}` : ''}`, style: { top: `${px(s)}px`, height: `${px(end - s)}px`, left: `calc(${(col / n) * 100}% + 2px)`, width: `calc(${100 / n}% - ${n > 1 ? 4 : 6}px)` } }, h('b', {}, p.title), ' ', h('span', { class: 't' }, p.time), h('span', { class: 'sr' }, `, ${nice(p.date)}, from ${p.calendar}`));

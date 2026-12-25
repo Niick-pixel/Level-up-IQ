@@ -14,6 +14,7 @@ const SAY = {
 const said = (err) => toast(String(err.message).replace(/^.*?Error: /, ''), 6000);
 
 export async function renderWelcome(view) {
+  const { GAMES } = await import('../gym/games/registry.js');
   const [stats, cards, streak, info] = await Promise.all([window.api.statsSummary(), window.api.cardCount(), window.api.streak(), window.api.info()]);
   let d = null; try { d = await life.today(); } catch { /* the Life database didn't open: only the first step makes sense */ }
   const lessons = Object.values(state.settings.chessProgress || {}).filter((x) => x.done).length;
@@ -28,7 +29,7 @@ export async function renderWelcome(view) {
       title: 'Your day and your training, side by side',
       body: [h('p', { class: 'muted' }, 'When your mind says you’re done, you’re at 40 %. Forty is for the rest.'), h('div', { class: 'two-spaces' },
         h('div', {}, h('h3', {}, icon('today'), 'Life'), h('p', {}, 'Your plans, habits, notes and medicine. The medicine alarm keeps ringing until you answer it.')),
-        h('div', {}, h('h3', {}, icon('train'), 'Gym'), h('p', {}, `All ${93} games, chess, keywords and reviews. Nothing from Gym shows up in Life.`))),
+        h('div', {}, h('h3', {}, icon('train'), 'Gym'), h('p', {}, `All ${GAMES.length} games, chess, keywords and reviews. Nothing from Gym shows up in Life.`))),
       h('p', { class: 'safe' }, icon('check'), list ? `Mind Gym is now called Forty. Your old training data is safe in Gym: ${list}.` : 'Everything stays on this PC. No account, no tracking.'),
       h('p', { class: 'muted small' }, 'Switch at the top left, or with Ctrl+1 and Ctrl+2.')],
     }),

@@ -74,6 +74,29 @@ test('a day moved out of the week it belongs to shows where it went', (t) => {
   assert.deepEqual([week(s), week(s, 15, 21)], [[], ['15 10:00 Call', '19 10:00 Call']]);
 });
 
+test('Undo in a message takes back that change and no other', (t) => {
+  const s = space(t); const at = (id) => week(s, 1, 21).find((x) => x.includes(id));
+  const a = s.addPlan({ title: 'Aaa', date: D(8), time: '10:00' }); const b = s.addPlan({ title: 'Bbb', date: D(9), time: '10:00' });
+  s.editPlan(a, D(8), { date: D(10) }); const n = s.plans.last(); s.editPlan(b, D(9), { time: '12:00' });
+  s.plans.undo(n); assert.deepEqual([at('Aaa'), at('Bbb')], ['08 10:00 Aaa', '09 12:00 Bbb'], 'the newer change stays');
+  assert.throws(() => s.plans.undo(n), /already/);
+  s.editPlan(a, D(8), { time: '11:00' }); const m = s.plans.last(); s.editPlan(a, D(8), { title: 'Aaa long' });
+  assert.throws(() => s.plans.undo(m), /changed since/); assert.equal(at('Aaa'), '08 11:00 Aaa long');
+  // an answered alarm isn't a step, and going back a step keeps the answer
+  s.plans.setDone(a, D(8), true, { silent: true }); assert.equal(s.plans.undo(), 'change');
+  assert.equal(at('Aaa'), '08 11:00 Aaa ✓');
+});
+
+test('"Plan tomorrow" keeps the three you had, and knows which day tomorrow is after midnight', (t) => {
+  const s = space(t, T(10, 21)); s.day.setTop(D(11), 1, { text: 'Write' }); s.day.setTop(D(11), 2, { text: 'Call' }); s.day.setTop(D(11), 1, { done: true });
+  const p = s.closePage(); assert.deepEqual([p.date, p.to, p.top], [D(10), D(11), ['Write', 'Call', '']]);
+  s.closeOut({ date: p.date, top: [null, '', 'Rest'] });
+  assert.deepEqual(s.day.topThree(D(11)).map((x) => [x.text, Boolean(x.doneAt)]), [['Write', true], ['', false], ['Rest', false]]);
+  s.clock.t = T(11, 0, 20); assert.deepEqual([s.closePage().date, s.closePage().to], [D(10), D(11)], 'twenty past midnight is still that evening');
+  s.closeOut({ date: D(10), top: ['Early'] }); assert.equal(s.day.topThree(D(11))[0].text, 'Early'); assert.equal(s.day.topThree(D(12))[0].text, '');
+  s.clock.t = T(11, 4); assert.equal(s.closePage().to, D(12));
+});
+
 test('The List: sent to today, comes back when the day passes, and asks after three times', (t) => {
   const s = space(t);
   const id = s.day.addToList('Fix the shelf');

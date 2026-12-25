@@ -241,14 +241,7 @@ class Day {
     return out;
   }
 
-  /** Starts the next year; unfinished goals can come along. */
-  startYear(y, { carry = false } = {}) {
-    const n = this.#q('SELECT count(*) n FROM goals WHERE year = ?').get(y).n;
-    this.life.tx(() => {
-      this.#q('INSERT OR IGNORE INTO years (year) VALUES (?)').run(y);
-      if (carry && !n) for (const g of this.year(y - 1).goals.filter((x) => !x.done_at)) this.saveGoal(y, { title: g.title, nextAction: g.next_action });
-    });
-  }
+  startYear(y) { this.#q('INSERT OR IGNORE INTO years (year) VALUES (?)').run(y); }
 
   year(y) {
     const r = this.#q('SELECT * FROM years WHERE year = ?').get(y);

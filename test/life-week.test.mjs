@@ -58,10 +58,17 @@ test('the year: wheel snapshots, five goals, days, and starting the next one', (
   const [one, two] = s.day.year(2026).goals; s.day.saveGoal(2026, { id: two.id, title: two.title, done: true });
   const gone = s.day.removeGoal(one.id); s.day.restoreGoal(gone); s.day.setMainGoal(2026, one.id);
   assert.equal(s.day.year(2026).main.next_action, 'Call');
-  s.day.startYear(2027, { carry: true }); assert.deepEqual(s.day.year(2027).goals.map((g) => g.title), ['Goal 1', 'Goal 3', 'Goal 4', 'Goal 5']);
-  s.day.startYear(2027, { carry: true }); assert.equal(s.day.year(2027).goals.length, 4, 'only once');
+  const path = s.goals.add(one.id, { title: '4 lessons', period: '2026-11' }); s.goals.add(one.id, { title: 'Done already', period: '2026-10' }); s.goals.edit(s.goals.steps(one.id)[0].id, { done: true });
+  s.goals.add(one.id, { title: '1 lesson', period: '2026-11-09', parentId: path }); s.goals.schedule(s.goals.steps(one.id).find((x) => x.parentId).id, '2026-12-21');
+  const made = s.startYear(2027, { carry: true }); assert.deepEqual(s.day.year(2027).goals.map((g) => g.title), ['Goal 1', 'Goal 3', 'Goal 4', 'Goal 5']);
+  assert.deepEqual(s.startYear(2027, { carry: true }).goals, [], 'only once'); assert.equal(s.day.year(2027).goals.length, 4);
+  const copy = s.day.year(2027).goals[0]; assert.deepEqual(s.goals.steps(copy.id).map((x) => [x.title, x.period, x.planned]), [['4 lessons', '2027-01', null], ['1 lesson', '2027-01-04', null]], 'open steps only, in new months, without the old plan');
+  assert.equal(s.day.year(2027).mainGoalId, copy.id, 'the main goal stays the main goal'); assert.equal(s.goals.steps(one.id).length, 3, 'last year stays as it is');
+  s.undoStartYear(made); assert.deepEqual([s.day.year(2027).goals.length, s.yearPage(2026).next, s.goals.steps(copy.id).length], [0, null, 0]);
+  s.day.saveGoal(2027, { title: 'goal 3' }); s.startYear(2027, { carry: true }); assert.deepEqual(s.day.year(2027).goals.map((g) => g.title), ['goal 3', 'Goal 1', 'Goal 4', 'Goal 5'], 'what the new year already has isn’t copied twice');
   const p = s.addPlan({ title: 'x', date: '2026-12-20' }); s.plans.setDone(p, '2026-12-20'); s.day.setTop('2026-12-20', 1, { text: 'y' }); s.day.setTop('2026-12-20', 1, { done: true });
   assert.deepEqual(s.day.heat(2026), { '2026-12-20': 2 });
+  s.day.editItem(s.day.addToList('Posted the letter'), { done: true }); assert.deepEqual([s.dayView('2026-12-20').list, s.dayView('2026-12-19').list], [['Posted the letter'], []]);
   assert.equal(s.yearPage(2026).next, 2027);
 });
 

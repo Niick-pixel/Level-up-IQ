@@ -180,12 +180,40 @@ class LifeSpace {
     };
   }
 
-  yearPage(y) { return { ...this.day.year(y), paths: this.goals.shares(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
+  yearPage(y) { return { carry: this.toCarry(y).map((g) => g.title), ...this.day.year(y), paths: this.goals.shares(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
+
+  /** Last year's open goals that this year doesn't have yet. */
+  toCarry(y) { const had = new Set(this.day.year(y).goals.map((g) => g.title.toLowerCase())); return this.day.year(y - 1).goals.filter((g) => !g.done_at && !had.has(g.title.toLowerCase())); }
+
+  /** Starts a year. Open goals can come along as copies, with the steps still open; last year stays as it is. Returns what undoStartYear() needs. */
+  startYear(y, { carry = false } = {}) {
+    const old = this.day.year(y - 1); const now = this.day.year(y); const made = []; const known = Boolean(this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y)); let main = false;
+    this.day.startYear(y);
+    if (carry) this.life.tx(() => {
+      for (const g of this.toCarry(y).slice(0, Math.max(0, 5 - now.goals.length))) {
+        const id = this.day.saveGoal(y, { title: g.title, nextAction: g.next_action }); made.push(id); this.goals.copyOpen(g.id, id, y);
+        if (g.id === old.mainGoalId && !now.mainGoalId) { this.day.setMainGoal(y, id); main = true; }
+      }
+    });
+    this.touch();
+    return { year: y, goals: made, main, known };
+  }
+
+  undoStartYear({ year, goals = [], main, known }) {
+    const y = Math.round(Number(year));
+    this.life.tx(() => {
+      for (const id of goals.slice(0, 5)) this.life.db.prepare('DELETE FROM goal_steps WHERE goal_id = (SELECT id FROM goals WHERE id = ? AND year = ?)').run(str(id, 60), y);
+      for (const id of goals.slice(0, 5)) this.life.db.prepare('DELETE FROM goals WHERE id = ? AND year = ?').run(str(id, 60), y);
+      if (main) this.day.setMainGoal(y, null);
+      if (!known) this.life.db.prepare('DELETE FROM years WHERE year = ? AND word IS NULL AND NOT EXISTS (SELECT 1 FROM goals WHERE goals.year = years.year)').run(y);
+    });
+    this.touch();
+  }
 
   /** One day in short, for the heatmap. */
   dayView(d) {
     const metric = (k) => this.day.metric(d, k);
-    return { date: d, plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
+    return { date: d, plans: this.plans.between(d, d), habits: this.life.db.prepare('SELECT h.name FROM habit_log l JOIN habits h ON h.id = l.habit_id WHERE l.date = ? ORDER BY h.position').all(d).map((r) => r.name), list: this.life.db.prepare('SELECT text FROM list_items WHERE done_at >= ? AND done_at < ? ORDER BY done_at').all(momentOf(d, '00:00'), momentOf(addDays(d, 1), '00:00')).map((r) => r.text), top: this.day.topThree(d).filter((t) => t.text), line: this.day.line(d), water: metric('water'), sleep: metric('sleep_min'), move: metric('move_min'), pages: this.life.db.prepare('SELECT coalesce(sum(pages), 0) n FROM reading_log WHERE date = ?').get(d).n };
   }
 
   // --- Me and search
@@ -304,12 +332,18 @@ class LifeSpace {
   /** "Trained N minutes" from Gym, for habits you linked to it. Off unless you turn it on. */
   trained(minutes) { if (this.me().gymTick && this.day.trained(minutes)) this.touch(); }
 
+  /** The day "Plan tomorrow" closes: until 04:00 that's still yesterday, so "tomorrow" is the day that has just begun. */
+  closing() { const d = this.day.today(); return new Date(this.now()).getHours() < 4 ? addDays(d, -1) : d; }
+
+  /** What that dialog shows: what's still open, and tomorrow's three as they are now. */
+  closePage() { const day = this.closing(); const to = addDays(day, 1); return { date: day, to, late: day !== this.day.today(), plans: this.plans.between(day, day).filter((p) => !p.doneAt), sent: this.day.list(this.day.today()).filter((x) => x.sent_to === day && !x.done_at), top: this.day.topThree(to).map((t) => t.text) }; }
+
   /** The one-minute close-out: what to do with today's leftovers, and tomorrow's Top 3. */
-  closeOut({ plans = [], sent = [], top = [] }) {
-    const day = this.day.today(); const to = addDays(day, 1);
+  closeOut({ plans = [], sent = [], top = [], date = null }) {
+    const day = isDate(date) && date <= this.day.today() && date >= addDays(this.day.today(), -1) ? date : this.closing(); const to = addDays(day, 1); // the day the dialog was opened for
     for (const p of plans) { if (p.what === 'tomorrow') this.plans.postpone(p.id, p.date, to); else if (p.what === 'done') this.plans.setDone(p.id, p.date); else if (p.what === 'drop') this.plans.remove(p.id, p.date, 'one'); }
     for (const x of sent) this.day.editItem(x.id, x.what === 'done' ? { done: true } : { sendTo: null });
-    top.slice(0, 3).forEach((t, i) => this.day.setTop(to, i + 1, { text: str(t, 200) }));
+    top.slice(0, 3).forEach((t, i) => { if (typeof t === 'string') this.day.setTop(to, i + 1, { text: str(t, 200) }); }); // null: that box wasn't touched
     this.life.setSetting('closedOut', day);
     this.touch();
   }
@@ -431,7 +465,7 @@ class LifeSpace {
         const [id, date] = ev.dose_key.split('|'); const [kind, ref] = id.split(':');
         if (ev.type === 'taken' || ev.type === 'undone') {
           const on = ev.type === 'taken';
-          if (kind === 'plan') this.plans.setDone(ref, date, on); else if (kind === 'habit') this.day.setHabit(ref, date, on); else this.life.setSetting('inBed', on ? date : null);
+          if (kind === 'plan') this.plans.setDone(ref, date, on, { silent: true }); else if (kind === 'habit') this.day.setHabit(ref, date, on); else this.life.setSetting('inBed', on ? date : null);
         }
         this.touch();
       },

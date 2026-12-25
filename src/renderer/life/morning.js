@@ -6,7 +6,8 @@ import { icon } from '../ui/icons.js';
 import { pageHead } from '../ui/board.js';
 import { act, nice, howLong, loadText } from './forms.js';
 import { dayLoad } from '../../shared/realistic.js';
-import { face, battery, medCard } from './today.js';
+import { medCard } from './today.js';
+import { feelRows } from './feel.js';
 import { dateFacts } from '../../shared/date-facts.js';
 
 const life = window.api.life;
@@ -34,17 +35,7 @@ export async function renderMorning(view) {
 
   // --- how you are
   const feel = h('section', { class: 'lg-card m-feel', 'aria-label': 'How are you?' });
-  const set = (kind, v) => act(async () => { await life.metric(d.date, kind, v); d[kind === 'sleep_min' ? 'sleep' : kind] = v; drawFeel(); })();
-  function drawFeel() {
-    const at = document.activeElement?.closest('.m-feel') && document.activeElement.getAttribute('aria-label');
-    const base = d.sleep ?? d.goals.sleepMin; const hours = [300, 360, 420, 480, 540];
-    const five = (kind, title, words, pic) => h('div', { class: 'five', role: 'group', 'aria-label': title }, h('div', { class: 'label' }, title, d[kind] ? `: ${words[d[kind] - 1].toLowerCase()}` : ''), h('div', {}, words.map((w, i) => h('button', { type: 'button', 'aria-label': `${title}: ${w}`, title: w, 'aria-pressed': String(d[kind] === i + 1), onclick: () => set(kind, d[kind] === i + 1 ? null : i + 1) }, pic(i)))));
-    fill(feel, h('h2', {}, 'How are you?'),
-      h('div', { class: 'm-sleep' }, h('div', { class: 'row side' }, d.sleep === null ? null : h('div', { class: 'figure' }, `${Math.floor(d.sleep / 60)}:${String(d.sleep % 60).padStart(2, '0')}`), h('div', { class: 'grow' }, h('div', { class: 'label' }, d.sleep === null ? 'How long did you sleep?' : 'hours of sleep')), iconButton('minus', '15 minutes less sleep', () => set('sleep_min', Math.max(0, base - 15))), iconButton('plus', '15 minutes more sleep', () => set('sleep_min', Math.min(1440, base + 15)))),
-        h('div', { class: 'row chips' }, hours.map((m) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(d.sleep === m), 'aria-label': `${m / 60} h of sleep`, onclick: () => set('sleep_min', m) }, `${m / 60} h`)))),
-      five('mood', 'Mood', ['Awful', 'Low', 'Okay', 'Good', 'Great'], face), five('energy', 'Energy', ['Empty', 'Low', 'Okay', 'High', 'Full'], battery));
-    if (at) [...feel.querySelectorAll('[aria-label]')].find((x) => x.getAttribute('aria-label') === at)?.focus();
-  }
+  const drawFeel = () => feelRows(d, feel, 'How are you?');
 
   // --- the day
   const menu = h('div', { class: 'm-menu', role: 'group', 'aria-label': 'What will you do today?' }); const plan = h('div', { class: 'm-plan' }); const count = h('span', { class: 'label', role: 'status' }); const full = h('p', { class: 'small m-full', role: 'status', hidden: true });
