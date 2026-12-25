@@ -499,7 +499,7 @@ function startAlarms(dir, { ipcMain: ipc, secrets }) {
     fs.writeFileSync(filePath, bytes);
     return path.basename(filePath);
   };
-  registerSpaceIpc({ ipcMain: ipc, space, alarms, capture, saveFile });
+  registerSpaceIpc({ ipcMain: ipc, space, alarms, capture, saveFile, safety: () => { try { backups.create('before'); } catch (err) { report({ kind: 'backup-failed', file: 'before', detail: err.message }); } } });
   if (space && !DEMO) capture.setKey(space.me().captureKey);
 
   // Windows can change its time zone while we run; Node keeps the old one until told to look again.

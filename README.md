@@ -29,6 +29,7 @@ The two sides are kept apart: no game ever shows up in Life, and no plan or medi
 - **A realistic day.** Today, Plan and the morning check-in say when a day is too full, using how long things really took you. *Make room* helps you choose what can wait, and something put off three times asks to be made smaller.
 - **Habits** each have a page: best weekday, usual gaps, 20 weeks, and a smaller version for hard days that also counts.
 - **Weekly review.** Five minutes: your week, what went well, what slipped, three things for next week.
+- **A new year in five minutes.** From mid-December to the end of January: a look back, your word, which goals come along, and first steps. Nothing in the old year changes.
 - **Projects.** The tasks, notes, map and focus time of one thing, linked to a goal if you like.
 - **Focus.** A timer on one task, and planned against real time.
 - **Now.** A tab at the edge of every Life page: what's next, the next dose, quick add.

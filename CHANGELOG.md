@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.8.0: Your 2027
+
+**Set up the new year in about five minutes.** From 15 December to the end of January, Home and the Year page offer it: a look back, your word, which goals come along, where you stand, and the first small step for each.
+
+- **Keep, rewrite or let go.** Goals you keep are copied with the steps still open and their projects. Nothing in the old year changes.
+- **Give a first step a day** and it's on your plan. Pick the goal that matters most, and put them all on the year's focus map if you want.
+- **Stop halfway and it waits.** Nothing is saved until you finish. Forty makes a safety copy first, and one Undo takes all of it back.
+- *In a few days* or *No thanks* hide the card. The Year page and search still have it.
+
+Your data, games, medicine and alarms are unchanged.
+
 ## 2.7.1: the right day
 
 **Fixed**

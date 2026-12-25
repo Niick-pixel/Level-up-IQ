@@ -188,3 +188,11 @@ Small choices, newest phase last. The six big ones are in `V2_PLAN.md`.
 - **Undo in a message has a number.** If that plan changed since, it refuses and says so, because putting back an old copy would lose the newer change. Ctrl+Z still goes back step by step.
 - **An answered "Never stop" alarm isn't an undo step,** and undoing something older keeps the answer.
 - **Goals are copied to the new year, never moved.** Months with something open become January, February and so on. Steps don't take their plans along.
+
+## 2.8: Your 2027
+
+- **The season is 15 December to 31 January.** Outside it there's no card and no page, because a year isn't set up in June.
+- **Goals are copies, projects move.** A project has one goal and keeps going, so it follows the goal to the new year. Its history stays with it.
+- **Everything is saved in one go, at the end.** Until then it's a draft in the window's own storage. Undo restores the year, its goals, steps, projects, plans and map bubbles; the life wheel stays, because where you stand today is a fact about today.
+- **The wheel saves only if you moved it.** A wheel full of fives nobody chose would be invented data.
+- The check runs in any month by telling the setup which year it is.

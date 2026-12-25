@@ -9,6 +9,7 @@ const { Morning } = require('./morning');
 const { Projects } = require('./projects');
 const { Dates } = require('./dates');
 const { Reviews } = require('./reviews');
+const { NewYear } = require('./new-year');
 const { decide, waterBehind } = require('./nags');
 const { parseLine, parseDump } = require('./capture');
 const { at: momentOf } = require('../core/alarms/schedule');
@@ -38,6 +39,7 @@ class LifeSpace {
     this.projects = new Projects(life, this.plans, { now, notes: this.notes, maps: this.maps });
     this.dates = new Dates(life, { now });
     this.reviews = new Reviews(life, { plans: this.plans, day: this.day, now, history: (a, b) => this.history(a, b) });
+    this.newYear = new NewYear(this);
     this.calendars = null; // your real calendar, if there is one (see main.js)
     this.version = 0;
   }
@@ -180,7 +182,7 @@ class LifeSpace {
     };
   }
 
-  yearPage(y) { return { carry: this.toCarry(y).map((g) => g.title), ...this.day.year(y), paths: this.goals.shares(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
+  yearPage(y) { return { season: this.newYear.year() === y || this.newYear.year() === y + 1 ? { year: this.newYear.year(), done: this.life.getSetting('newYear', {}).done === this.newYear.year() } : null, carry: this.toCarry(y).map((g) => g.title), ...this.day.year(y), paths: this.goals.shares(y), today: this.day.today(), wheels: this.day.wheels(), heat: this.day.heat(y), next: this.life.db.prepare('SELECT 1 FROM years WHERE year = ?').get(y + 1) ? y + 1 : null }; }
 
   /** Last year's open goals that this year doesn't have yet. */
   toCarry(y) { const had = new Set(this.day.year(y).goals.map((g) => g.title.toLowerCase())); return this.day.year(y - 1).goals.filter((g) => !g.done_at && !had.has(g.title.toLowerCase())); }
@@ -250,7 +252,7 @@ class LifeSpace {
   }
 
   /** The Home page: today, a year of days, and the goals with their paths. */
-  home() { const d = this.today(); const y = Number(d.date.slice(0, 4)); return { ...d, history: this.history(addDays(d.date, -364), d.date), paths: this.goals.shares(y), minutes: this.focus.page().days, memories: this.memories(d.date), projects: this.projects.list(d.date) }; }
+  home() { const d = this.today(); const y = Number(d.date.slice(0, 4)); return { ...d, newYear: this.newYear.offer(), history: this.history(addDays(d.date, -364), d.date), paths: this.goals.shares(y), minutes: this.focus.page().days, memories: this.memories(d.date), projects: this.projects.list(d.date) }; }
 
   calendar(month) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('That isn’t a month.');

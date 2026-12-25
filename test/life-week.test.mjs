@@ -77,3 +77,19 @@ test('"Copy for Claude" has the wheel and the goals, and nothing else even if it
   assert.match(text, /Body: 3 \(was 5\)/); assert.match(text, /starting with body/); assert.match(text, /Learn the piano\. Next step: Book a lesson/);
   assert.ok(!/samplex|mood|energy|medicine/i.test(text));
 });
+
+test('setting up the new year: once, as copies, and one undo takes all of it back', (t) => {
+  const s = space(t, new Date(2026, 11, 14, 9).getTime()); assert.equal(s.newYear.offer(), null, 'too early'); s.clock.t = new Date(2026, 11, 27, 9).getTime(); assert.deepEqual(s.newYear.offer(), { year: 2027, days: 5 });
+  s.newYear.later(); assert.equal(s.newYear.offer(), null); s.clock.t = new Date(2026, 11, 30, 9).getTime(); assert.equal(s.newYear.offer().days, 2);
+  const [a, b, c] = ['Piano', 'Run', 'Reached'].map((title) => s.day.saveGoal(2026, { title })); s.day.saveGoal(2026, { id: c, title: 'Reached', done: true }); s.goals.add(a, { title: 'Eight lessons', period: '2026-12' });
+  const p = s.projects.create({ title: 'Buy a keyboard', goalId: a }); const own = s.day.saveGoal(2027, { title: 'Garden' }); s.day.setWord(2027, 'Old word');
+  const page = s.newYear.page(); assert.deepEqual([page.year, page.old.reached, page.old.open.map((g) => [g.title, g.steps, g.projects]), page.now.goals.map((g) => g.title)], [2027, ['Reached'], [['Piano', 1, ['Buy a keyboard']], ['Run', 0, []]], ['Garden']]);
+  const everything = () => JSON.stringify(['years', 'goals', 'goal_steps', 'projects', 'map_nodes', 'plans', 'plan_done'].map((x) => s.life.db.prepare(`SELECT * FROM ${x}${x === 'plans' ? ' WHERE deleted_at IS NULL' : ''} ORDER BY 1`).all())); s.maps.forYear(2027); const before = everything(); const old = JSON.stringify(s.life.db.prepare('SELECT * FROM goals WHERE year = 2026').all());
+  s.newYear.save({ word: 'Steady', main: 1, map: true, wheel: { body: 6 }, goals: [{ id: own, title: 'Garden, small', next: '' }, { from: a, title: 'Play one song', next: 'Call Sam', day: '2027-01-04', projects: true }] });
+  const y = s.day.year(2027); assert.deepEqual([y.word, y.goals.map((g) => g.title), y.main.title], ['Steady', ['Garden, small', 'Play one song'], 'Play one song']); const song = y.goals[1].id;
+  assert.deepEqual([s.goals.steps(song).map((x) => [x.title, x.period]), s.projects.get(p, '2026-12-30').goal.id, s.plans.between('2027-01-04', '2027-01-04').map((x) => [x.title, x.goalId]), s.maps.forYear(2027).nodes.filter((n) => n.linkKind === 'goal').length], [[['Eight lessons', '2027-01']], song, [['Call Sam', song]], 2]);
+  assert.equal(JSON.stringify(s.life.db.prepare('SELECT * FROM goals WHERE year = 2026').all()), old); assert.equal(s.newYear.offer(), null, 'done'); assert.equal(b !== a, true);
+  s.newYear.undo(); assert.equal(everything(), before); assert.equal(s.day.wheels()['2026-12'].body, 6, 'where you stand stays'); assert.ok(s.newYear.offer());
+  assert.throws(() => s.newYear.save({ goals: Array.from({ length: 5 }, (_, i) => ({ title: `G${i}` })) }), /Five/); assert.equal(everything(), before, 'nothing half saved');
+  s.clock.t = new Date(2027, 1, 1, 9).getTime(); assert.equal(s.newYear.offer(), null); assert.throws(() => s.newYear.save({}), /January/);
+});
